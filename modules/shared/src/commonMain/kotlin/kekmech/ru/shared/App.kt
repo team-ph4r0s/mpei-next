@@ -46,14 +46,18 @@ import kekmech.ru.feature_schedule_shared.ScheduleType
 import kekmech.ru.feature_schedule_shared.ScheduleUiState
 import kekmech.ru.feature_schedule_shared.SelectedSchedule
 import kekmech.ru.feature_schedule_shared.WeekLoader
+import kekmech.ru.lib_bars_client.BarsPublicService
+import kekmech.ru.lib_bars_client.PublicTextCache
 import kekmech.ru.lib_settings.AppLanguage
 import kekmech.ru.lib_settings.ThemeMode
 import kekmech.ru.lib_settings.UserRole
 import kekmech.ru.lib_settings.UserSettings
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.notes_title
+import kekmech.ru.shared.bars.BarsDirectoryScreen
 import kekmech.ru.shared.bars.BarsPortalScreen
 import kekmech.ru.shared.bars.BarsScreen
+import kekmech.ru.shared.bars.EmployeeSchedulesScreen
 import kekmech.ru.shared.dashboard.DashboardScreen
 import kekmech.ru.shared.favorites.FavoritesScreen
 import kekmech.ru.shared.navigation.AppNavigator
@@ -138,6 +142,16 @@ public fun App(dependencies: AppDependencies) {
                 DashboardController(weekLoader, scope)
             }
             val barsController = remember(bars) { BarsController(bars, scope) }
+            val barsPublicService = remember(dependencies.settings) {
+                BarsPublicService(
+                    cache = object : PublicTextCache {
+                        override fun get(key: String): String? = dependencies.settings.getString(key)
+                        override fun put(key: String, value: String) {
+                            dependencies.settings.putString(key, value)
+                        }
+                    },
+                )
+            }
             val notes = remember(notesStore) { NotesController(notesStore) }
             val mapController = remember(map) { MapController(map.markers, map.settings, scope) }
             val reminders = remember(weekLoader, reminderScheduler) {
@@ -492,6 +506,34 @@ public fun App(dependencies: AppDependencies) {
                                 onBack = { navigator.pop() },
                             )
                         }
+                        AppRoute.EmployeeSchedules -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            EmployeeSchedulesScreen(
+                                publicService = barsPublicService,
+                                onPreviewTeacher = { teacherName ->
+                                    navigator.push(
+                                        AppRoute.SchedulePreview(
+                                            name = teacherName,
+                                            type = ScheduleType.PERSON.name,
+                                        ),
+                                    )
+                                },
+                                onOpenPortal = { url, title -> navigator.push(AppRoute.BarsPortal(url, title)) },
+                                onBack = { navigator.pop() },
+                            )
+                        }
+                        AppRoute.BarsDirectory -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            BarsDirectoryScreen(
+                                publicService = barsPublicService,
+                                onOpenPortal = { url, title -> navigator.push(AppRoute.BarsPortal(url, title)) },
+                                onBack = { navigator.pop() },
+                            )
+                        }
                         else -> LaunchedEffect(route) { navigator.pop() }
                     }
                 }
@@ -617,6 +659,7 @@ private fun RootTabContent(
             onOpenNotes = onOpenNotes,
             onOpenMap = onOpenMap,
             onOpenFreeRooms = onOpenFreeRooms,
+            onOpenEmployeeSchedules = onOpenEmployeeSchedules,
             onOpenSearch = onOpenSearch,
             onOpenFavorites = onOpenFavorites,
         )
