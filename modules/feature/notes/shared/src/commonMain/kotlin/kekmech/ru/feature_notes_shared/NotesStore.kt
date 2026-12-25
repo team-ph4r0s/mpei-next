@@ -14,18 +14,26 @@ public class NotesStore(
     private val json: Json = Json { ignoreUnknownKeys = true },
 ) {
 
-    /** The newest first. */
+    /** The newest first; notes for the same start time are ordered by id ascending. */
     public fun list(scheduleName: String): List<Note> =
-        read(scheduleName).sortedByDescending { it.dateTime }
+        read(scheduleName).sortedWith(
+            compareByDescending<Note> { it.dateTime }.thenBy { it.id ?: Long.MAX_VALUE },
+        )
 
-    /** The note for the class that starts at [dateTime], or `null`. */
+    /** The first note for the class that starts at [dateTime], or `null`. */
     public fun find(scheduleName: String, classesName: String, dateTime: LocalDateTime): Note? =
-        read(scheduleName).firstOrNull { it.classesName == classesName && it.dateTime == dateTime }
+        list(scheduleName).firstOrNull { it.classesName == classesName && it.dateTime == dateTime }
 
-    /** Adds the note, or replaces the one with the same id. @return the note with its id. */
+    /** Adds the note, or replaces the one with the same id. Preserves [Note.id] when non-null. @return the note with its id. */
     public fun put(scheduleName: String, note: Note): Note {
         val notes = read(scheduleName)
-        val saved = note.copy(id = note.id ?: nextId())
+        val existingId = note.id
+        val saved = if (existingId != null) {
+            bumpLastIdAtLeast(existingId)
+            note
+        } else {
+            note.copy(id = nextId())
+        }
         write(scheduleName, notes.filterNot { it.id == saved.id } + saved)
         return saved
     }
@@ -51,6 +59,13 @@ public class NotesStore(
         val next = (store.getString(KEY_LAST_ID)?.toLongOrNull() ?: 0L) + 1
         store.putString(KEY_LAST_ID, next.toString())
         return next
+    }
+
+    private fun bumpLastIdAtLeast(id: Long) {
+        val current = store.getString(KEY_LAST_ID)?.toLongOrNull() ?: 0L
+        if (id > current) {
+            store.putString(KEY_LAST_ID, id.toString())
+        }
     }
 
     private fun key(scheduleName: String): String = "$KEY_NOTES_PREFIX${scheduleName.trim().lowercase()}"

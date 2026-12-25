@@ -3,10 +3,15 @@ package kekmech.ru.feature_notes_shared
 import kekmech.ru.lib_settings.InMemoryKeyValueStore
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class NotesControllerTest {
 
@@ -123,5 +128,128 @@ internal class NotesControllerTest {
         val note = Note(content = "раз\nдва", dateTime = physics, classesName = "Физика")
 
         assertEquals("раз два", NotesController.preview(note))
+    }
+
+    @Test
+    fun `adding multiple notes to the same class keeps all notes and noteFor returns the first`() {
+        val first = assertNotNull(controller.addNote("Физика", physics, "  Конспект  "))
+        val second = assertNotNull(controller.addNote("Физика", physics, "Лабораторная работа"))
+
+        assertNotEquals(first.id, second.id)
+        assertEquals("Конспект", first.content)
+        assertEquals("Лабораторная работа", second.content)
+        assertTrue(first.updatedAtMs > 0L)
+        assertEquals(listOf(first, second), controller.notesFor("Физика", physics))
+        assertEquals(first, controller.noteFor("Физика", physics))
+    }
+
+    @Test
+    fun `addNote ignores blank text and missing schedule`() {
+        assertNull(controller.addNote("Физика", physics, "   "))
+        assertEquals(emptyList(), controller.notes.value)
+
+        controller.setSchedule(null)
+        assertNull(controller.addNote("Физика", physics, "Текст"))
+        assertEquals(emptyList(), controller.notes.value)
+    }
+
+    @Test
+    fun `updating one note by id preserves sibling notes on the same class`() {
+        val first = assertNotNull(controller.addNote("Физика", physics, "Первая"))
+        val second = assertNotNull(controller.addNote("Физика", physics, "Вторая"))
+
+        controller.updateNote(second, "  Обновленная вторая  ")
+
+        val forClass = controller.notesFor("Физика", physics)
+        assertEquals(2, forClass.size)
+        assertEquals(first.id, forClass[0].id)
+        assertEquals("Первая", forClass[0].content)
+        assertEquals(second.id, forClass[1].id)
+        assertEquals("Обновленная вторая", forClass[1].content)
+        assertEquals(first.id, controller.noteFor("Физика", physics)?.id)
+    }
+
+    @Test
+    fun `updating a note with blank text deletes only that note by id`() {
+        val first = assertNotNull(controller.addNote("Физика", physics, "Первая"))
+        val second = assertNotNull(controller.addNote("Физика", physics, "Вторая"))
+
+        controller.updateNote(first, "   ")
+
+        val remaining = controller.notesFor("Физика", physics)
+        assertEquals(listOf(second.id), remaining.map { it.id })
+        assertEquals("Вторая", controller.noteFor("Физика", physics)?.content)
+    }
+
+    @Test
+    fun `toggleCompleted flips completed flag keeping id and text`() {
+        val note = assertNotNull(controller.addNote("Физика", physics, "Сдать отчет"))
+        assertFalse(note.completed)
+
+        controller.toggleCompleted(note)
+        val done = assertNotNull(controller.noteFor("Физика", physics))
+        assertTrue(done.completed)
+        assertEquals(note.id, done.id)
+        assertEquals("Сдать отчет", done.content)
+
+        controller.toggleCompleted(note)
+        val undone = assertNotNull(controller.noteFor("Физика", physics))
+        assertFalse(undone.completed)
+        assertEquals(note.id, undone.id)
+    }
+
+    @Test
+    fun `deleting and restoring a note preserves exact id and fields`() {
+        val first = assertNotNull(controller.addNote("Физика", physics, "Первая"))
+        val second = assertNotNull(controller.addNote("Физика", physics, "Вторая"))
+        controller.toggleCompleted(first)
+        val savedFirst = assertNotNull(controller.notesFor("Физика", physics).firstOrNull { it.id == first.id })
+
+        controller.delete(savedFirst)
+        assertEquals(listOf(second.id), controller.notesFor("Физика", physics).map { it.id })
+
+        controller.restoreNote(savedFirst)
+        val restoredList = controller.notesFor("Физика", physics)
+        assertEquals(listOf(savedFirst, second), restoredList)
+
+        val third = assertNotNull(controller.addNote("Математика", math, "Третья"))
+        assertTrue(third.id != savedFirst.id && third.id != second.id)
+    }
+
+    @Test
+    fun `search matches Cyrillic class names and content case insensitively`() {
+        val physicsNote = assertNotNull(controller.addNote("Физика", physics, "Подготовить доклад"))
+        val mathNote = assertNotNull(controller.addNote("Высшая математика", math, "Решить задачи"))
+
+        assertEquals(controller.notes.value, controller.search("   "))
+        assertEquals(listOf(physicsNote), controller.search("физик"))
+        assertEquals(listOf(physicsNote), controller.search("ДОКЛАД"))
+        assertEquals(listOf(mathNote), controller.search("высшая"))
+        assertEquals(listOf(mathNote), controller.search("задач"))
+        assertEquals(emptyList(), controller.search("информатика"))
+    }
+
+    @Test
+    fun `legacy json without updatedAtMs and completed deserializes with defaults`() {
+        val legacyJson = """[{"content":"Старая заметка","dateTime":"2026-10-27T09:20","classesName":"Физика","target":0,"id":42}]"""
+        val decoded = Json { ignoreUnknownKeys = true }
+            .decodeFromString(ListSerializer(Note.serializer()), legacyJson)
+            .single()
+        assertEquals(42L, decoded.id)
+        assertEquals("Старая заметка", decoded.content)
+        assertEquals(0L, decoded.updatedAtMs)
+        assertFalse(decoded.completed)
+
+        val legacyKeys = InMemoryKeyValueStore()
+        legacyKeys.putString("mpeix_notes:а-01-22", legacyJson)
+        val legacyController = NotesController(NotesStore(legacyKeys)).also { it.setSchedule("А-01-22") }
+        val loaded = assertNotNull(legacyController.noteFor("Физика", physics))
+        assertEquals(42L, loaded.id)
+        assertEquals(0L, loaded.updatedAtMs)
+        assertFalse(loaded.completed)
+
+        legacyController.restoreNote(loaded)
+        val next = assertNotNull(legacyController.addNote("Математика", math, "Новая"))
+        assertTrue((next.id ?: 0L) > 42L)
     }
 }

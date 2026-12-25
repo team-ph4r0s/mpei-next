@@ -16,4 +16,8 @@ public data class Note(
     val target: Int = 0,
     /** `null` until the note is saved. */
     val id: Long? = null,
+    /** Epoch millis of the last update, or `0L` for legacy notes saved without this field. */
+    val updatedAtMs: Long = 0L,
+    /** Whether the note has been marked as completed. */
+    val completed: Boolean = false,
 )

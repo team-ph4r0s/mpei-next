@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.daysUntil
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /**
  * What the notes of the shown schedule do: it keeps the [notes] that the screen draws. The work with the store is quick
@@ -25,19 +27,81 @@ public class NotesController(private val store: NotesStore) {
         mutableNotes.value = name?.let(store::list).orEmpty()
     }
 
-    /** The note for the class [classesName] that starts at [dateTime], or `null`. */
+    /** All notes for the class [classesName] that starts at [dateTime], ordered by id ascending. */
+    public fun notesFor(classesName: String, dateTime: LocalDateTime): List<Note> =
+        mutableNotes.value
+            .filter { it.classesName == classesName && it.dateTime == dateTime }
+            .sortedBy { it.id ?: Long.MAX_VALUE }
+
+    /** The first note for the class [classesName] that starts at [dateTime], or `null`. */
     public fun noteFor(classesName: String, dateTime: LocalDateTime): Note? =
-        mutableNotes.value.firstOrNull { it.classesName == classesName && it.dateTime == dateTime }
+        notesFor(classesName, dateTime).firstOrNull()
 
     /** Saves the text of the note of the class; a blank text removes the note. */
     public fun save(classesName: String, dateTime: LocalDateTime, text: String) {
         val name = scheduleName ?: return
         val existing = noteFor(classesName, dateTime)
+        val trimmed = text.trim()
         when {
-            text.isBlank() -> existing?.id?.let { store.delete(name, it) }
-            existing != null -> store.put(name, existing.copy(content = text.trim()))
-            else -> store.put(name, Note(content = text.trim(), dateTime = dateTime, classesName = classesName))
+            trimmed.isEmpty() -> existing?.id?.let { store.delete(name, it) }
+            existing != null -> store.put(name, existing.copy(content = trimmed, updatedAtMs = currentTimeMs()))
+            else -> store.put(
+                name,
+                Note(
+                    content = trimmed,
+                    dateTime = dateTime,
+                    classesName = classesName,
+                    updatedAtMs = currentTimeMs(),
+                ),
+            )
         }
+        mutableNotes.value = store.list(name)
+    }
+
+    /** Adds a new note with a unique id for the class; ignores blank text and returns `null`. */
+    public fun addNote(classesName: String, dateTime: LocalDateTime, text: String): Note? {
+        val name = scheduleName ?: return null
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return null
+        val saved = store.put(
+            name,
+            Note(
+                content = trimmed,
+                dateTime = dateTime,
+                classesName = classesName,
+                updatedAtMs = currentTimeMs(),
+            ),
+        )
+        mutableNotes.value = store.list(name)
+        return saved
+    }
+
+    /** Updates [note] with [newText] keeping its id; if [newText] is blank, deletes the note by id. */
+    public fun updateNote(note: Note, newText: String) {
+        val name = scheduleName ?: return
+        val noteId = note.id ?: return
+        val trimmed = newText.trim()
+        if (trimmed.isEmpty()) {
+            store.delete(name, noteId)
+        } else {
+            store.put(name, note.copy(content = trimmed, updatedAtMs = currentTimeMs()))
+        }
+        mutableNotes.value = store.list(name)
+    }
+
+    /** Toggles [Note.completed] preserving the note's id and text. */
+    public fun toggleCompleted(note: Note) {
+        val name = scheduleName ?: return
+        val noteId = note.id ?: return
+        val current = mutableNotes.value.firstOrNull { it.id == noteId } ?: note
+        store.put(name, current.copy(completed = !current.completed, updatedAtMs = currentTimeMs()))
+        mutableNotes.value = store.list(name)
+    }
+
+    /** Re-inserts a deleted [note] with its exact id and fields (for Undo). */
+    public fun restoreNote(note: Note) {
+        val name = scheduleName ?: return
+        store.put(name, note)
         mutableNotes.value = store.list(name)
     }
 
@@ -46,6 +110,20 @@ public class NotesController(private val store: NotesStore) {
         note.id?.let { store.delete(name, it) }
         mutableNotes.value = store.list(name)
     }
+
+    /** Case-insensitive search across [Note.classesName] and [Note.content]; blank query returns all notes. */
+    public fun search(query: String): List<Note> {
+        val trimmed = query.trim()
+        val all = mutableNotes.value
+        if (trimmed.isEmpty()) return all
+        return all.filter { note ->
+            note.classesName.contains(trimmed, ignoreCase = true) ||
+                note.content.contains(trimmed, ignoreCase = true)
+        }
+    }
+
+    @OptIn(ExperimentalTime::class)
+    private fun currentTimeMs(): Long = Clock.System.now().toEpochMilliseconds()
 
     public companion object {
 
