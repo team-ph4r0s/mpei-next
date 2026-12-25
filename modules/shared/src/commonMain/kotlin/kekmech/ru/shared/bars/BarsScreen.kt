@@ -14,11 +14,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_bars_shared.BarsController
 import kekmech.ru.feature_bars_shared.BarsUiState
+import kekmech.ru.lib_bars_client.BarsPortalCategory
+import kekmech.ru.lib_bars_client.BarsPortalRouter
+import kekmech.ru.lib_bars_parser.BarsRole
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.action_retry
 import kekmech.ru.res_strings_cmp.loading
@@ -88,26 +94,57 @@ public fun BarsScreen(
                 onResend = { controller.resendCode(it) },
                 onBack = { controller.backToSignIn() },
             )
-            is BarsUiState.Content -> Column(modifier = Modifier.fillMaxSize()) {
-                BarsRoleSwitcher(
-                    activeRole = current.activeRole,
-                    availableRoles = current.availableRoles,
-                    onSelectRole = controller::selectRole,
-                    modifier = Modifier.padding(top = BannerTopPadding),
-                )
-                BarsSessionBanner(
-                    offline = current.offline,
-                    error = current.error,
-                    onRetry = controller::refresh,
-                    modifier = Modifier.padding(horizontal = ScreenHorizontalPadding, vertical = BannerTopPadding),
-                )
-                ContentView(
-                    state = current,
-                    onSemester = { controller.selectSemester(it) },
-                    onTab = { controller.selectTab(it) },
-                    onRefresh = { controller.refresh() },
-                    onSignOut = { controller.signOut() },
-                )
+            is BarsUiState.Content -> {
+                var showCheatsheet by remember { mutableStateOf(false) }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    BarsRoleSwitcher(
+                        activeRole = current.activeRole,
+                        availableRoles = current.availableRoles,
+                        onSelectRole = controller::selectRole,
+                        modifier = Modifier.padding(top = BannerTopPadding),
+                    )
+                    BarsSessionBanner(
+                        offline = current.offline,
+                        error = current.error,
+                        onRetry = controller::refresh,
+                        modifier = Modifier.padding(horizontal = ScreenHorizontalPadding, vertical = BannerTopPadding),
+                    )
+                    if (current.activeRole == BarsRole.STUDENT) {
+                        ContentView(
+                            state = current,
+                            onSemester = { controller.selectSemester(it) },
+                            onTab = { controller.selectTab(it) },
+                            onRefresh = { controller.refresh() },
+                            onSignOut = { controller.signOut() },
+                            onOpenQrScanner = onOpenQrScanner,
+                            onOpenPortalServices = {
+                                val entry = BarsPortalRouter.entriesFor(BarsPortalCategory.COMMON).firstOrNull()
+                                if (entry != null) {
+                                    onOpenPortal(entry.url, entry.title)
+                                }
+                            },
+                        )
+                    } else {
+                        BarsWorkspaceHubScreen(
+                            activeRole = current.activeRole,
+                            userName = current.studentName,
+                            onOpenPortal = onOpenPortal,
+                            onOpenEmployeeSchedules = onOpenEmployeeSchedules,
+                            onOpenDirectory = onOpenDirectory,
+                            onOpenQrPresenter = onOpenQrPresenter,
+                            onOpenQrScanner = onOpenQrScanner,
+                            onOpenCheatsheet = { showCheatsheet = true },
+                            onSignOut = { controller.signOut() },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                if (showCheatsheet) {
+                    BarsCheatsheetSheet(
+                        initialRole = current.activeRole,
+                        onDismiss = { showCheatsheet = false },
+                    )
+                }
             }
         }
     }
