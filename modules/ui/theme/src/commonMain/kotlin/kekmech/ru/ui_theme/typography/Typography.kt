@@ -7,6 +7,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kekmech.ru.ui_theme.resources.Res
 import kekmech.ru.ui_theme.resources.roboto_bold
@@ -29,26 +31,102 @@ public fun rememberRobotoFontFamily(): FontFamily {
 @Immutable
 public class MpeixTypography internal constructor(fontFamily: FontFamily) {
 
-    public val header1: TextStyle = style(fontFamily, size = 32, line = 38, FontWeight.Normal)
-    public val header2: TextStyle = style(fontFamily, size = 28, line = 36, FontWeight.Normal)
-    public val header3: TextStyle = style(fontFamily, size = 22, line = 28, FontWeight.Normal)
-    public val header4: TextStyle = style(fontFamily, size = 20, line = 24, FontWeight.Medium)
+    public val header1: TextStyle = style(
+        fontFamily = fontFamily,
+        size = 32,
+        line = 38,
+        weight = FontWeight.Normal,
+        letterSpacing = (-0.02).em,
+    )
+    public val header2: TextStyle = style(
+        fontFamily = fontFamily,
+        size = 28,
+        line = 36,
+        weight = FontWeight.Normal,
+        letterSpacing = (-0.02).em,
+    )
+    public val header3: TextStyle = style(
+        fontFamily = fontFamily,
+        size = 22,
+        line = 28,
+        weight = FontWeight.Normal,
+        letterSpacing = (-0.02).em,
+    )
+    public val header4: TextStyle = style(
+        fontFamily = fontFamily,
+        size = 20,
+        line = 24,
+        weight = FontWeight.Medium,
+        letterSpacing = (-0.01).em,
+    )
     public val paragraphBig: TextStyle = style(fontFamily, size = 16, line = 24, FontWeight.Normal)
     public val paragraphNormal: TextStyle = style(fontFamily, size = 14, line = 20, FontWeight.Normal)
     public val paragraphBigAccent: TextStyle = style(fontFamily, size = 16, line = 24, FontWeight.Bold)
     public val paragraphNormalAccent: TextStyle = style(fontFamily, size = 14, line = 20, FontWeight.Bold)
-    public val labelBig: TextStyle = style(fontFamily, size = 14, line = 20, FontWeight.Medium)
-    public val labelNormal: TextStyle = style(fontFamily, size = 12, line = 16, FontWeight.Medium)
-    public val labelMini: TextStyle = style(fontFamily, size = 10, line = 16, FontWeight.Medium)
+    public val labelBig: TextStyle = style(
+        fontFamily = fontFamily,
+        size = 14,
+        line = 20,
+        weight = FontWeight.Medium,
+        letterSpacing = 0.01.em,
+    )
+    public val labelNormal: TextStyle = style(
+        fontFamily = fontFamily,
+        size = 12,
+        line = 16,
+        weight = FontWeight.Medium,
+        letterSpacing = 0.01.em,
+    )
+    public val labelMini: TextStyle = style(
+        fontFamily = fontFamily,
+        size = 10,
+        line = 16,
+        weight = FontWeight.Medium,
+        letterSpacing = 0.01.em,
+    )
+
+    public val numericBig: TextStyle = style(
+        fontFamily = fontFamily,
+        size = 28,
+        line = 32,
+        weight = FontWeight.Bold,
+        letterSpacing = (-0.02).em,
+        fontFeatureSettings = "tnum",
+    )
+    public val numericNormal: TextStyle = style(
+        fontFamily = fontFamily,
+        size = 16,
+        line = 20,
+        weight = FontWeight.Medium,
+        letterSpacing = 0.em,
+        fontFeatureSettings = "tnum",
+    )
+    public val numericSmall: TextStyle = style(
+        fontFamily = fontFamily,
+        size = 13,
+        line = 16,
+        weight = FontWeight.Medium,
+        letterSpacing = 0.em,
+        fontFeatureSettings = "tnum",
+    )
 
     private companion object {
 
-        fun style(fontFamily: FontFamily, size: Int, line: Int, weight: FontWeight) = TextStyle(
+        fun style(
+            fontFamily: FontFamily,
+            size: Int,
+            line: Int,
+            weight: FontWeight,
+            letterSpacing: TextUnit = 0.em,
+            fontFeatureSettings: String? = null,
+        ) = TextStyle(
             fontFamily = fontFamily,
             fontSize = size.sp,
             lineHeight = line.sp,
             fontWeight = weight,
             fontStyle = FontStyle.Normal,
+            letterSpacing = letterSpacing,
+            fontFeatureSettings = fontFeatureSettings,
         )
     }
 }

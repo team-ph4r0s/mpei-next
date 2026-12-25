@@ -12,6 +12,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import kekmech.ru.ext_android.AppLocales
 import kekmech.ru.feature_app_settings_api.data.AppSettingsRepository
 import kekmech.ru.feature_app_settings_api.domain.model.isDarkTheme
+import kekmech.ru.feature_app_settings_api.domain.model.isOledTheme
 import kekmech.ru.feature_main_screen_api.MainScreenLauncher
 import kekmech.ru.feature_onboarding_api.OnboardingFeatureApi
 import kekmech.ru.lib_app_lifecycle.MainActivityLifecycleObserver
@@ -90,10 +91,14 @@ class MainActivity : AppCompatActivity() {
         val isSystemNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         val darkTheme = preheatAppSettings.isDarkTheme(isSystemNight)
+        val oledTheme = preheatAppSettings.isOledTheme()
         if (darkTheme) {
             setTheme(coreui_R.style.AppTheme_Dark)
         } else {
             setTheme(coreui_R.style.AppTheme)
+        }
+        if (oledTheme) {
+            window.decorView.setBackgroundColor(Color.BLACK)
         }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(

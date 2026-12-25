@@ -23,6 +23,7 @@ import kekmech.ru.debug_menu.presentation.screens.main.DebugMenuScreen
 import kekmech.ru.feature_app_settings_api.domain.model.AppTheme
 import kekmech.ru.feature_app_settings_api.domain.usecase.ObserveAppThemeUseCase
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import kekmech.ru.ui_theme.theme.MpeixThemeStyle
 import org.koin.android.ext.android.inject
 
 internal class DebugMenuActivity : ComponentActivity() {
@@ -34,13 +35,14 @@ internal class DebugMenuActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             val appTheme by observeAppThemeUseCase.invoke().collectAsState()
-            val darkTheme = when (appTheme) {
-                AppTheme.Light -> false
-                AppTheme.Dark -> true
-                AppTheme.System -> isSystemInDarkTheme()
+            val themeStyle = when (appTheme) {
+                AppTheme.Light -> MpeixThemeStyle.LIGHT
+                AppTheme.Dark -> MpeixThemeStyle.DARK
+                AppTheme.Oled -> MpeixThemeStyle.OLED
+                AppTheme.System -> if (isSystemInDarkTheme()) MpeixThemeStyle.DARK else MpeixThemeStyle.LIGHT
             }
 
-            MpeixTheme(darkTheme = darkTheme) {
+            MpeixTheme(themeStyle = themeStyle) {
                 // A surface container using the 'background' color from the theme
                 Surface(
                     modifier = Modifier.fillMaxSize(),

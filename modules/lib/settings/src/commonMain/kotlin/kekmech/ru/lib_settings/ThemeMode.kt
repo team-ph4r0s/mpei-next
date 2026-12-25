@@ -1,7 +1,7 @@
 package kekmech.ru.lib_settings
 
-/** How the app picks its colors: the same three choices as the theme setting of the Android app. */
-public enum class ThemeMode { SYSTEM, LIGHT, DARK }
+/** How the app picks its colors: the same four choices as the theme setting of the Android app. */
+public enum class ThemeMode { SYSTEM, LIGHT, DARK, OLED }
 
 /** The chosen [ThemeMode], kept in [store]; [SYSTEM] until the student picks another one. */
 public class ThemeSettings(private val store: KeyValueStore) {

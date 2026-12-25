@@ -8,7 +8,7 @@
         <item name="colorPrimaryDark">@color/colorGray30</item>
         <item name="colorControlNormal">@color/colorGray30</item>
         <item name="colorControlHighlight">#50CDCDCD</item>
-        <item name="android:textColor">@color/colorWhite</item>
+        <item name="android:textColor">@color/colorBlack</item>
         <item name="android:windowLightStatusBar">true</item>
 
         <!-- Transparent statusBar -->
@@ -57,14 +57,14 @@
         <item name="colorMarkRedBg">@color/colorMarkRedBgLight</item>
     </style>
 
-    <style name="AppTheme.Dark" parent="Theme.MaterialComponents.Light.NoActionBar">
+    <style name="AppTheme.Dark" parent="Theme.MaterialComponents.NoActionBar">
         <!-- Customize your theme here. -->
         <item name="colorAccent">@color/colorMain</item>
         <item name="colorPrimary">@color/colorWhite</item>
         <item name="colorPrimaryDark">@color/colorGray30</item>
         <item name="colorControlNormal">@color/colorGray30</item>
         <item name="colorControlHighlight">#50BABABA</item>
-        <item name="android:textColor">@color/colorBlack</item>
+        <item name="android:textColor">@color/colorWhite</item>
         <item name="android:windowLightStatusBar">false</item>
 
         <!-- Transparent statusBar -->

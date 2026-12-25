@@ -46,8 +46,8 @@ internal class AppSettingsRepositoryImpl(
     private val appThemeStateFlow = MutableStateFlow(appTheme)
 
     /**
-     * The dark theme used to be a plain on/off switch (`app_is_dark_theme_enabled`), the three-state
-     * [AppTheme] (light / dark / system) replaced it. People who had turned the switch on keep the dark theme.
+     * The dark theme used to be a plain on/off switch (`app_is_dark_theme_enabled`), the four-state
+     * [AppTheme] (light / dark / oled / system) replaced it. People who had turned the switch on keep the dark theme.
      */
     private fun migrateLegacyDarkTheme() {
         if (isThemeMigrated) return
@@ -59,7 +59,7 @@ internal class AppSettingsRepositoryImpl(
 
     override fun getAppSettings(): AppSettings =
         AppSettings(
-            isDarkThemeEnabled = appTheme == AppTheme.Dark,
+            isDarkThemeEnabled = appTheme == AppTheme.Dark || appTheme == AppTheme.Oled,
             appTheme = appTheme,
             isSnowEnabled = isSnowEnabled,
             languageCode = languageCode,
@@ -73,7 +73,7 @@ internal class AppSettingsRepositoryImpl(
             .let(updateAction)
             .also {
                 // the legacy flag mirrors the theme, the theme is the source of truth
-                isDarkThemeEnabled = it.appTheme == AppTheme.Dark
+                isDarkThemeEnabled = it.appTheme == AppTheme.Dark || it.appTheme == AppTheme.Oled
                 appTheme = it.appTheme
                 appThemeStateFlow.value = it.appTheme
                 isSnowEnabled = it.isSnowEnabled

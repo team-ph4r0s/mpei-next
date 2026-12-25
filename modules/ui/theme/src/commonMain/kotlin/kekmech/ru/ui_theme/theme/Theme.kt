@@ -1,6 +1,7 @@
 package kekmech.ru.ui_theme.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -13,77 +14,124 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import kekmech.ru.ui_theme.color.DarkMpeixPalette
 import kekmech.ru.ui_theme.color.LightMpeixPalette
 import kekmech.ru.ui_theme.color.MpeixPalette
+import kekmech.ru.ui_theme.color.OledMpeixPalette
 import kekmech.ru.ui_theme.typography.MpeixTypography
 import kekmech.ru.ui_theme.typography.rememberRobotoFontFamily
 
-/**
- * Simple MpeiX palette mapped into Material3 palette
- */
-private val LightColorScheme = lightColorScheme(
-    primary = LightMpeixPalette.primary,
-    onPrimary = LightMpeixPalette.contentAccent,
-    primaryContainer = LightMpeixPalette.primaryContainer,
-    onPrimaryContainer = LightMpeixPalette.content,
-    inversePrimary = LightMpeixPalette.primary,
-    secondary = LightMpeixPalette.secondary,
-    onSecondary = LightMpeixPalette.contentAccent,
-    secondaryContainer = LightMpeixPalette.secondaryContainer,
-    onSecondaryContainer = LightMpeixPalette.content,
-    tertiary = LightMpeixPalette.tertiary,
-    onTertiary = LightMpeixPalette.contentAccent,
-    tertiaryContainer = LightMpeixPalette.secondaryContainer,
-    onTertiaryContainer = LightMpeixPalette.content,
-    background = LightMpeixPalette.background,
-    onBackground = LightMpeixPalette.content,
-    surface = LightMpeixPalette.surface,
-    onSurface = LightMpeixPalette.content,
-    surfaceVariant = LightMpeixPalette.surfacePlus3,
-    onSurfaceVariant = LightMpeixPalette.content,
-    outline = LightMpeixPalette.outline,
-    outlineVariant = LightMpeixPalette.outline.copy(alpha = 0.5f),
-)
+public enum class MpeixThemeStyle {
+    LIGHT,
+    DARK,
+    OLED,
+}
 
-/**
- * Simple MpeiX palette mapped into Material3 palette
- */
-private val DarkColorScheme = darkColorScheme(
-    primary = DarkMpeixPalette.primary,
-    onPrimary = DarkMpeixPalette.contentAccent,
-    primaryContainer = DarkMpeixPalette.primaryContainer,
-    onPrimaryContainer = DarkMpeixPalette.content,
-    inversePrimary = DarkMpeixPalette.primary,
-    secondary = DarkMpeixPalette.secondary,
-    onSecondary = DarkMpeixPalette.contentAccent,
-    secondaryContainer = DarkMpeixPalette.secondaryContainer,
-    onSecondaryContainer = DarkMpeixPalette.content,
-    tertiary = DarkMpeixPalette.tertiary,
-    onTertiary = DarkMpeixPalette.contentAccent,
-    tertiaryContainer = DarkMpeixPalette.secondaryContainer,
-    onTertiaryContainer = DarkMpeixPalette.content,
-    background = DarkMpeixPalette.background,
-    onBackground = DarkMpeixPalette.content,
-    surface = DarkMpeixPalette.surface,
-    onSurface = DarkMpeixPalette.content,
-    surfaceVariant = DarkMpeixPalette.surfacePlus3,
-    onSurfaceVariant = DarkMpeixPalette.content,
-    outline = DarkMpeixPalette.outline,
-    outlineVariant = DarkMpeixPalette.outline.copy(alpha = 0.5f),
-)
+private fun MpeixPalette.toColorScheme(): ColorScheme =
+    if (isDark) {
+        darkColorScheme(
+            primary = primary,
+            onPrimary = contentAccent,
+            primaryContainer = primaryContainer,
+            onPrimaryContainer = onPrimaryContainer,
+            inversePrimary = primary,
+            secondary = secondary,
+            onSecondary = contentAccent,
+            secondaryContainer = secondaryContainer,
+            onSecondaryContainer = onSecondaryContainer,
+            tertiary = tertiary,
+            onTertiary = contentAccent,
+            tertiaryContainer = classesTypeLectureBg,
+            onTertiaryContainer = classesTypeLecture,
+            background = background,
+            onBackground = content,
+            surface = surface,
+            onSurface = content,
+            surfaceVariant = surfacePlus3,
+            onSurfaceVariant = contentVariant,
+            surfaceContainerLowest = background,
+            surfaceContainerLow = surface,
+            surfaceContainer = surfacePlus1,
+            surfaceContainerHigh = surfacePlus2,
+            surfaceContainerHighest = surfacePlus3,
+            outline = outline,
+            outlineVariant = outline.copy(alpha = 0.5f),
+            error = error,
+            onError = onError,
+            errorContainer = errorContainer,
+            onErrorContainer = onErrorContainer,
+        )
+    } else {
+        lightColorScheme(
+            primary = primary,
+            onPrimary = contentAccent,
+            primaryContainer = primaryContainer,
+            onPrimaryContainer = onPrimaryContainer,
+            inversePrimary = primary,
+            secondary = secondary,
+            onSecondary = contentAccent,
+            secondaryContainer = secondaryContainer,
+            onSecondaryContainer = onSecondaryContainer,
+            tertiary = tertiary,
+            onTertiary = contentAccent,
+            tertiaryContainer = classesTypeLectureBg,
+            onTertiaryContainer = classesTypeLecture,
+            background = background,
+            onBackground = content,
+            surface = surface,
+            onSurface = content,
+            surfaceVariant = surfacePlus3,
+            onSurfaceVariant = contentVariant,
+            surfaceContainerLowest = background,
+            surfaceContainerLow = surface,
+            surfaceContainer = surfacePlus1,
+            surfaceContainerHigh = surfacePlus2,
+            surfaceContainerHighest = surfacePlus3,
+            outline = outline,
+            outlineVariant = outline.copy(alpha = 0.5f),
+            error = error,
+            onError = onError,
+            errorContainer = errorContainer,
+            onErrorContainer = onErrorContainer,
+        )
+    }
+
+private val LightColorScheme: ColorScheme = LightMpeixPalette.toColorScheme()
+private val DarkColorScheme: ColorScheme = DarkMpeixPalette.toColorScheme()
+private val OledColorScheme: ColorScheme = OledMpeixPalette.toColorScheme()
 
 @Composable
 public fun MpeixTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    MpeixTheme(
+        themeStyle = if (darkTheme) MpeixThemeStyle.DARK else MpeixThemeStyle.LIGHT,
+        content = content,
+    )
+}
+
+@Composable
+public fun MpeixTheme(
+    themeStyle: MpeixThemeStyle,
+    content: @Composable () -> Unit,
+) {
+    val palette = when (themeStyle) {
+        MpeixThemeStyle.LIGHT -> LightMpeixPalette
+        MpeixThemeStyle.DARK -> DarkMpeixPalette
+        MpeixThemeStyle.OLED -> OledMpeixPalette
+    }
+    val colorScheme = when (themeStyle) {
+        MpeixThemeStyle.LIGHT -> LightColorScheme
+        MpeixThemeStyle.DARK -> DarkColorScheme
+        MpeixThemeStyle.OLED -> OledColorScheme
+    }
     val fontFamily = rememberRobotoFontFamily()
     val typography = remember(fontFamily) { MpeixTypography(fontFamily) }
 
-    SystemBarsEffect(darkTheme = darkTheme)
+    SystemBarsEffect(darkTheme = palette.isDark)
 
     CompositionLocalProvider(
-        LocalMpeixPalette provides if (darkTheme) DarkMpeixPalette else LightMpeixPalette,
+        LocalMpeixPalette provides palette,
         LocalMpeixTypography provides typography,
+        LocalMpeixThemeStyle provides themeStyle,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -119,6 +167,16 @@ public object MpeixTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalMpeixTypography.current
+
+    public val themeStyle: MpeixThemeStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalMpeixThemeStyle.current
+
+    public val isOled: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalMpeixPalette.current.isOled
 }
 
 internal val LocalMpeixPalette = staticCompositionLocalOf<MpeixPalette> {
@@ -127,4 +185,8 @@ internal val LocalMpeixPalette = staticCompositionLocalOf<MpeixPalette> {
 
 internal val LocalMpeixTypography = staticCompositionLocalOf<MpeixTypography> {
     error("StaticCompositionLocal LocalMpeixTypography not provided")
+}
+
+internal val LocalMpeixThemeStyle = staticCompositionLocalOf<MpeixThemeStyle> {
+    error("StaticCompositionLocal LocalMpeixThemeStyle not provided")
 }

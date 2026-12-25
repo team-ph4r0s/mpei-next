@@ -20,6 +20,14 @@ internal class ThemeSettingsTest {
     }
 
     @Test
+    fun `the oled theme is kept`() {
+        ThemeSettings(store).mode = ThemeMode.OLED
+
+        assertEquals(ThemeMode.OLED, ThemeSettings(store).mode)
+        assertEquals("OLED", store.getString("mpeix_theme_mode"))
+    }
+
+    @Test
     fun `an unknown value means the system theme`() {
         store.putString("mpeix_theme_mode", "SEPIA")
 

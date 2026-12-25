@@ -43,6 +43,7 @@ import kekmech.ru.shared.settings.SettingsScreen
 import kekmech.ru.shared.schedule.ScheduleScreen
 import kekmech.ru.ui_map.TileLoader
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import kekmech.ru.ui_theme.theme.MpeixThemeStyle
 import kotlin.time.ExperimentalTime
 
 /**
@@ -60,12 +61,13 @@ public fun App(dependencies: AppDependencies) {
     val map = dependencies.map
     val reminderScheduler = dependencies.reminderScheduler
     var themeMode by remember { mutableStateOf(dependencies.themeSettings.mode) }
-    val darkTheme = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
+    val themeStyle = when (themeMode) {
+        ThemeMode.SYSTEM -> if (isSystemInDarkTheme()) MpeixThemeStyle.DARK else MpeixThemeStyle.LIGHT
+        ThemeMode.LIGHT -> MpeixThemeStyle.LIGHT
+        ThemeMode.DARK -> MpeixThemeStyle.DARK
+        ThemeMode.OLED -> MpeixThemeStyle.OLED
     }
-    MpeixTheme(darkTheme = darkTheme) {
+    MpeixTheme(themeStyle = themeStyle) {
         // the keyboard lifts the whole screen with the bar: the field that is typed in stays visible
         Surface(Modifier.fillMaxSize().imePadding()) {
             val scope = rememberCoroutineScope()

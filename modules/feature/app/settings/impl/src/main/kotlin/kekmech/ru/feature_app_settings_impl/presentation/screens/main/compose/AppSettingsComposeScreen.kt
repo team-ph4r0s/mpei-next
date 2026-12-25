@@ -104,13 +104,12 @@ internal fun AppSettingsComposeScreen(
                         selected = appSettings.appTheme,
                         onSelect = { onAccept(Ui.Action.SetTheme(it)) },
                         label = { theme ->
-                            stringResource(
-                                when (theme) {
-                                    AppTheme.Light -> Strings.app_settings_theme_light
-                                    AppTheme.Dark -> Strings.app_settings_theme_dark
-                                    AppTheme.System -> Strings.app_settings_theme_system
-                                }
-                            )
+                            when (theme) {
+                                AppTheme.Light -> stringResource(Strings.app_settings_theme_light)
+                                AppTheme.Dark -> stringResource(Strings.app_settings_theme_dark)
+                                AppTheme.Oled -> "OLED"
+                                AppTheme.System -> stringResource(Strings.app_settings_theme_system)
+                            }
                         },
                         role = Role.RadioButton,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

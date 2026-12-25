@@ -63,7 +63,7 @@ public fun SettingsScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Тема оформления", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Светлая, тёмная или как в настройках системы",
+                        "Светлая, тёмная, OLED или как в настройках системы",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -139,6 +139,7 @@ private fun themeTitle(mode: ThemeMode): String = when (mode) {
     ThemeMode.SYSTEM -> "Системная"
     ThemeMode.LIGHT -> "Светлая"
     ThemeMode.DARK -> "Тёмная"
+    ThemeMode.OLED -> "OLED"
 }
 
 /** A group of rows on one card, with the title over it. */

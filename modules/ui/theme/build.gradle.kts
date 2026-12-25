@@ -20,6 +20,9 @@ kotlin {
             implementation(compose.ui)
             implementation(compose.components.resources)
         }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
         androidMain.dependencies {
             implementation(libs.androidx.coreKtx)
             implementation(compose.preview)

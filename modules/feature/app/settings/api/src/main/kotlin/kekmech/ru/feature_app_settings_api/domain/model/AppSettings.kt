@@ -22,6 +22,9 @@ public data class AppSettings(
 public fun AppSettings.isDarkTheme(isSystemInDarkTheme: Boolean): Boolean =
     when (appTheme) {
         AppTheme.Light -> false
-        AppTheme.Dark -> true
+        AppTheme.Dark, AppTheme.Oled -> true
         AppTheme.System -> isSystemInDarkTheme
     }
+
+/** Whether the true-black OLED palette has to be used for the theme chosen by the user. */
+public fun AppSettings.isOledTheme(): Boolean = appTheme == AppTheme.Oled
