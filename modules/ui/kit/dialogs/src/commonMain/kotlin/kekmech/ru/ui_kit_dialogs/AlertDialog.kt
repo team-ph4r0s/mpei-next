@@ -3,22 +3,30 @@ package kekmech.ru.ui_kit_dialogs
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +39,9 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import kekmech.ru.ui_theme.theme.MpeixThemeStyle
+
+private val DialogShape = RoundedCornerShape(16.dp)
 
 @Stable
 public class AlertDialogState(dialogVisible: Boolean = false) {
@@ -106,10 +117,14 @@ public fun AlertDialog(
             modifier = modifier,
             properties = properties,
         ) {
+            val palette = MpeixTheme.palette
             Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MpeixTheme.palette.surface,
-                contentColor = MpeixTheme.palette.content,
+                shape = DialogShape,
+                color = palette.surface,
+                contentColor = palette.content,
+                border = if (palette.isOled) BorderStroke(1.dp, palette.outline) else null,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
             ) {
                 content.invoke(PaddingValues(24.dp))
             }
@@ -183,58 +198,97 @@ public fun AlertDialog(
         exit = fadeOut(),
         label = "AlertDialogAnimatedVisibility"
     ) {
-        androidx.compose.material3.AlertDialog(
+        androidx.compose.material3.BasicAlertDialog(
             onDismissRequest = onDismissRequest,
-            confirmButton = confirmButton,
             modifier = modifier,
-            dismissButton = dismissButton,
-            icon = icon,
-            title = if (title != null) {
-                @Composable {
-                    Text(
-                        text = title,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = MpeixTheme.typography.header3,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            } else null,
-            text = when {
-                text != null && content != null -> {
-                    {
-                        Column {
-                            Text(
-                                text = text,
-                                style = MpeixTheme.typography.paragraphNormal,
-                                color = MpeixTheme.palette.contentVariant,
-                                modifier = Modifier.padding(bottom = 16.dp),
-                            )
-                            HorizontalDivider()
-                            content.invoke()
-                            HorizontalDivider()
+            properties = properties,
+        ) {
+            val palette = MpeixTheme.palette
+            val hasBody = text != null || content != null
+            Surface(
+                shape = DialogShape,
+                color = palette.surface,
+                contentColor = palette.content,
+                border = if (palette.isOled) BorderStroke(1.dp, palette.outline) else null,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                ) {
+                    if (icon != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CompositionLocalProvider(LocalContentColor provides palette.contentVariant) {
+                                icon.invoke()
+                            }
+                        }
+                    }
+                    if (title != null) {
+                        Text(
+                            text = title,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = if (hasBody) 12.dp else 0.dp),
+                            style = MpeixTheme.typography.header3,
+                            color = palette.content,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    if (hasBody) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false)
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            if (text != null) {
+                                Text(
+                                    text = text,
+                                    style = MpeixTheme.typography.paragraphNormal,
+                                    color = palette.contentVariant,
+                                    modifier = if (content != null) {
+                                        Modifier.padding(bottom = 16.dp)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                            }
+                            if (content != null) {
+                                if (text != null) {
+                                    HorizontalDivider(thickness = 1.dp, color = palette.outline)
+                                }
+                                content.invoke()
+                                if (text != null) {
+                                    HorizontalDivider(thickness = 1.dp, color = palette.outline)
+                                }
+                            }
+                        }
+                    }
+                    CompositionLocalProvider(
+                        LocalContentColor provides palette.primary,
+                        LocalTextStyle provides MpeixTheme.typography.labelBig,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            dismissButton?.invoke()
+                            confirmButton.invoke()
                         }
                     }
                 }
-                text != null && content == null -> {
-                    {
-                        Text(
-                            text = text,
-                            style = MpeixTheme.typography.paragraphNormal,
-                            color = MpeixTheme.palette.contentVariant,
-                        )
-                    }
-                }
-                text == null && content != null -> content
-                else -> null
-            },
-            shape = RoundedCornerShape(28.dp),
-            containerColor = MpeixTheme.palette.surface,
-            iconContentColor = MpeixTheme.palette.contentVariant,
-            titleContentColor = MpeixTheme.palette.content,
-            textContentColor = MpeixTheme.palette.contentVariant,
-            tonalElevation = 0.dp,
-            properties = properties,
-        )
+            }
+        }
     }
 }
 
@@ -277,7 +331,7 @@ private fun LayoutAlertDialogPreview() {
                 TextButton(
                     onClick = { /* no-op */ },
                 ) {
-                    Text(text = "Dismiss")
+                    Text(text = "Cancel")
                 }
             },
             icon = {
@@ -296,6 +350,30 @@ private fun LayoutAlertDialogPreview() {
                     Text(text = "Some grass to be touched")
                 }
             }
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun LayoutAlertDialogOledPreview() {
+    MpeixTheme(themeStyle = MpeixThemeStyle.OLED) {
+        val alertDialogState = rememberAlertDialogState(dialogVisible = true)
+        AlertDialog(
+            onDismissRequest = { /* no-op */ },
+            state = alertDialogState,
+            confirmButton = {
+                TextButton(onClick = { /* no-op */ }) {
+                    Text(text = "Sign out")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { /* no-op */ }) {
+                    Text(text = "Cancel")
+                }
+            },
+            title = "Sign out of BARS?",
+            text = "Saved data on this device will be removed.",
         )
     }
 }

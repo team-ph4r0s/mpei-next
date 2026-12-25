@@ -1,7 +1,9 @@
 package kekmech.ru.ui_kit_lists
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -20,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import kekmech.ru.ui_theme.theme.MpeixThemeStyle
 
 /**
  * # ListItem
@@ -58,14 +61,16 @@ public fun ListItem(
     leadingContent: @Composable (ListItemLeadingContentScope.() -> Unit)? = null,
     trailingContent: @Composable (ListItemTrailingContentScope.() -> Unit)? = null,
 ) {
+    val palette = MpeixTheme.palette
     androidx.compose.material3.ListItem(
         headlineContent = {
             Text(
                 text = headlineText,
                 style = MpeixTheme.typography.paragraphBig,
+                color = palette.content,
             )
         },
-        modifier = modifier,
+        modifier = modifier.heightIn(min = ListItemMinHeight),
         overlineContent = when {
             overlineText == null -> null
             overlineText.isEmpty() -> {
@@ -76,7 +81,8 @@ public fun ListItem(
                 {
                     Text(
                         text = overlineText,
-                        style = MpeixTheme.typography.labelMini,
+                        style = MpeixTheme.typography.labelNormal,
+                        color = palette.contentVariant,
                     )
                 }
             }
@@ -86,6 +92,7 @@ public fun ListItem(
                 Text(
                     text = it,
                     style = MpeixTheme.typography.paragraphNormal,
+                    color = palette.contentVariant,
                 )
             }
         },
@@ -100,20 +107,22 @@ public fun ListItem(
             null
         },
         colors = ListItemDefaults.colors(
-            containerColor = MpeixTheme.palette.surface,
-            headlineColor = MpeixTheme.palette.content,
-            leadingIconColor = MpeixTheme.palette.contentVariant,
-            overlineColor = MpeixTheme.palette.contentVariant,
-            supportingColor = MpeixTheme.palette.contentVariant,
-            trailingIconColor = MpeixTheme.palette.contentVariant,
-            disabledHeadlineColor = MpeixTheme.palette.contentDisabled,
-            disabledLeadingIconColor = MpeixTheme.palette.contentDisabled,
-            disabledTrailingIconColor = MpeixTheme.palette.contentDisabled,
+            containerColor = palette.surface,
+            headlineColor = palette.content,
+            leadingIconColor = palette.contentVariant,
+            overlineColor = palette.contentVariant,
+            supportingColor = palette.contentVariant,
+            trailingIconColor = palette.contentVariant,
+            disabledHeadlineColor = palette.contentDisabled,
+            disabledLeadingIconColor = palette.contentDisabled,
+            disabledTrailingIconColor = palette.contentDisabled,
         ),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     )
 }
+
+private val ListItemMinHeight = 52.dp
 
 public object ListItemLeadingContentScope {
 
@@ -148,7 +157,8 @@ public object ListItemLeadingContentScope {
      */
     @Composable
     public fun Monogram(letter: Char) {
-        val backgroundColor = MpeixTheme.palette.primaryContainer
+        val palette = MpeixTheme.palette
+        val backgroundColor = palette.primaryContainer
         Box(
             modifier = Modifier
                 .size(40.dp)
@@ -160,7 +170,7 @@ public object ListItemLeadingContentScope {
             Text(
                 text = "$letter",
                 style = MpeixTheme.typography.paragraphBig.copy(fontWeight = FontWeight.Medium),
-                color = MpeixTheme.palette.contentVariant,
+                color = palette.onPrimaryContainer,
                 textAlign = TextAlign.Center,
             )
         }
@@ -176,8 +186,9 @@ public object ListItemTrailingContentScope {
     public fun SupportingText(text: String) {
         Text(
             text = text,
-            style = MpeixTheme.typography.labelMini,
+            style = MpeixTheme.typography.labelNormal,
             color = MpeixTheme.palette.contentVariant,
+            maxLines = 1,
         )
     }
 }
@@ -297,6 +308,29 @@ private fun ListItemWithTrailingTextPreview() {
                     SupportingText(text = "400+")
                 },
                 modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun ListItemOledPreview() {
+    MpeixTheme(themeStyle = MpeixThemeStyle.OLED) {
+        Column(
+            modifier = Modifier
+                .background(MpeixTheme.palette.background)
+                .padding(16.dp),
+        ) {
+            ListItem(
+                headlineText = "Schedule notifications",
+                supportingText = "Changes and class reminders",
+                leadingContent = {
+                    Icon(Icons.Outlined.DateRange)
+                },
+                trailingContent = {
+                    SupportingText(text = "On")
+                },
             )
         }
     }

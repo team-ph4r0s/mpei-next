@@ -3,18 +3,26 @@ package kekmech.ru.ui_kit_switch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import kekmech.ru.ui_theme.theme.MpeixThemeStyle
 
 /**
  * # Switch
@@ -42,6 +50,7 @@ public fun Switch(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
+    val palette = MpeixTheme.palette
     androidx.compose.material3.Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
@@ -49,25 +58,79 @@ public fun Switch(
         thumbContent = null,
         enabled = enabled,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = MpeixTheme.palette.contentAccent,
-            checkedTrackColor = MpeixTheme.palette.primary,
-            checkedBorderColor = MpeixTheme.palette.primary,
-            checkedIconColor = MpeixTheme.palette.primary,
-            uncheckedThumbColor = MpeixTheme.palette.outline,
-            uncheckedTrackColor = MpeixTheme.palette.surfacePlus1,
-            uncheckedBorderColor = MpeixTheme.palette.outline,
-            uncheckedIconColor = MpeixTheme.palette.surfacePlus1,
-            disabledCheckedThumbColor = MpeixTheme.palette.surface,
-            disabledCheckedTrackColor = MpeixTheme.palette.content.copy(alpha = 0.20f),
+            checkedThumbColor = palette.contentAccent,
+            checkedTrackColor = palette.primary,
+            checkedBorderColor = palette.primary,
+            checkedIconColor = palette.primary,
+            uncheckedThumbColor = palette.contentVariant,
+            uncheckedTrackColor = palette.surfacePlus1,
+            uncheckedBorderColor = palette.contentVariant,
+            uncheckedIconColor = palette.surfacePlus1,
+            disabledCheckedThumbColor = palette.surface,
+            disabledCheckedTrackColor = palette.content.copy(alpha = 0.20f),
             disabledCheckedBorderColor = Color.Transparent,
-            disabledCheckedIconColor = MpeixTheme.palette.content.copy(alpha = 0.30f),
-            disabledUncheckedThumbColor = MpeixTheme.palette.content.copy(alpha = 0.38f),
-            disabledUncheckedTrackColor = MpeixTheme.palette.surfacePlus1,
-            disabledUncheckedBorderColor = MpeixTheme.palette.content.copy(alpha = 0.10f),
-            disabledUncheckedIconColor = MpeixTheme.palette.surface.copy(alpha = 0.30f),
+            disabledCheckedIconColor = palette.content.copy(alpha = 0.30f),
+            disabledUncheckedThumbColor = palette.content.copy(alpha = 0.38f),
+            disabledUncheckedTrackColor = palette.surfacePlus1,
+            disabledUncheckedBorderColor = palette.content.copy(alpha = 0.24f),
+            disabledUncheckedIconColor = palette.surface.copy(alpha = 0.30f),
         ),
         interactionSource = interactionSource,
     )
+}
+
+/**
+ * Full-row accessible switch item with minimum height of `52.dp`.
+ * The entire row uses `Modifier.toggleable(..., role = Role.Switch)` so assistive
+ * technologies announce a single switch target.
+ */
+@Composable
+public fun MpeiSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    enabled: Boolean = true,
+) {
+    val palette = MpeixTheme.palette
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MpeixTheme.typography.paragraphBig,
+                color = if (enabled) palette.content else palette.contentDisabled,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MpeixTheme.typography.paragraphNormal,
+                    color = if (enabled) palette.contentVariant else palette.contentDisabled,
+                )
+            }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+        )
+    }
 }
 
 @Preview
@@ -138,6 +201,35 @@ private fun SwitchPreviewDark() {
                     enabled = false,
                 )
             }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun SwitchRowPreviewOled() {
+    MpeixTheme(themeStyle = MpeixThemeStyle.OLED) {
+        Column(
+            modifier = Modifier
+                .background(MpeixTheme.palette.surface),
+        ) {
+            MpeiSwitchRow(
+                title = "Schedule change alerts",
+                subtitle = "Notify when a class is moved or canceled",
+                checked = true,
+                onCheckedChange = { /* no-op */ },
+            )
+            MpeiSwitchRow(
+                title = "Night quiet hours",
+                checked = false,
+                onCheckedChange = { /* no-op */ },
+            )
+            MpeiSwitchRow(
+                title = "Disabled option",
+                checked = true,
+                enabled = false,
+                onCheckedChange = { /* no-op */ },
+            )
         }
     }
 }

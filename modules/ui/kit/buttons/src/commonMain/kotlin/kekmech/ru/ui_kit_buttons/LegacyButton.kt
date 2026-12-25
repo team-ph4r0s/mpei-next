@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,23 +25,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
 import kekmech.ru.ui_theme.theme.MpeixTheme
-import kekmech.ru.ui_theme.typography.rememberRobotoFontFamily
+import kekmech.ru.ui_theme.theme.MpeixThemeStyle
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.ui.tooling.preview.Preview
 
-@Composable
-private fun legacyH4(): TextStyle = TextStyle(
-    fontFamily = rememberRobotoFontFamily(),
-    lineHeight = 22.sp,
-    fontSize = 16.sp,
-    fontWeight = FontWeight.Normal,
-)
+private val LegacyButtonShape = RoundedCornerShape(8.dp)
+private val LegacyButtonMinHeight = 48.dp
 
 @Composable
 public fun LegacyButton(
@@ -50,26 +44,45 @@ public fun LegacyButton(
     enabled: Boolean = false,
     loading: Boolean = false,
 ) {
+    val palette = MpeixTheme.palette
+    val indicatorColor = if (enabled) palette.contentAccent else palette.contentDisabled
+
     Button(
         onClick = {
             if (enabled && !loading) {
                 onClick.invoke()
             }
         },
-        shape = RoundedCornerShape(8.dp),
+        enabled = enabled,
+        shape = LegacyButtonShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = palette.primary,
+            contentColor = palette.contentAccent,
+            disabledContainerColor = palette.surfacePlus2,
+            disabledContentColor = palette.contentDisabled,
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 0.dp,
+            pressedElevation = 0.dp,
+            focusedElevation = 0.dp,
+            hoveredElevation = 0.dp,
+            disabledElevation = 0.dp,
+        ),
         modifier = modifier
-            .heightIn(min = 48.dp),
+            .heightIn(min = LegacyButtonMinHeight),
     ) {
         Box(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = remember { text.uppercase() },
-                style = legacyH4(),
+                text = text,
+                style = MpeixTheme.typography.labelBig,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.alpha(if (loading) 0f else 1f),
             )
             if (loading) {
-                ThreeBounceAnimation()
+                ThreeBounceAnimation(color = indicatorColor)
             }
         }
     }
@@ -79,7 +92,7 @@ public fun LegacyButton(
  * Copy-pasted from https://github.com/canopas/compose-animations-examples
  */
 @Composable
-private fun ThreeBounceAnimation() {
+private fun ThreeBounceAnimation(color: Color) {
     val dots = listOf(
         remember { Animatable(0.0f) },
         remember { Animatable(0.0f) },
@@ -94,7 +107,7 @@ private fun ThreeBounceAnimation() {
                 animationSpec = infiniteRepeatable(
                     animation = tween(600, easing = FastOutLinearInEasing),
                     repeatMode = RepeatMode.Reverse,
-                )
+                ),
             )
         }
     }
@@ -110,7 +123,7 @@ private fun ThreeBounceAnimation() {
                 Modifier
                     .size(8.dp)
                     .alpha(dy)
-                    .background(color = Color.White, shape = CircleShape)
+                    .background(color = color, shape = CircleShape),
             )
         }
     }
@@ -118,23 +131,44 @@ private fun ThreeBounceAnimation() {
 
 @Preview
 @Composable
-private fun LegacyButtonPreview() {
-    MpeixTheme {
+private fun LegacyButtonLightPreview() {
+    LegacyButtonShowcase(themeStyle = MpeixThemeStyle.LIGHT)
+}
+
+@Preview
+@Composable
+private fun LegacyButtonDarkPreview() {
+    LegacyButtonShowcase(themeStyle = MpeixThemeStyle.DARK)
+}
+
+@Preview
+@Composable
+private fun LegacyButtonOledPreview() {
+    LegacyButtonShowcase(themeStyle = MpeixThemeStyle.OLED)
+}
+
+@Composable
+private fun LegacyButtonShowcase(themeStyle: MpeixThemeStyle) {
+    MpeixTheme(themeStyle = themeStyle) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .background(MpeixTheme.palette.background)
+                .padding(16.dp),
         ) {
             LegacyButton(
-                text = "Continue",
+                text = "Продолжить",
                 onClick = { /* no-op */ },
+                enabled = true,
             )
             LegacyButton(
-                text = "Continue",
+                text = "Продолжить",
                 onClick = { /* no-op */ },
+                enabled = true,
                 loading = true,
             )
             LegacyButton(
-                text = "Continue",
+                text = "Продолжить",
                 onClick = { /* no-op */ },
                 enabled = false,
             )
