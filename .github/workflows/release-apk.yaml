@@ -37,7 +37,6 @@ jobs:
     name: Build, test, sign
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # the signing key and MAP_KEY are secrets of this environment, not of the repository
     environment: release
     outputs:
       apk_name: ${{ steps.apk.outputs.apk_name }}
@@ -99,7 +98,6 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --continue
         env:
-          MAP_KEY: ${{ secrets.MAP_KEY }}
 
       - name: Restore the signing key
         id: key
@@ -126,7 +124,6 @@ jobs:
       - name: Build release APK and AAB
         run: ./gradlew :app:assembleRelease :app:bundleRelease
         env:
-          MAP_KEY: ${{ secrets.MAP_KEY }}
           SIGNING_KEYSTORE_PATH: ${{ steps.key.outputs.path }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD || steps.key.outputs.pass }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS || 'ci' }}

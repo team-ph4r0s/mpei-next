@@ -13,6 +13,7 @@ import kekmech.ru.feature_bars_impl.data.attendance.AttendancePrefs
 import kekmech.ru.feature_bars_impl.data.attendance.AttendanceTracker
 import kekmech.ru.feature_bars_impl.data.network.KeystoreBarsSessionStore
 import kekmech.ru.feature_bars_impl.data.repository.BarsRepository
+import kekmech.ru.feature_bars_impl.data.repository.EncryptedBarsAccountStore
 import kekmech.ru.feature_bars_impl.launcher.BarsFeatureLauncherImpl
 import kekmech.ru.feature_bars_impl.presentation.screen.login.elm.BarsLoginActor
 import kekmech.ru.feature_bars_impl.presentation.screen.login.elm.BarsLoginStoreFactory
@@ -38,6 +39,7 @@ val FeatureBarsModule = module {
     singleOf(::BarsRepository) binds arrayOf(BarsRepository::class, BarsSessionHandle::class)
 
     single { KeystoreBarsSessionStore(androidApplication()) }
+    single { EncryptedBarsAccountStore(androidApplication()) }
     // The client of the portal sends through the engine of the app, so Chucker sees it in the debug builds
     single<BarsApi> { BarsClient(engine = get<HttpClientEngine>(), sessionStore = get<KeystoreBarsSessionStore>()) }
 

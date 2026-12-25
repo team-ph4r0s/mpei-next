@@ -25,6 +25,7 @@ dependencies {
     testImplementation(libs.kotest.property)
     testImplementation(libs.kotest.runner)
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.timber)
 
     // Compose UI tests on the JVM (Robolectric)
     testImplementation(platform(libs.compose.bom))
@@ -48,7 +49,6 @@ dependencies {
     implementation(libs.androidx.swipeRefreshLayout)
     implementation(libs.androidx.datastore.prefs)
     implementation(libs.androidx.webkit)
-    implementation(libs.facebook.shimmer)
     implementation(libs.google.material)
     implementation(libs.koin.android)
     implementation(libs.koin.core)
@@ -57,7 +57,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.vivid.elmslie.android)
     implementation(libs.vivid.elmslie.core)
-    implementation(libs.mmkv)
     implementation(libs.androidx.work.runtime.ktx)
     compileOnly(libs.timber)
 

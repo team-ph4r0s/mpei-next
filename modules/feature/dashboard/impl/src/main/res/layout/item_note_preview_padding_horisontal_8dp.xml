@@ -20,7 +20,7 @@
             android:ellipsize="end"
             android:textColor="?attr/colorBlack"
             android:textSize="13sp"
-            android:fontFamily="@font/roboto_regular"
+            android:fontFamily="sans-serif"
             android:gravity="center_vertical"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"

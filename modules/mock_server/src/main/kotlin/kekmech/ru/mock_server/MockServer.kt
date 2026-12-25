@@ -8,22 +8,12 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.routing.routing
-import kekmech.ru.ext_json.LocalDateSerializer
-import kekmech.ru.ext_json.LocalDateTimeSerializer
-import kekmech.ru.ext_json.LocalTimeSerializer
-import kekmech.ru.mock_server.routing.bars.getExtractJs
-import kekmech.ru.mock_server.routing.bars.getRemoteBarsConfig
-import kekmech.ru.mock_server.routing.github.getContributors
-import kekmech.ru.mock_server.routing.github.getUser
+import kekmech.ru.mock_server.routing.app.getAppConfig
 import kekmech.ru.mock_server.routing.map.getMapMarkers
-import kekmech.ru.mock_server.routing.schedule.getScheduleV1
-import kekmech.ru.mock_server.routing.schedule.getSearchResultsV1
+import kekmech.ru.mock_server.routing.schedule.getSchedule
+import kekmech.ru.mock_server.routing.schedule.getSearchResults
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.modules.SerializersModule
 import timber.log.Timber
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
 
 private const val Port = 8080
 private const val Host = "127.0.0.1"
@@ -61,32 +51,21 @@ public class MockServer(
                     coerceInputValues = true
                     explicitNulls = false
                     prettyPrint = true
-                    serializersModule = SerializersModule {
-                        contextual(LocalDate::class, LocalDateSerializer)
-                        contextual(LocalTime::class, LocalTimeSerializer)
-                        contextual(LocalDateTime::class, LocalDateTimeSerializer)
-                    }
                 }, ContentType.parse("application/json"))
             }
             routing {
                 // region schedule
-                getScheduleV1()
-                getSearchResultsV1()
-                // end region
+                getSchedule()
+                getSearchResults()
+                // endregion
 
                 // region map
                 getMapMarkers(assetManager)
-                // end region
+                // endregion
 
-                // region bars
-                getExtractJs(assetManager)
-                getRemoteBarsConfig(assetManager)
-                // end region
-
-                // region github
-                getContributors()
-                getUser()
-                // end region
+                // region app
+                getAppConfig(assetManager)
+                // endregion
             }
         }
     }

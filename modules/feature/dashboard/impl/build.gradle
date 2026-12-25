@@ -37,7 +37,6 @@ dependencies {
     implementation(libs.androidx.coreKtx)
     implementation(libs.androidx.fragment)
     implementation(libs.androidx.swipeRefreshLayout)
-    implementation(libs.facebook.shimmer)
     implementation(libs.google.material)
     implementation(libs.koin.android)
     implementation(libs.koin.core)

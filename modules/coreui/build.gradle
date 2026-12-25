@@ -12,7 +12,6 @@ dependencies {
     implementation(libs.androidx.constraintLayout)
     implementation(libs.androidx.coreKtx)
     implementation(libs.androidx.recyclerView)
-    implementation(libs.facebook.shimmer)
     implementation(libs.google.material)
 
     implementation(project(":lib_adapter"))

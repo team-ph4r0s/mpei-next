@@ -1,6 +1,5 @@
 // The theme of the app (palette, typography, MpeixTheme) for Android and iOS. The fonts are Compose resources
-// (src/commonMain/composeResources/font); the Android screens that need the font outside of a composition keep using
-// RobotoFontFamily from androidMain (res_fonts).
+// (src/commonMain/composeResources/font); RobotoFontFamily in androidMain uses FontFamily.SansSerif.
 plugins {
     alias(mpeix.plugins.lib.kmp.android)
     alias(libs.plugins.kotlin.compose.compiler)
@@ -22,9 +21,8 @@ kotlin {
             implementation(compose.components.resources)
         }
         androidMain.dependencies {
-            implementation(libs.accompanist.systemUiController)
+            implementation(libs.androidx.coreKtx)
             implementation(compose.preview)
-            implementation(project(":res_fonts"))
         }
     }
 }

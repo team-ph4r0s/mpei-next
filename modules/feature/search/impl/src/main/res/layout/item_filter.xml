@@ -7,7 +7,7 @@
         android:paddingEnd="12dp"
         android:paddingBottom="1dp"
         android:textSize="13sp"
-        android:fontFamily="@font/roboto_regular"
+        android:fontFamily="sans-serif"
         android:gravity="center"
         android:background="@drawable/background_item_chip"
         android:textColor="@color/color_text_item_chip_selector"

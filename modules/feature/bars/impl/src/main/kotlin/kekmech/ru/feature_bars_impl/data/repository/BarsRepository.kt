@@ -1,11 +1,7 @@
 package kekmech.ru.feature_bars_impl.data.repository
 
 import android.content.Context
-import android.os.Parcelable
 import androidx.work.WorkManager
-import com.tencent.mmkv.MMKV
-import kekmech.ru.ext_kotlin.fromBase64
-import kekmech.ru.ext_kotlin.toBase64
 import kekmech.ru.feature_bars_api.BarsSessionHandle
 import kekmech.ru.feature_bars_impl.data.attendance.AttendancePrefs
 import kekmech.ru.feature_bars_impl.data.attendance.AttendanceSyncWorker
@@ -23,11 +19,11 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.parcelize.Parcelize
 
 internal class BarsRepository(
     val api: BarsApi,
     private val sessionStore: KeystoreBarsSessionStore,
+    private val accountStore: EncryptedBarsAccountStore,
     private val attendancePrefs: AttendancePrefs,
     private val context: Context,
 ) : BarsSessionHandle {
@@ -42,8 +38,6 @@ internal class BarsRepository(
     @Volatile
     var students: List<BarsStudentLink> = emptyList()
 
-    private val storage = MMKV.mmkvWithID("bars")
-
     val loginStateTrigger = MutableSharedFlow<Unit>(replay = 1)
 
     init {
@@ -56,57 +50,33 @@ internal class BarsRepository(
         .distinctUntilChanged()
 
     fun saveCurrentUserId(id: String) {
-        storage.encode("current_user_id", id)
+        accountStore.saveCurrentUserId(id)
     }
 
     fun saveAccounts(accounts: List<Account>) {
-        storage.encode("all_user_ids", accounts.map { it.id }.toSet())
-        for (acc in accounts) {
-            val encodedContent = buildString {
-                append(acc.id.toBase64())
-                append(":")
-                append(acc.name.toBase64())
-                append(":")
-                append(acc.group.toBase64())
-                append(":")
-                append(acc.status.toBase64())
-            }
-            storage.encode("user-${acc.id}", encodedContent)
-        }
+        accountStore.saveAccounts(accounts)
     }
 
     fun getCurrentAccount(): Account? {
-        val currentId = storage.decodeString("current_user_id") ?: return null
-        val encodedContent = storage.decodeString("user-${currentId}") ?: return null
-        val parts = encodedContent.split(":")
-        return Account(
-            id = currentId,
-            name = parts.getOrNull(1)?.fromBase64().orEmpty(),
-            group = parts.getOrNull(2)?.fromBase64().orEmpty(),
-            status = parts.getOrNull(3)?.fromBase64().orEmpty(),
-        )
+        val currentId = accountStore.getCurrentUserId() ?: return null
+        return accountStore.getAccounts().firstOrNull { it.id == currentId }
     }
 
     fun saveDisciplines(list: List<AssessedDiscipline>) {
-        val currentId = storage.decodeString("current_user_id") ?: return
-        val container = Container(list)
-        storage.encode(disciplinesKey(currentId), container)
-        // The Parcelable layout of the cached marks changed (ControlActivity.rawMark), drop the old cache
-        storage.removeValueForKey(legacyDisciplinesKey(currentId))
+        val currentId = accountStore.getCurrentUserId() ?: return
+        accountStore.saveDisciplines(currentId, list)
     }
 
     fun getSavedDisciplines(): List<AssessedDiscipline>? {
-        val currentId = storage.decodeString("current_user_id") ?: return null
-        val container =
-            storage.decodeParcelable(disciplinesKey(currentId), Container::class.java)
-        return container?.disciplines
+        val currentId = accountStore.getCurrentUserId() ?: return null
+        return accountStore.getDisciplines(currentId)
     }
 
     /** BARS has closed the session by itself: the saved student is of no use any more. */
     fun onSessionExpired() {
         sessionStore.clearNow()
         forgetSignInInProgress()
-        clearCachedAccounts()
+        accountStore.clearAccounts()
         attendancePrefs.clearSnapshots()
         loginStateTrigger.tryEmit(Unit)
     }
@@ -117,27 +87,10 @@ internal class BarsRepository(
         forgetSignInInProgress()
         scope.launch { runCatching { api.logout() } }
         // Everything the app knows about the accounts: the chosen student, the list of them, the cached marks
-        storage.clearAll()
+        accountStore.clearAll()
         attendancePrefs.clearSnapshots()
         cancelAttendanceSync()
         loginStateTrigger.tryEmit(Unit)
-    }
-
-    private fun clearCachedAccounts() {
-        val knownIds = buildSet {
-            storage.decodeString("current_user_id")?.let(::add)
-            storage.decodeStringSet("all_user_ids")?.let(::addAll)
-        }
-        storage.removeValueForKey("current_user_id")
-        storage.removeValueForKey("all_user_ids")
-        for (userId in knownIds) {
-            storage.removeValueForKey("user-$userId")
-            storage.removeValueForKey(disciplinesKey(userId))
-            storage.removeValueForKey(legacyDisciplinesKey(userId))
-        }
-        storage.allKeys()
-            ?.filter { it.startsWith("user-") }
-            ?.forEach { storage.removeValueForKey(it) }
     }
 
     private fun cancelAttendanceSync() {
@@ -159,11 +112,4 @@ internal class BarsRepository(
         twoFactorPage = null
         students = emptyList()
     }
-
-    private fun disciplinesKey(userId: String) = "user-$userId-disciplines-v2"
-
-    private fun legacyDisciplinesKey(userId: String) = "user-$userId-disciplines"
-
-    @Parcelize
-    private data class Container(val disciplines: List<AssessedDiscipline>) : Parcelable
 }

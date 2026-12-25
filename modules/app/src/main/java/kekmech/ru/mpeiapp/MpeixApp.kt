@@ -1,7 +1,6 @@
 package kekmech.ru.mpeiapp
 
 import android.app.Application
-import com.tencent.mmkv.MMKV
 import kekmech.ru.ext_android.AppLocales
 import kekmech.ru.feature_app_settings_api.data.AppEnvironmentRepository
 import kekmech.ru.lib_app_lifecycle.AppLifecycleObserver
@@ -31,7 +30,6 @@ class MpeixApp : Application(),
         // the language chosen in the settings must be known before the first activity (and its splash) is created
         AppLocales.applySaved(this)
         initTimber()
-        MMKV.initialize(this)
         initKoin()
         // before anything can create the HTTP client: the log of the requests is on outside of the production environment
         ServiceUrlResolver.setAppEnvironment(appEnvironmentRepository.getAppEnvironment())

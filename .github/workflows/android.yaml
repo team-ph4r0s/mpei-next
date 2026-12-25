@@ -39,4 +39,3 @@ jobs:
       - name: Build with Gradle
         run: ./gradlew :app:assembleDebug
         env:
-          MAP_KEY: ${{ secrets.MAP_KEY }}

@@ -30,7 +30,7 @@
 
     <TextView
             android:id="@+id/textViewNoteDate"
-            android:fontFamily="@font/roboto_medium"
+            android:fontFamily="sans-serif-medium"
             android:textSize="12sp"
             android:textColor="?attr/colorActive"
             android:layout_width="match_parent"
@@ -44,7 +44,7 @@
 
     <TextView
             android:id="@+id/textViewNoteDiscipline"
-            android:fontFamily="@font/roboto_medium"
+            android:fontFamily="sans-serif-medium"
             android:textSize="12sp"
             android:textColor="?attr/colorGray70"
             android:layout_width="match_parent"

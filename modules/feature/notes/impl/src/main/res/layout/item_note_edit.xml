@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:autoLink="email|phone|web"
         android:background="@drawable/background_note"
-        android:fontFamily="@font/roboto_regular"
+        android:fontFamily="sans-serif"
         android:inputType="textMultiLine|textCapSentences"
         android:paddingStart="16dp"
         android:paddingTop="16dp"

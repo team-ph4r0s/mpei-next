@@ -37,7 +37,6 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --continue
         env:
-          MAP_KEY: ${{ secrets.MAP_KEY }}
 
       - name: Summary of the failures
         if: failure()

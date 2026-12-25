@@ -1,5 +1,2 @@
-# Disable R8 for JS Bridge and WebView
--keepclassmembers class kekmech.ru.feature_bars_impl.presentation.screen.main.BarsFragment$JSInterface {
-   public *;
-}
--keep class com.kickex.feature_trading_ui.component.chart.WebAppInterface$WebInterfaceMessage { *; }
+# No custom consumer R8 rules required for feature_bars_impl.
+# Legacy WebView JSInterface and unrelated third-party rules have been removed.

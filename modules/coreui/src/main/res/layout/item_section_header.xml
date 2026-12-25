@@ -35,7 +35,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             tools:text="ACTION"
             android:gravity="center_vertical|end"
-            android:fontFamily="@font/roboto_medium"
+            android:fontFamily="sans-serif-medium"
             android:textSize="14sp"
             android:textColor="?attr/colorActive"
             android:background="?attr/selectableItemBackgroundBorderless"/>

@@ -29,12 +29,12 @@
         <item name="android:textAppearance">@style/H4</item>
         <item name="android:textColor">?attr/colorBlack</item>
         <item name="android:paddingBottom">8dp</item>
-        <item name="android:fontFamily">@font/roboto_regular</item>
+        <item name="android:fontFamily">sans-serif</item>
     </style>
 
     <style name="TextInputEditText.Hint" parent="H8.Gray70">
         <item name="android:textColor">?attr/colorGray70</item>
-        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
     <style name="TextInputEditText.Error" parent="H8.Red">

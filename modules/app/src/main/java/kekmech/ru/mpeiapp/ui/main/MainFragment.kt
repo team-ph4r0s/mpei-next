@@ -2,7 +2,6 @@ package kekmech.ru.mpeiapp.ui.main
 
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.addCallback
 import androidx.core.view.setPadding
@@ -93,22 +92,9 @@ class MainFragment :
                 }
             }
         }
-
-        val preheatAppSettings = dependencies.appSettingsRepository.getAppSettings()
-        if (dependencies.isSnowFlakesEnabledFeatureToggle.value
-            && preheatAppSettings.isSnowEnabled
-        ) {
-            enableSnowFlakesEffect(view)
-        }
     }
 
     override fun render(state: MainScreenState) = Unit
-
-    private fun enableSnowFlakesEffect(view: View) {
-        (view as ViewGroup).addView(
-            View.inflate(requireContext(), R.layout.item_snow_flakes, null)
-        )
-    }
 
     override fun onDestroyView() {
         bottomBarController?.detach()

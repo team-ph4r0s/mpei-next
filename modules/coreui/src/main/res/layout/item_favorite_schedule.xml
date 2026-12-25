@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             tools:text="Имя группы"
             android:textSize="16sp"
-            android:fontFamily="@font/roboto_regular"
+            android:fontFamily="sans-serif"
             android:textColor="?attr/colorBlack"/>
 
     <TextView
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             tools:text="Описание группы"
             android:textSize="13sp"
-            android:fontFamily="@font/roboto_medium"
+            android:fontFamily="sans-serif-medium"
             android:textColor="?attr/colorGray70"/>
 
 </LinearLayout>

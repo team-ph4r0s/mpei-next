@@ -30,16 +30,4 @@ public enum class BackendServiceUrl(
         stagingEndpoint = "https://raw.githubusercontent.com/team-ph4r0s/mpei-next/dev/statics/app/",
         mockEndpoint = "http://localhost:8080/app/",
     ),
-    /** Конфигурация и JS-скрипты парсинга личного кабинета БАРС */
-    BARS(
-        prodEndpoint = "https://raw.githubusercontent.com/team-ph4r0s/mpei-next/main/statics/bars/",
-        stagingEndpoint = "https://raw.githubusercontent.com/team-ph4r0s/mpei-next/dev/statics/bars/",
-        mockEndpoint = "http://localhost:8080/bars/",
-    ),
-    /** Публичный GitHub REST API (контрибьюторы, релизы, обновления) */
-    GITHUB(
-        prodEndpoint = "https://api.github.com/",
-        stagingEndpoint = "https://api.github.com/",
-        mockEndpoint = "http://localhost:8080/github/",
-    )
 }

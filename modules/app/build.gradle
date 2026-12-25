@@ -3,8 +3,6 @@ plugins {
     alias(mpeix.plugins.app.signing)
 }
 
-apply(from: "${rootProject.projectDir}/gradle/ci.gradle")
-
 android {
     namespace = "kekmech.ru.mpeiapp"
 
@@ -49,9 +47,23 @@ android {
         viewBinding = true
     }
     packaging {
-        // This is to make it possible to use Ktor (mock_server) on android
-        // https://github.com/gnarea/minimal-ktor-server-android/blob/master/app/build.gradle
-        resources.excludes += ["META-INF/**", "**/attach_hotspot_windows.dll"]
+        // Explicit excludes for duplicate metadata from Ktor (mock_server) and transitive deps
+        resources.excludes += [
+            "META-INF/INDEX.LIST",
+            "META-INF/io.netty.versions.properties",
+            "META-INF/AL2.0",
+            "META-INF/LGPL2.1",
+            "META-INF/DEPENDENCIES",
+            "META-INF/LICENSE",
+            "META-INF/LICENSE.txt",
+            "META-INF/LICENSE.md",
+            "META-INF/LICENSE-notice.md",
+            "META-INF/NOTICE",
+            "META-INF/NOTICE.txt",
+            "META-INF/ASL2.0",
+            "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+            "**/attach_hotspot_windows.dll",
+        ]
     }
     // https://developer.android.com/guide/app-bundle/configure-base#disable_config_apks
     bundle {
@@ -84,7 +96,6 @@ dependencies {
     implementation(libs.vivid.elmslie.android)
     implementation(libs.vivid.elmslie.core)
     implementation(libs.timber)
-    implementation(libs.mmkv)
 
     implementation(project(":feature_app_settings_api"))
     implementation(project(":feature_app_settings_impl"))
@@ -92,8 +103,6 @@ dependencies {
     implementation(project(":feature_app_update_impl"))
     implementation(project(":feature_bars_api"))
     implementation(project(":feature_bars_impl"))
-    implementation(project(":feature_contributors_api"))
-    implementation(project(":feature_contributors_impl"))
     implementation(project(":feature_dashboard_api"))
     implementation(project(":feature_dashboard_impl"))
     implementation(project(":feature_favorite_schedule_api"))
@@ -125,7 +134,6 @@ dependencies {
     implementation(project(":lib_navigation"))
     implementation(project(":lib_network"))
     implementation(project(":lib_persistent_cache"))
-    implementation(project(":lib_snowfall"))
     implementation(project(":ui_splash"))
 
     implementation(project(":coreui"))

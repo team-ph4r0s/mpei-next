@@ -2,13 +2,11 @@ package kekmech.ru.feature_app_settings_impl.presentation.screens.main.elm
 
 import kekmech.ru.feature_app_settings_api.domain.model.AppSettings
 import kekmech.ru.feature_app_settings_api.domain.model.AppTheme
-import kekmech.ru.feature_contributors_api.domain.model.Contributor
 import kekmech.ru.lib_app_info.AppVersionName
 
 internal data class AppSettingsState(
     val appSettings: AppSettings? = null,
     val isFeatureToggleSnowFlakesEnabled: Boolean,
-    val contributors: List<Contributor>? = null,
     val appVersionName: AppVersionName,
     /** The student is signed in to BARS: the section of the account is shown only then. */
     val isBarsSignedIn: Boolean = false,

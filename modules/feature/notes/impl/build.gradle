@@ -19,7 +19,6 @@ dependencies {
     implementation(libs.androidx.coreKtx)
     implementation(libs.androidx.coreKtx)
     implementation(libs.androidx.recyclerView)
-    implementation(libs.facebook.shimmer)
     implementation(libs.google.material)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.koin.android)
