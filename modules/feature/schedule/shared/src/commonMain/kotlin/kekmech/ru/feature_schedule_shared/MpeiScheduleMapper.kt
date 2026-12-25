@@ -2,7 +2,11 @@ package kekmech.ru.feature_schedule_shared
 
 import kekmech.ru.ext_datetime.startOfWeek
 import kekmech.ru.ext_datetime.weeksTo
+import kekmech.ru.lib_mpei_api.MpeiAuditoriumDto
+import kekmech.ru.lib_mpei_api.MpeiBuildingDto
+import kekmech.ru.lib_mpei_api.MpeiChairDto
 import kekmech.ru.lib_mpei_api.MpeiClassesDto
+import kekmech.ru.lib_mpei_api.MpeiFacultyDto
 import kekmech.ru.lib_mpei_api.MpeiSearchResultDto
 import kekmech.ru.lib_mpei_api.parseMpeiDate
 import kotlinx.datetime.DateTimeUnit
@@ -10,7 +14,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.minus
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
 /** The answers of the MPEI API to the models of the app. The rules are those of the Android app, moved as they are. */
@@ -35,19 +39,7 @@ internal object MpeiScheduleMapper {
         val classesByDate = mutableMapOf<LocalDate, MutableList<Classes>>()
         for (item in classesList) {
             val date = parseMpeiDate(item.date) ?: continue
-            val time = parseTime(item.beginLesson, item.endLesson)
-            val isVacancy = item.lecturer?.contains("вакансия", ignoreCase = true) == true
-            val classes = Classes(
-                name = item.discipline,
-                type = mapClassesType(item.kindOfWork.orEmpty()),
-                rawType = item.kindOfWork,
-                place = item.auditorium.orEmpty(),
-                groups = item.stream ?: item.group ?: item.subGroup.orEmpty(),
-                person = if (isVacancy) "" else item.lecturer?.trim().orEmpty(),
-                time = time,
-                number = item.lessonNumberStart ?: lessonNumber(time.start),
-            )
-            classesByDate.getOrPut(date) { mutableListOf() }.add(classes)
+            classesByDate.getOrPut(date) { mutableListOf() }.add(mapClasses(item))
         }
 
         val days = (0 until DAYS_IN_WEEK).map { offset ->
@@ -73,6 +65,125 @@ internal object MpeiScheduleMapper {
             ),
         )
     }
+
+    fun mapBuildings(items: List<MpeiBuildingDto>): List<Building> =
+        items.mapNotNull { dto ->
+            if (dto.hidden != 0) return@mapNotNull null
+            val name = cleanText(dto.name) ?: return@mapNotNull null
+            Building(
+                oid = dto.buildingOid,
+                name = name,
+                abbr = cleanText(dto.abbr).orEmpty(),
+                address = cleanText(dto.address).orEmpty(),
+                supportsFreeAuditoriums = dto.availableforgetfreeauditorium != 0,
+                latitude = dto.latitude,
+                longitude = dto.longitude,
+            )
+        }.sortedBy { it.name.lowercase() }
+
+    fun mapAuditoriums(items: List<MpeiAuditoriumDto>): List<Auditorium> =
+        items.mapNotNull { dto ->
+            val name = cleanText(dto.name) ?: return@mapNotNull null
+            Auditorium(
+                oid = dto.auditoriumOid,
+                name = name,
+                number = cleanText(dto.number).orEmpty(),
+                buildingOid = dto.buildingOid,
+                building = cleanText(dto.building).orEmpty(),
+                capacity = dto.amount,
+                type = cleanText(dto.typeOfAuditorium).orEmpty(),
+                hasComputer = dto.computerEquipment != 0,
+                hasMedia = dto.mediaEquipment != 0,
+            )
+        }.sortedWith(compareBy({ it.building.lowercase() }, { it.number.lowercase() }, { it.name.lowercase() }))
+
+    fun mapFaculties(items: List<MpeiFacultyDto>): List<Faculty> =
+        items.mapNotNull { dto ->
+            val name = cleanText(dto.name) ?: return@mapNotNull null
+            Faculty(
+                oid = dto.facultyOid,
+                name = name,
+                abbr = cleanText(dto.abbr).orEmpty(),
+                institute = cleanText(dto.institute).orEmpty(),
+            )
+        }.sortedBy { it.name.lowercase() }
+
+    fun mapChairs(items: List<MpeiChairDto>): List<Chair> =
+        items.mapNotNull { dto ->
+            val name = cleanText(dto.name) ?: return@mapNotNull null
+            Chair(
+                oid = dto.chairOid,
+                name = name,
+                abbr = cleanText(dto.abbr).orEmpty(),
+                facultyOid = dto.facultyOid,
+                faculty = cleanText(dto.faculty).orEmpty(),
+            )
+        }.sortedBy { it.name.lowercase() }
+
+    private fun mapClasses(item: MpeiClassesDto): Classes {
+        val time = parseTime(item.beginLesson, item.endLesson)
+        val primaryLecturer = cleanText(item.lecturer)
+        val extraLecturers = item.listOfLecturers
+            .mapNotNull { cleanText(it.lecturer) }
+            .distinct()
+        val person = primaryLecturer ?: extraLecturers.firstOrNull().orEmpty()
+        val coLecturers = extraLecturers.filterNot { it.equals(person, ignoreCase = true) }
+        val stream = cleanText(item.stream)
+        val subGroup = cleanText(item.subGroup)
+        val group = cleanText(item.group)
+        val groupList = item.listGroups
+            .mapNotNull { cleanText(it.group) }
+            .distinct()
+        return Classes(
+            name = item.discipline,
+            type = mapClassesType(item.kindOfWork.orEmpty()),
+            rawType = item.kindOfWork,
+            place = cleanText(item.auditorium).orEmpty(),
+            groups = stream ?: group ?: subGroup.orEmpty(),
+            person = person,
+            time = time,
+            number = item.lessonNumberStart ?: lessonNumber(time.start),
+            url1 = cleanUrl(item.url1),
+            url1Description = cleanOptionalText(item.url1Description),
+            url2 = cleanUrl(item.url2),
+            url2Description = cleanOptionalText(item.url2Description),
+            building = cleanText(item.building),
+            buildingOid = item.buildingOid,
+            auditoriumOid = item.auditoriumOid,
+            lecturerTitle = cleanText(item.lecturerTitle),
+            lecturerRank = cleanText(item.lecturerRank),
+            coLecturers = coLecturers,
+            groupList = groupList,
+            subGroup = subGroup,
+            stream = stream,
+            detailInfo = cleanOptionalText(item.detailInfo),
+        )
+    }
+
+    private fun cleanText(raw: String?): String? {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty() || trimmed == PLACEHOLDER_DASH || isPlaceholder(trimmed)) return null
+        return trimmed
+    }
+
+    private fun cleanOptionalText(raw: String?): String? {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty() || trimmed == PLACEHOLDER_DASH) return null
+        if (trimmed.equals(PLACEHOLDER_BANG_UNDEFINED, ignoreCase = true) ||
+            trimmed.equals(PLACEHOLDER_BANG_VACANCY, ignoreCase = true)
+        ) {
+            return null
+        }
+        return trimmed
+    }
+
+    private fun cleanUrl(raw: String?): String? =
+        raw?.trim()?.takeIf { it.isNotEmpty() && it != PLACEHOLDER_DASH }
+
+    private fun isPlaceholder(value: String): Boolean =
+        value.startsWith("!") ||
+            value.contains(PLACEHOLDER_VACANCY, ignoreCase = true) ||
+            value.contains(PLACEHOLDER_UNDEFINED, ignoreCase = true)
 
     internal fun mapClassesType(rawType: String): ClassesType {
         val lower = rawType.lowercase()
@@ -104,7 +215,7 @@ internal object MpeiScheduleMapper {
      * starts on the week of 1 September (the next Monday if it is Sunday), the spring one on the week of 1 February.
      */
     internal fun weekOfSemester(monday: LocalDate): Int {
-        val month = monday.monthNumber
+        val month = monday.month.number
         val firstMonday = if (month in AUTUMN_FIRST_MONTH..DECEMBER || month == JANUARY) {
             val year = if (month == JANUARY) monday.year - 1 else monday.year
             val september1 = LocalDate(year, SEPTEMBER, 1)
@@ -140,6 +251,11 @@ internal object MpeiScheduleMapper {
     private const val AUTUMN_FIRST_MONTH = 9
     private const val LAST_STUDY_WEEK = 18
     private const val MIN_DAYS_IN_FIRST_WEEK = 4
+    private const val PLACEHOLDER_DASH = "-"
+    private const val PLACEHOLDER_VACANCY = "вакансия"
+    private const val PLACEHOLDER_UNDEFINED = "не определена"
+    private const val PLACEHOLDER_BANG_UNDEFINED = "!не определена"
+    private const val PLACEHOLDER_BANG_VACANCY = "!вакансия"
 
     // 8:30-10:15, 10:16-12:45, 12:46-14:40, 14:41-16:30, 16:31-18:15, 18:16-19:45, 19:46-21:30
     private val LESSON_STARTS = listOf(

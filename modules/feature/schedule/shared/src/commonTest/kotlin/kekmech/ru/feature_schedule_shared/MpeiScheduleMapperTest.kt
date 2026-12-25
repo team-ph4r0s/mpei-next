@@ -1,11 +1,18 @@
 package kekmech.ru.feature_schedule_shared
 
+import kekmech.ru.lib_mpei_api.MpeiAuditoriumDto
+import kekmech.ru.lib_mpei_api.MpeiBuildingDto
+import kekmech.ru.lib_mpei_api.MpeiChairDto
 import kekmech.ru.lib_mpei_api.MpeiClassesDto
+import kekmech.ru.lib_mpei_api.MpeiFacultyDto
+import kekmech.ru.lib_mpei_api.MpeiGroupRefDto
+import kekmech.ru.lib_mpei_api.MpeiLecturerDto
 import kekmech.ru.lib_mpei_api.MpeiSearchResultDto
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class MpeiScheduleMapperTest {
@@ -20,9 +27,23 @@ internal class MpeiScheduleMapperTest {
         lecturer: String? = "Иванов И.И.",
         stream: String? = null,
         group: String? = "А-01-22",
+        subGroup: String? = null,
         lessonNumber: Int? = null,
+        auditorium: String? = "Е-101",
+        auditoriumOid: Long? = null,
+        building: String? = null,
+        buildingOid: Long? = null,
+        lecturerTitle: String? = null,
+        lecturerRank: String? = null,
+        listOfLecturers: List<MpeiLecturerDto> = emptyList(),
+        listGroups: List<MpeiGroupRefDto> = emptyList(),
+        url1: String? = null,
+        url1Description: String? = null,
+        url2: String? = null,
+        url2Description: String? = null,
+        detailInfo: String? = null,
     ) = MpeiClassesDto(
-        auditorium = "Е-101",
+        auditorium = auditorium,
         beginLesson = begin,
         endLesson = end,
         date = date,
@@ -30,8 +51,21 @@ internal class MpeiScheduleMapperTest {
         kindOfWork = kind,
         lecturer = lecturer,
         group = group,
+        subGroup = subGroup,
         stream = stream,
         lessonNumberStart = lessonNumber,
+        auditoriumOid = auditoriumOid,
+        building = building,
+        buildingOid = buildingOid,
+        lecturerTitle = lecturerTitle,
+        lecturerRank = lecturerRank,
+        listOfLecturers = listOfLecturers,
+        listGroups = listGroups,
+        url1 = url1,
+        url1Description = url1Description,
+        url2 = url2,
+        url2Description = url2Description,
+        detailInfo = detailInfo,
     )
 
     private fun map(vararg items: MpeiClassesDto) =
@@ -164,5 +198,353 @@ internal class MpeiScheduleMapperTest {
         // 1 January 2027 is a Friday: three days of the year, they belong to week 0
         assertEquals(0, MpeiScheduleMapper.weekOfYear(LocalDate(2027, 1, 1)))
         assertEquals(1, MpeiScheduleMapper.weekOfYear(LocalDate(2027, 1, 4)))
+    }
+
+    @Test
+    fun `full seven day week includes Sunday and sorts each day by start time`() {
+        val week = map(
+            dto(date = "2026.10.26", begin = "13:45", end = "15:20"),
+            dto(date = "2026.10.26", begin = "09:20", end = "10:55"),
+            dto(date = "2026.10.27", begin = "11:10", end = "12:45"),
+            dto(date = "2026.10.28", begin = "15:35", end = "17:10"),
+            dto(date = "2026.10.29", begin = "17:25", end = "19:00"),
+            dto(date = "2026.10.30", begin = "19:15", end = "20:50"),
+            dto(date = "2026.10.31", begin = "09:20", end = "10:55"),
+            dto(date = "2026.11.01", begin = "13:45", end = "15:20"),
+            dto(date = "2026.11.01", begin = "11:10", end = "12:45"),
+        ).weeks.single()
+
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), week.days.map { it.dayOfWeek })
+        assertEquals(LocalDate(2026, 11, 1), week.days[6].date)
+        assertEquals(
+            listOf(LocalTime(9, 20), LocalTime(13, 45)),
+            week.days[0].classes.map { it.time.start },
+        )
+        assertEquals(
+            listOf(LocalTime(11, 10), LocalTime(13, 45)),
+            week.days[6].classes.map { it.time.start },
+        )
+        assertTrue(week.days.all { it.classes.isNotEmpty() })
+    }
+
+    @Test
+    fun `rich class fields are mapped and placeholders are cleaned`() {
+        val mapped = map(
+            dto(
+                auditorium = "  Е-205  ",
+                auditoriumOid = 42L,
+                building = "  Корпус Е  ",
+                buildingOid = 7L,
+                lecturerTitle = "  Профессор  ",
+                lecturerRank = "  д.ф.-м.н.  ",
+                subGroup = "  А-01-22 (1)  ",
+                stream = "  Поток 1  ",
+                url1 = "  https://lms.mpei.ru/course/1  ",
+                url1Description = "  Курс в LMS  ",
+                url2 = "  https://meet.example/room  ",
+                url2Description = "  Онлайн ссылка  ",
+                detailInfo = "  Вход со стороны двора  ",
+            ),
+            dto(
+                date = "2026.10.28",
+                auditorium = " - ",
+                building = "!Не определена",
+                lecturerTitle = "!Вакансия",
+                lecturerRank = "   ",
+                subGroup = "-",
+                stream = "!Вакансия",
+                url1 = "-",
+                url1Description = "!Не определена",
+                url2 = "   ",
+                url2Description = "-",
+                detailInfo = "!Вакансия",
+            ),
+        ).weeks.single()
+
+        val rich = mapped.days[1].classes.single()
+        assertEquals("Е-205", rich.place)
+        assertEquals(42L, rich.auditoriumOid)
+        assertEquals("Корпус Е", rich.building)
+        assertEquals(7L, rich.buildingOid)
+        assertEquals("Профессор", rich.lecturerTitle)
+        assertEquals("д.ф.-м.н.", rich.lecturerRank)
+        assertEquals("А-01-22 (1)", rich.subGroup)
+        assertEquals("Поток 1", rich.stream)
+        assertEquals("https://lms.mpei.ru/course/1", rich.url1)
+        assertEquals("Курс в LMS", rich.url1Description)
+        assertEquals("https://meet.example/room", rich.url2)
+        assertEquals("Онлайн ссылка", rich.url2Description)
+        assertEquals("Вход со стороны двора", rich.detailInfo)
+
+        val cleaned = mapped.days[2].classes.single()
+        assertEquals("", cleaned.place)
+        assertNull(cleaned.building)
+        assertNull(cleaned.lecturerTitle)
+        assertNull(cleaned.lecturerRank)
+        assertNull(cleaned.subGroup)
+        assertNull(cleaned.stream)
+        assertNull(cleaned.url1)
+        assertNull(cleaned.url1Description)
+        assertNull(cleaned.url2)
+        assertNull(cleaned.url2Description)
+        assertNull(cleaned.detailInfo)
+    }
+
+    @Test
+    fun `coLecturers filters placeholders and promotes first valid when primary is missing`() {
+        val withPrimary = map(
+            dto(
+                lecturer = "Иванов И.И.",
+                listOfLecturers = listOf(
+                    MpeiLecturerDto(lecturer = "иванов и.и."),
+                    MpeiLecturerDto(lecturer = "!Не определена"),
+                    MpeiLecturerDto(lecturer = " !Вакансия "),
+                    MpeiLecturerDto(lecturer = "   "),
+                    MpeiLecturerDto(lecturer = "-"),
+                    MpeiLecturerDto(lecturer = " Петров П.П. "),
+                    MpeiLecturerDto(lecturer = "Петров П.П."),
+                    MpeiLecturerDto(lecturer = "Сидоров С.С."),
+                ),
+            ),
+        ).weeks.single().days[1].classes.single()
+
+        assertEquals("Иванов И.И.", withPrimary.person)
+        assertEquals(listOf("Петров П.П.", "Сидоров С.С."), withPrimary.coLecturers)
+
+        val promotedFromVacancy = map(
+            dto(
+                lecturer = "!Вакансия",
+                listOfLecturers = listOf(
+                    MpeiLecturerDto(lecturer = "!Не определена"),
+                    MpeiLecturerDto(lecturer = " !Вакансия "),
+                    MpeiLecturerDto(lecturer = "  Петров П.П.  "),
+                    MpeiLecturerDto(lecturer = "петров п.п."),
+                    MpeiLecturerDto(lecturer = "Сидоров С.С."),
+                ),
+            ),
+        ).weeks.single().days[1].classes.single()
+
+        assertEquals("Петров П.П.", promotedFromVacancy.person)
+        assertEquals(listOf("Сидоров С.С."), promotedFromVacancy.coLecturers)
+
+        val promotedFromBlank = map(
+            dto(
+                lecturer = "   ",
+                listOfLecturers = listOf(
+                    MpeiLecturerDto(lecturer = "Кузнецов К.К."),
+                ),
+            ),
+        ).weeks.single().days[1].classes.single()
+
+        assertEquals("Кузнецов К.К.", promotedFromBlank.person)
+        assertEquals(emptyList(), promotedFromBlank.coLecturers)
+
+        val allInvalid = map(
+            dto(
+                lecturer = "!Не определена",
+                listOfLecturers = listOf(
+                    MpeiLecturerDto(lecturer = "!Вакансия"),
+                    MpeiLecturerDto(lecturer = "-"),
+                    MpeiLecturerDto(lecturer = null),
+                ),
+            ),
+        ).weeks.single().days[1].classes.single()
+
+        assertEquals("", allInvalid.person)
+        assertEquals(emptyList(), allInvalid.coLecturers)
+    }
+
+    @Test
+    fun `groupList trims deduplicates and skips blank or placeholder names`() {
+        val mapped = map(
+            dto(
+                listGroups = listOf(
+                    MpeiGroupRefDto(group = "  А-01-22  "),
+                    MpeiGroupRefDto(group = "А-01-22"),
+                    MpeiGroupRefDto(group = "   "),
+                    MpeiGroupRefDto(group = null),
+                    MpeiGroupRefDto(group = "-"),
+                    MpeiGroupRefDto(group = "!Не определена"),
+                    MpeiGroupRefDto(group = "  А-02-22 "),
+                ),
+            ),
+        ).weeks.single().days[1].classes.single()
+
+        assertEquals(listOf("А-01-22", "А-02-22"), mapped.groupList)
+    }
+
+    @Test
+    fun `mapBuildings filters hidden and placeholder entries and sorts by name`() {
+        val result = MpeiScheduleMapper.mapBuildings(
+            listOf(
+                MpeiBuildingDto(buildingOid = 1, name = "Скрытый", hidden = 1),
+                MpeiBuildingDto(buildingOid = 2, name = "-"),
+                MpeiBuildingDto(buildingOid = 3, name = "!Не определена"),
+                MpeiBuildingDto(
+                    buildingOid = 4,
+                    name = "  Корпус М  ",
+                    abbr = " М ",
+                    address = " - ",
+                    availableforgetfreeauditorium = 1,
+                    latitude = 55.75,
+                    longitude = 37.70,
+                ),
+                MpeiBuildingDto(
+                    buildingOid = 5,
+                    name = "корпус А",
+                    abbr = "!Не определена",
+                    address = " Красноказарменная 14 ",
+                    availableforgetfreeauditorium = 0,
+                    latitude = 55.76,
+                    longitude = 37.71,
+                ),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                Building(
+                    oid = 5,
+                    name = "корпус А",
+                    abbr = "",
+                    address = "Красноказарменная 14",
+                    supportsFreeAuditoriums = false,
+                    latitude = 55.76,
+                    longitude = 37.71,
+                ),
+                Building(
+                    oid = 4,
+                    name = "Корпус М",
+                    abbr = "М",
+                    address = "",
+                    supportsFreeAuditoriums = true,
+                    latitude = 55.75,
+                    longitude = 37.70,
+                ),
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun `mapAuditoriums filters placeholders and sorts by building number and name`() {
+        val result = MpeiScheduleMapper.mapAuditoriums(
+            listOf(
+                MpeiAuditoriumDto(auditoriumOid = 1, name = "-"),
+                MpeiAuditoriumDto(auditoriumOid = 2, name = "!Не определена"),
+                MpeiAuditoriumDto(
+                    auditoriumOid = 3,
+                    name = "Е-205",
+                    number = "205",
+                    buildingOid = 7,
+                    building = "Е",
+                    amount = 60,
+                    typeOfAuditorium = "Лекционная",
+                    computerEquipment = 0,
+                    mediaEquipment = 1,
+                ),
+                MpeiAuditoriumDto(
+                    auditoriumOid = 4,
+                    name = "Б-101",
+                    number = "101",
+                    buildingOid = 2,
+                    building = "б",
+                    amount = 30,
+                    typeOfAuditorium = "-",
+                    computerEquipment = 1,
+                    mediaEquipment = 0,
+                ),
+                MpeiAuditoriumDto(
+                    auditoriumOid = 5,
+                    name = "Е-102",
+                    number = "102",
+                    buildingOid = 7,
+                    building = "Е",
+                    amount = 25,
+                    typeOfAuditorium = "Лаборатория",
+                    computerEquipment = 1,
+                    mediaEquipment = 1,
+                ),
+            ),
+        )
+
+        assertEquals(listOf(4L, 5L, 3L), result.map { it.oid })
+        assertEquals(
+            Auditorium(
+                oid = 4,
+                name = "Б-101",
+                number = "101",
+                buildingOid = 2,
+                building = "б",
+                capacity = 30,
+                type = "",
+                hasComputer = true,
+                hasMedia = false,
+            ),
+            result.first(),
+        )
+    }
+
+    @Test
+    fun `mapFaculties filters placeholders and sorts by name`() {
+        val result = MpeiScheduleMapper.mapFaculties(
+            listOf(
+                MpeiFacultyDto(facultyOid = 1, name = "!Не определена"),
+                MpeiFacultyDto(facultyOid = 2, name = " - "),
+                MpeiFacultyDto(facultyOid = 3, name = " ИЭТ ", abbr = " ИЭТ ", institute = " НИУ МЭИ "),
+                MpeiFacultyDto(facultyOid = 4, name = "АВТИ", abbr = "-", institute = "!Вакансия"),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                Faculty(oid = 4, name = "АВТИ", abbr = "", institute = ""),
+                Faculty(oid = 3, name = "ИЭТ", abbr = "ИЭТ", institute = "НИУ МЭИ"),
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun `mapChairs filters placeholders and sorts by name`() {
+        val result = MpeiScheduleMapper.mapChairs(
+            listOf(
+                MpeiChairDto(chairOid = 1, name = "-"),
+                MpeiChairDto(chairOid = 2, name = "!Не определена"),
+                MpeiChairDto(chairOid = 3, name = " Физика ", abbr = " Физ ", facultyOid = 10, faculty = " ИЭТ "),
+                MpeiChairDto(chairOid = 4, name = "автоматизация", abbr = "-", facultyOid = 11, faculty = "!Не определена"),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                Chair(oid = 4, name = "автоматизация", abbr = "", facultyOid = 11, faculty = ""),
+                Chair(oid = 3, name = "Физика", abbr = "Физ", facultyOid = 10, faculty = "ИЭТ"),
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun `weekOfSemester handles Sept 1 Sunday Feb 1 January continuation and summer`() {
+        // 1 September 2024 is a Sunday -> starts Monday 2 September
+        assertEquals(1, MpeiScheduleMapper.weekOfSemester(LocalDate(2024, 9, 2)))
+        assertEquals(18, MpeiScheduleMapper.weekOfSemester(LocalDate(2024, 12, 30)))
+        // January continues the previous autumn semester rather than starting spring
+        assertEquals(-1, MpeiScheduleMapper.weekOfSemester(LocalDate(2025, 1, 6)))
+        assertEquals(-1, MpeiScheduleMapper.weekOfSemester(LocalDate(2025, 1, 27)))
+        // 1 February 2027 is a Monday -> starts spring week 1
+        assertEquals(1, MpeiScheduleMapper.weekOfSemester(LocalDate(2027, 2, 1)))
+        assertEquals(2, MpeiScheduleMapper.weekOfSemester(LocalDate(2027, 2, 8)))
+        // 1 February 2026 is a Sunday -> week of 2 February is week 2
+        assertEquals(2, MpeiScheduleMapper.weekOfSemester(LocalDate(2026, 2, 2)))
+        // Summer weeks are outside of the semester
+        assertEquals(-1, MpeiScheduleMapper.weekOfSemester(LocalDate(2026, 6, 15)))
+        assertEquals(-1, MpeiScheduleMapper.weekOfSemester(LocalDate(2026, 7, 6)))
+        assertEquals(
+            WeekOfSemester.NonStudying,
+            MpeiScheduleMapper.mapWeek("x", 1, ScheduleType.GROUP, LocalDate(2026, 7, 6), emptyList())
+                .weeks.single().weekOfSemester,
+        )
     }
 }

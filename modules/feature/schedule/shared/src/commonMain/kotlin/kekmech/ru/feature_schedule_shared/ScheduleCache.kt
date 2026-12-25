@@ -42,6 +42,12 @@ public class ScheduleCache(
         store.putString(KEY_INDEX, index.drop(dropped.coerceAtLeast(0)).joinToString(INDEX_SEPARATOR))
     }
 
+    /** Removes all indexed cached week entries while preserving [selected]. */
+    public fun clearWeeks() {
+        readIndex().forEach(store::remove)
+        store.remove(KEY_INDEX)
+    }
+
     private inline fun <reified T> read(key: String): T? {
         val text = store.getString(key) ?: return null
         return runCatching { json.decodeFromString<T>(text) }.getOrNull()

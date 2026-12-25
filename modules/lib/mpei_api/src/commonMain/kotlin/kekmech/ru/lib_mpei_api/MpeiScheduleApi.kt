@@ -50,8 +50,76 @@ public class MpeiScheduleApi(
             finish = formatMpeiDate(monday.plus(DAYS_IN_WEEK_AFTER_MONDAY, DateTimeUnit.DAY)),
         )
 
+    /** Returns the list of university buildings from `dictionary/buildings`. */
+    public suspend fun getBuildings(): List<MpeiBuildingDto> =
+        client.get("${baseUrl()}dictionary/buildings").body()
+
+    /** Returns the list of auditoriums from `dictionary/auditoriums`. */
+    public suspend fun getAuditoriums(): List<MpeiAuditoriumDto> =
+        client.get("${baseUrl()}dictionary/auditoriums").body()
+
+    /** Returns the list of faculties/institutes from `dictionary/faculties`. */
+    public suspend fun getFaculties(): List<MpeiFacultyDto> =
+        client.get("${baseUrl()}dictionary/faculties").body()
+
+    /** Returns the list of chairs/departments from `dictionary/chairs`. */
+    public suspend fun getChairs(): List<MpeiChairDto> =
+        client.get("${baseUrl()}dictionary/chairs").body()
+
+    /** @param start the first day and [finish] the last day, both as `yyyy.MM.dd`. */
+    public suspend fun getAuditoriumSchedule(
+        auditoriumOid: Long,
+        start: String,
+        finish: String,
+        lng: Int = 1,
+    ): List<MpeiClassesDto> =
+        getSchedule(
+            type = TYPE_AUDITORIUM,
+            id = auditoriumOid,
+            start = start,
+            finish = finish,
+            lng = lng,
+        )
+
+    /** @param start the first day and [finish] the last day, both as `yyyy.MM.dd`. */
+    public suspend fun getBuildingSchedule(
+        buildingOid: Long,
+        start: String,
+        finish: String,
+        lng: Int = 1,
+    ): List<MpeiClassesDto> =
+        getSchedule(
+            type = TYPE_BUILDING,
+            id = buildingOid,
+            start = start,
+            finish = finish,
+            lng = lng,
+        )
+
+    /** The classes of the week that starts on [monday] (Monday to Sunday) for an auditorium. */
+    public suspend fun getAuditoriumWeek(
+        auditoriumOid: Long,
+        monday: LocalDate,
+    ): List<MpeiClassesDto> =
+        getWeek(type = TYPE_AUDITORIUM, id = auditoriumOid, monday = monday)
+
+    /** The classes of [date] for all auditoriums in a building. */
+    public suspend fun getBuildingDay(
+        buildingOid: Long,
+        date: LocalDate,
+    ): List<MpeiClassesDto> {
+        val formatted = formatMpeiDate(date)
+        return getBuildingSchedule(
+            buildingOid = buildingOid,
+            start = formatted,
+            finish = formatted,
+        )
+    }
+
     private companion object {
         const val DAYS_IN_WEEK_AFTER_MONDAY = 6
+        const val TYPE_AUDITORIUM = "auditorium"
+        const val TYPE_BUILDING = "building"
     }
 }
 

@@ -6,12 +6,24 @@ import kekmech.ru.lib_mpei_api.MpeiScheduleApi
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 /** There is no group or teacher with this name in the database of MPEI. */
 public class ScheduleNotFoundException(name: String) : Exception("Schedule not found in MPEI database for name: $name")
+
+/** A single scheduled class slot inside a building on a given day, decoupled from API DTOs. */
+public data class BuildingClassSlot(
+    val auditorium: String,
+    val auditoriumOid: Long?,
+    val start: LocalTime,
+    val end: LocalTime,
+    val discipline: String,
+    val lessonNumber: Int?,
+)
 
 /**
  * Searches for the schedules and loads a week of one, through the official API of MPEI. The ids that the search has
@@ -47,6 +59,41 @@ public class ScheduleService(
         val monday = moscowDate(clock).startOfWeek().plus(weekOffset, DateTimeUnit.WEEK)
         val classes = api.getWeek(type = type.pathName, id = id, monday = monday)
         return MpeiScheduleMapper.mapWeek(name = name, id = id, type = type, monday = monday, classesList = classes)
+    }
+
+    /**
+     * Loads the week that is [weekOffset] weeks from the current one for the auditorium identified by
+     * [auditoriumOid].
+     */
+    public suspend fun getAuditoriumWeek(auditoriumOid: Long, name: String, weekOffset: Int = 0): Schedule {
+        val monday = moscowDate(clock).startOfWeek().plus(weekOffset, DateTimeUnit.WEEK)
+        val classes = api.getAuditoriumWeek(auditoriumOid, monday)
+        return MpeiScheduleMapper.mapWeek(
+            name = name,
+            id = auditoriumOid,
+            type = ScheduleType.GROUP,
+            monday = monday,
+            classesList = classes,
+        )
+    }
+
+    /** Loads all scheduled class slots in the building [buildingOid] on [date], ordered by start time. */
+    public suspend fun getBuildingDay(buildingOid: Long, date: LocalDate): List<BuildingClassSlot> {
+        val classesList = api.getBuildingDay(buildingOid, date)
+        return classesList
+            .mapNotNull { item ->
+                val start = runCatching { LocalTime.parse(item.beginLesson) }.getOrNull() ?: return@mapNotNull null
+                val end = runCatching { LocalTime.parse(item.endLesson) }.getOrNull() ?: return@mapNotNull null
+                BuildingClassSlot(
+                    auditorium = item.auditorium.orEmpty(),
+                    auditoriumOid = item.auditoriumOid,
+                    start = start,
+                    end = end,
+                    discipline = item.discipline,
+                    lessonNumber = item.lessonNumberStart ?: MpeiScheduleMapper.lessonNumber(start).takeIf { it > 0 },
+                )
+            }
+            .sortedWith(compareBy({ it.start }, { it.auditorium }))
     }
 
     private suspend fun idOf(type: ScheduleType, name: String): Long {

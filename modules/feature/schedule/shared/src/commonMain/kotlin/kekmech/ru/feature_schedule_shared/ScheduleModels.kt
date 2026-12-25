@@ -64,6 +64,20 @@ public data class Classes(
     val time: Time,
     /** The number of the class in the day (1 to 7), or -1 when the time does not fit any class. */
     val number: Int,
+    val url1: String? = null,
+    val url1Description: String? = null,
+    val url2: String? = null,
+    val url2Description: String? = null,
+    val building: String? = null,
+    val buildingOid: Long? = null,
+    val auditoriumOid: Long? = null,
+    val lecturerTitle: String? = null,
+    val lecturerRank: String? = null,
+    val coLecturers: List<String> = emptyList(),
+    val groupList: List<String> = emptyList(),
+    val subGroup: String? = null,
+    val stream: String? = null,
+    val detailInfo: String? = null,
 )
 
 @Serializable
@@ -82,3 +96,44 @@ public enum class ClassesType {
     EXAM,
     CONSULTATION,
 }
+
+@Serializable
+public data class Building(
+    val oid: Long,
+    val name: String,
+    val abbr: String,
+    val address: String,
+    val supportsFreeAuditoriums: Boolean,
+    val latitude: Double,
+    val longitude: Double,
+)
+
+@Serializable
+public data class Auditorium(
+    val oid: Long,
+    val name: String,
+    val number: String,
+    val buildingOid: Long,
+    val building: String,
+    val capacity: Int,
+    val type: String,
+    val hasComputer: Boolean,
+    val hasMedia: Boolean,
+)
+
+@Serializable
+public data class Faculty(
+    val oid: Long,
+    val name: String,
+    val abbr: String,
+    val institute: String,
+)
+
+@Serializable
+public data class Chair(
+    val oid: Long,
+    val name: String,
+    val abbr: String,
+    val facultyOid: Long,
+    val faculty: String,
+)
