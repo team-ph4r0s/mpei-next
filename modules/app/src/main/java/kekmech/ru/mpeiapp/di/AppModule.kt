@@ -2,8 +2,10 @@ package kekmech.ru.mpeiapp.di
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kekmech.ru.lib_app_info.AppVersionName
 import kekmech.ru.lib_feature_toggles.RemoteConfigWrapper
@@ -16,12 +18,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
-import org.koin.dsl.bind
 import org.koin.dsl.module
-import java.util.Locale
 
 val AppModule = module {
-    single { Locale.GERMAN } bind Locale::class
     // the settings that change without a new version of the app: the file of the repository (statics/app/config.json)
     single { RepoRemoteConfig(androidContext(), get(), RepoRemoteConfig.defaults(BuildConfig.VERSION_NAME)) }
     single<RemoteConfigWrapper> { get<RepoRemoteConfig>() }
@@ -36,7 +35,7 @@ val AppModule = module {
          * Same implementation as in [androidx.datastore.preferences.preferencesDataStore] delegate
          */
         PreferenceDataStoreFactory.create(
-            corruptionHandler = null,
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
             migrations = listOf(),
             scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
         ) {

@@ -7,7 +7,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.addCallback
 import androidx.core.view.setPadding
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kekmech.ru.ext_android.addSystemBottomPadding
 import kekmech.ru.ext_android.serializable
 import kekmech.ru.ext_android.viewbinding.viewBinding
@@ -50,14 +52,6 @@ class MainFragment :
                 tabsSwitcher.changeTab(tab)
             }
         }
-
-        backPressedCallback =
-            requireActivity().onBackPressedDispatcher.addCallback(enabled = false) {
-                bottomBarController?.let { controller ->
-                    controller.popStack()
-                    isEnabled = !controller.isReadyToExit()
-                }
-            }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -78,6 +72,28 @@ class MainFragment :
         controller.init(this, viewBinding.bottomNavigation)
         bottomBarController = controller
 
+        backPressedCallback =
+            requireActivity().onBackPressedDispatcher.addCallback(
+                owner = viewLifecycleOwner,
+                enabled = !controller.isReadyToExit(),
+            ) {
+                bottomBarController?.let { currentController ->
+                    currentController.popStack()
+                    isEnabled = !currentController.isReadyToExit()
+                }
+            }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                tabsSwitcher.observe().collect { tab ->
+                    tab?.let {
+                        bottomBarController?.switchTab(it)
+                        tabsSwitcher.clearTab()
+                    }
+                }
+            }
+        }
+
         val preheatAppSettings = dependencies.appSettingsRepository.getAppSettings()
         if (dependencies.isSnowFlakesEnabledFeatureToggle.value
             && preheatAppSettings.isSnowEnabled
@@ -94,16 +110,10 @@ class MainFragment :
         )
     }
 
-    override fun onResume() {
-        super.onResume()
-        lifecycleScope.launch {
-            tabsSwitcher.observe().collect { tab ->
-                tab?.let {
-                    bottomBarController?.switchTab(it)
-                    tabsSwitcher.clearTab()
-                }
-            }
-        }
+    override fun onDestroyView() {
+        bottomBarController?.detach()
+        backPressedCallback = null
+        super.onDestroyView()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

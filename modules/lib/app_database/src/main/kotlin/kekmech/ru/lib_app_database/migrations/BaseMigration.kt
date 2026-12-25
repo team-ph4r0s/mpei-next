@@ -17,8 +17,11 @@ internal open class BaseMigration<T : PartialMigration>(
 
     override fun migrate(db: SupportSQLiteDatabase) {
         db.beginTransaction()
-        migrations.forEach { it.migrate(db) }
-        db.setTransactionSuccessful()
-        db.endTransaction()
+        try {
+            migrations.forEach { it.migrate(db) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 }

@@ -10,5 +10,9 @@ internal interface PersistentCacheSource {
 
     fun outputStream(key: PersistentCacheKey): OutputStream
 
+    fun writeAtomically(key: PersistentCacheKey, writer: (OutputStream) -> Unit) {
+        outputStream(key).use(writer)
+    }
+
     fun delete(key: PersistentCacheKey)
 }

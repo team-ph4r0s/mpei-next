@@ -18,11 +18,16 @@ public class NoConnectionInterceptor(private val context: Context) : Interceptor
     }
 
     @SuppressLint("MissingPermission")
-    private fun isConnected(): Boolean {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val network = cm.activeNetwork ?: return false
-        val caps = cm.getNetworkCapabilities(network) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    private fun isConnected(): Boolean = try {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val network = cm?.activeNetwork
+        val caps = network?.let(cm::getNetworkCapabilities)
+        if (cm == null) {
+            true
+        } else {
+            caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        }
+    } catch (_: SecurityException) {
+        true
     }
 }

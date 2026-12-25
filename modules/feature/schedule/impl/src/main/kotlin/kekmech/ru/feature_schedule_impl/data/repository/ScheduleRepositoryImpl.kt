@@ -44,7 +44,7 @@ internal class ScheduleRepositoryImpl(
                 }
             }
             .recoverCatching { sourceThrowable ->
-                val cached = scheduleCacheWrapper.restore(name, weekOffset)
+                val cached = scheduleCacheWrapper.restore(type, name, weekOffset)
                     .getOrNull()
                     ?: throw sourceThrowable
                 if (weekOffset == 0) {

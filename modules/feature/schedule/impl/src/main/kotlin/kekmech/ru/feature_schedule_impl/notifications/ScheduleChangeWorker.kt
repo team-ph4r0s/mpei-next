@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kekmech.ru.feature_schedule_api.data.repository.ScheduleRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
@@ -30,6 +31,8 @@ internal class ScheduleChangeWorker(
 
             val currentSchedule = try {
                 scheduleRepository.getSelectedSchedule()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.w(e, "ScheduleChangeWorker: No schedule selected")
                 return@withContext Result.success()
@@ -83,6 +86,8 @@ internal class ScheduleChangeWorker(
             ScheduleNotificationPrefs.recordCheck(applicationContext, futureChanges.size)
 
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "ScheduleChangeWorker: Unexpected error")
             Result.failure()

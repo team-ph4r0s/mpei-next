@@ -70,6 +70,11 @@ class BottomBarController(
         }
     }
 
+    fun detach() {
+        bottomNavView?.setOnItemSelectedListener(null)
+        bottomNavView = null
+    }
+
     fun switchTab(tab: BottomTab) {
         bottomNavView?.let { it.selectedItemId = getItemByTab(tab) }
     }

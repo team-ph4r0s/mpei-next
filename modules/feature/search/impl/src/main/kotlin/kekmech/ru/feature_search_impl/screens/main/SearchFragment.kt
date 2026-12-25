@@ -1,5 +1,6 @@
 package kekmech.ru.feature_search_impl.screens.main
 
+import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
@@ -20,7 +21,6 @@ import kekmech.ru.ext_android.notNullStringArg
 import kekmech.ru.ext_android.showKeyboard
 import kekmech.ru.ext_android.viewbinding.viewBinding
 import kekmech.ru.ext_android.withArguments
-import kekmech.ru.ext_kotlin.fastLazy
 import kekmech.ru.feature_map_api.domain.model.MapMarker
 import kekmech.ru.feature_schedule_api.domain.model.SearchResult
 import kekmech.ru.feature_search_impl.R
@@ -59,8 +59,8 @@ internal class SearchFragment : Fragment(R.layout.fragment_search),
     ElmRendererDelegate<SearchEffect, SearchState> {
 
     private val dependencies by inject<SearchDependencies>()
-    private val adapter by fastLazy { createAdapter() }
-    private val filterItemsAdapter by fastLazy { createFilterItemsAdapter() }
+    private var adapter: BaseAdapter? = null
+    private var filterItemsAdapter: BaseAdapter? = null
     private val bottomTabsSwitcher by inject<BottomTabsSwitcher>()
     private val viewBinding by viewBinding(FragmentSearchBinding::bind)
 
@@ -87,11 +87,11 @@ internal class SearchFragment : Fragment(R.layout.fragment_search),
                         store.accept(SearchEvent.Ui.Action.SearchContent(text))
                     }
             }
-            recyclerView.layoutManager = LinearLayoutManager(requireContext())
-            recyclerView.adapter = adapter
+            recyclerView.layoutManager = LinearLayoutManager(view.context)
+            recyclerView.adapter = createAdapter(view.context).also { adapter = it }
             filterItemsRecycler.layoutManager =
-                LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-            filterItemsRecycler.adapter = filterItemsAdapter
+                LinearLayoutManager(view.context, LinearLayoutManager.HORIZONTAL, false)
+            filterItemsRecycler.adapter = createFilterItemsAdapter().also { filterItemsAdapter = it }
         }
     }
 
@@ -99,12 +99,14 @@ internal class SearchFragment : Fragment(R.layout.fragment_search),
         hideKeyboard()
         viewBinding.recyclerView.adapter = null
         viewBinding.filterItemsRecycler.adapter = null
+        adapter = null
+        filterItemsAdapter = null
         super.onDestroyView()
     }
 
     override fun render(state: SearchState) {
-        filterItemsAdapter.update(state.filterItems)
-        adapter.update(SearchListConverter().map(state))
+        filterItemsAdapter?.update(state.filterItems)
+        adapter?.let { it.update(SearchListConverter().map(state)) }
     }
 
     override fun handleEffect(effect: SearchEffect) = when (effect) {
@@ -121,10 +123,10 @@ internal class SearchFragment : Fragment(R.layout.fragment_search),
         awaitClose { removeTextChangedListener(watcher) }
     }
 
-    private fun createAdapter() = BaseAdapter(
+    private fun createAdapter(context: Context) = BaseAdapter(
         SpaceAdapterItem(),
         SectionHeaderAdapterItem(),
-        NoteAdapterItem(requireContext()) {
+        NoteAdapterItem(context) {
             dependencies.notesFeatureLauncher.launchAllNotes(it)
         },
         MapMarkerAdapterItem {

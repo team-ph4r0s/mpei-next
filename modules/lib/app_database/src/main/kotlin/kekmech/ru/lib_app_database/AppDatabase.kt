@@ -43,7 +43,7 @@ internal abstract class AppDatabase : RoomDatabase() {
 
     companion object {
 
-        const val Version = 7
+        const val Version = 8
         const val Name = "mpeix.db"
     }
 }

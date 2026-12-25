@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import kekmech.ru.feature_schedule_api.data.repository.ScheduleRepository
 import kekmech.ru.feature_schedule_impl.domain.ClassTimeline
 import kekmech.ru.feature_schedule_impl.notifications.lockscreen.LockScreenPrefs.isLockScreenEnabled
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
@@ -52,6 +53,8 @@ internal class LockScreenRefreshWorker(
                 ?: today.plusDays(1).atTime(0, MIDNIGHT_SHIFT_MINUTES)
             controller.scheduleRefreshAt(nextRefresh.atZone(zone).toInstant().toEpochMilli())
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "LockScreenRefreshWorker: unexpected error")
             Result.failure()

@@ -4,7 +4,7 @@ plugins {
 }
 
 ksp {
-    arg("room.schemaLocation", "modules/lib/app_database/schemas")
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {

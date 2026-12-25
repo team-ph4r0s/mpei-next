@@ -26,22 +26,23 @@ class MpeixApp : Application(),
     private val appEnvironmentRepository by inject<AppEnvironmentRepository>()
     private val appLifecycleObservers: List<AppLifecycleObserver> by lazy { getKoin().getAll() }
 
-    @Suppress("MagicNumber")
     override fun onCreate() {
         super.onCreate()
         // the language chosen in the settings must be known before the first activity (and its splash) is created
         AppLocales.applySaved(this)
+        initTimber()
+        MMKV.initialize(this)
         initKoin()
         // before anything can create the HTTP client: the log of the requests is on outside of the production environment
         ServiceUrlResolver.setAppEnvironment(appEnvironmentRepository.getAppEnvironment())
         appLifecycleObservers.forEach { it.onCreate(applicationContext) }
         getKoin().get<RepoRemoteConfig>().refresh()
-        initTimber()
-        MMKV.initialize(this)
     }
 
     private fun initKoin() = startKoin {
-        androidLogger()
+        if (BuildConfig.DEBUG) {
+            androidLogger()
+        }
         androidContext(this@MpeixApp)
         allowOverride(false)
         modules(listOf(AppModule))
@@ -51,8 +52,6 @@ class MpeixApp : Application(),
     private fun initTimber() {
         if (BuildConfig.DEBUG) {
             Timber.plant(DebugTree())
-        } else {
-            Timber.plant()
         }
         ElmslieConfig.logger {
             if (BuildConfig.DEBUG) {

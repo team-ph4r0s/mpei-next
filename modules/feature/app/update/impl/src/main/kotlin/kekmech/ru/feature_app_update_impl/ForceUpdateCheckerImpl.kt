@@ -15,6 +15,8 @@ import kekmech.ru.lib_feature_toggles.RemoteConfigWrapper
 import kekmech.ru.lib_navigation.NewRoot
 import kekmech.ru.lib_navigation.Router
 import kekmech.ru.lib_navigation.ShowDialog
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 internal class ForceUpdateCheckerImpl(
     private val router: Router,
@@ -34,14 +36,23 @@ internal class ForceUpdateCheckerImpl(
             actualVersion = actualVersion,
             updateUrl = updateUrl,
             shortDescription = description,
-            isUpdateRequired = (actualVersion > appVersion) and isUpdateRequired
+            isUpdateRequired = (actualVersion > appVersion) && isUpdateRequired,
         )
         if (appVersion < minRequiredVersion) {
-            router.executeCommand(NewRoot { BlockingUpdateFragment.newInstance(forceUpdateInfo) })
-        } else if (forceUpdateInfo.isUpdateRequired) {
+            if (blockingUpdateShown.compareAndSet(false, true)) {
+                router.executeCommand(NewRoot { BlockingUpdateFragment.newInstance(forceUpdateInfo) })
+            }
+        } else if (forceUpdateInfo.isUpdateRequired &&
+            shownUpdateVersion.getAndSet(actualVersion) != actualVersion
+        ) {
             router.executeCommand(ShowDialog {
                 ForceUpdateFragment.newInstance(forceUpdateInfo)
             })
         }
+    }
+
+    companion object {
+        private val blockingUpdateShown = AtomicBoolean(false)
+        private val shownUpdateVersion = AtomicReference<AppVersion?>(null)
     }
 }

@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.room.migration.Migration
 import kekmech.ru.lib_app_database.AppDatabase
 import kekmech.ru.lib_app_database.migrations.MigrationV6V7Impl
+import kekmech.ru.lib_app_database.migrations.MigrationV7V8Impl
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -17,8 +18,6 @@ public val LibraryAppDatabaseModule: Module = module {
                 klass = AppDatabase::class.java,
                 name = AppDatabase.Name,
             )
-            .enableMultiInstanceInvalidation()
-            .fallbackToDestructiveMigration(dropAllTables = true)
         // collect all partial migrations from all domain modules
         // in order to run them all further
         builder.addMigrations(*getAll<Migration>().toTypedArray())
@@ -31,4 +30,5 @@ public val LibraryAppDatabaseModule: Module = module {
 
     // Migrations
     single { MigrationV6V7Impl(getAll()) } bind Migration::class
+    single { MigrationV7V8Impl() } bind Migration::class
 }
