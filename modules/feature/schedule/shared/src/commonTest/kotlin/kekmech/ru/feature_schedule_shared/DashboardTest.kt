@@ -11,6 +11,7 @@ import kekmech.ru.lib_http.ClientIdentity
 import kekmech.ru.lib_http.createHttpClient
 import kekmech.ru.lib_mpei_api.MpeiScheduleApi
 import kekmech.ru.lib_settings.InMemoryKeyValueStore
+import kekmech.ru.lib_settings.KeyValueStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
@@ -22,6 +23,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -30,20 +32,35 @@ import kotlin.time.Instant
 
 internal class DashboardTest {
 
-    private class FixedClock(private val instant: Instant) : Clock {
+    private class MutableClock(private var instant: Instant) : Clock {
         override fun now(): Instant = instant
+
+        fun advanceByMillis(millis: Long) {
+            instant = Instant.fromEpochMilliseconds(instant.toEpochMilliseconds() + millis)
+        }
+    }
+
+    private class ToggleableKeyValueStore(
+        private val delegate: InMemoryKeyValueStore = InMemoryKeyValueStore(),
+    ) : KeyValueStore by delegate {
+        var readable: Boolean = true
+
+        override fun getString(key: String): String? = if (readable) delegate.getString(key) else null
     }
 
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
 
     // Friday 30 October 2026, 12:00 in Moscow: the current week starts on Monday 26 October
-    private val clock = FixedClock(Instant.parse("2026-10-30T09:00:00Z"))
+    private val clock = MutableClock(Instant.parse("2026-10-30T09:00:00Z"))
     private val selected = SelectedSchedule(ScheduleType.GROUP, "А-01-22")
+    private val otherSelected = SelectedSchedule(ScheduleType.GROUP, "Б-02-22")
+    private val cacheStore = ToggleableKeyValueStore()
 
     private var thisWeekOnline = true
     private var nextWeekOnline = true
+    private var weekRequests = 0
 
-    private val search = """[{"id":9,"label":"А-01-22","description":"Группа","type":"group"}]"""
+    private val search = """[{"id":9,"label":"А-01-22","description":"Группа","type":"group"},{"id":10,"label":"Б-02-22","description":"Группа","type":"group"}]"""
 
     private fun classes(date: String, begin: String, end: String, name: String) =
         """{"beginLesson":"$begin","endLesson":"$end","date":"$date","discipline":"$name","kindOfWork":"Лекция"}"""
@@ -60,17 +77,21 @@ internal class DashboardTest {
             val start = request.url.parameters["start"]
             when {
                 path.endsWith("/search") -> respond(search, HttpStatusCode.OK, jsonHeaders)
-                start == "2026.10.26" ->
+                start == "2026.10.26" -> {
+                    weekRequests += 1
                     if (thisWeekOnline) respond(thisWeekAnswer, HttpStatusCode.OK, jsonHeaders) else unavailable()
-                else ->
+                }
+                else -> {
+                    weekRequests += 1
                     if (nextWeekOnline) respond(nextWeekAnswer, HttpStatusCode.OK, jsonHeaders) else unavailable()
+                }
             }
         }
         val api = MpeiScheduleApi(
             client = createHttpClient(ClientIdentity("test/1.0", "iOS", "ru", "0.5.2"), engine),
             baseUrl = { "https://ts.mpei.ru/api/" },
         )
-        val loader = WeekLoader(ScheduleService(api, clock), ScheduleCache(InMemoryKeyValueStore()), clock)
+        val loader = WeekLoader(ScheduleService(api, clock), ScheduleCache(cacheStore), clock)
         return DashboardController(loader, scope.backgroundScope, clock)
     }
 
@@ -193,6 +214,122 @@ internal class DashboardTest {
         val state = assertIs<DashboardUiState.Content>(controller.state.value)
         assertTrue(state.offline)
         assertEquals(listOf("Дневная", "Понедельник"), state.upcoming.map { it.classes.name })
+    }
+
+    @Test
+    fun `show same schedule within sixty seconds skips redundant reload`() = runTest {
+        val controller = controller(this)
+        controller.show(selected)
+        settle(controller)
+        val initialRequests = weekRequests
+        assertTrue(initialRequests > 0)
+
+        clock.advanceByMillis(DashboardController.STALE_AFTER_MS - 1)
+        controller.show(selected)
+        val state = assertIs<DashboardUiState.Content>(controller.state.value)
+        assertFalse(state.isRefreshing)
+        settle(controller)
+        assertEquals(initialRequests, weekRequests)
+    }
+
+    @Test
+    fun `show same schedule after sixty seconds revalidates while keeping content`() = runTest {
+        val controller = controller(this)
+        controller.show(selected)
+        settle(controller)
+        val initialRequests = weekRequests
+
+        clock.advanceByMillis(DashboardController.STALE_AFTER_MS)
+        controller.show(selected)
+        val refreshing = assertIs<DashboardUiState.Content>(controller.state.value)
+        assertTrue(refreshing.isRefreshing)
+        assertEquals(listOf("Дневная", "Понедельник"), refreshing.upcoming.map { it.classes.name })
+
+        settle(controller) { it is DashboardUiState.Content && !it.isRefreshing }
+        val refreshed = assertIs<DashboardUiState.Content>(controller.state.value)
+        assertFalse(refreshed.isRefreshing)
+        assertFalse(refreshed.offline)
+        assertTrue(weekRequests > initialRequests)
+    }
+
+    @Test
+    fun `refresh forces reload even within sixty seconds`() = runTest {
+        val controller = controller(this)
+        controller.show(selected)
+        settle(controller)
+        val initialRequests = weekRequests
+
+        clock.advanceByMillis(1_000L)
+        controller.refresh()
+        assertTrue(assertIs<DashboardUiState.Content>(controller.state.value).isRefreshing)
+
+        settle(controller) { it is DashboardUiState.Content && !it.isRefreshing }
+        val refreshed = assertIs<DashboardUiState.Content>(controller.state.value)
+        assertFalse(refreshed.isRefreshing)
+        assertTrue(weekRequests > initialRequests)
+    }
+
+    @Test
+    fun `show other schedule immediately switches to loading and loads it`() = runTest {
+        val controller = controller(this)
+        controller.show(selected)
+        settle(controller)
+
+        controller.show(otherSelected)
+        assertEquals(DashboardUiState.Loading(otherSelected), controller.state.value)
+
+        settle(controller)
+        val state = assertIs<DashboardUiState.Content>(controller.state.value)
+        assertEquals(otherSelected, state.selected)
+        assertFalse(state.isRefreshing)
+    }
+
+    @Test
+    fun `failed revalidation keeps existing content as offline and stops refreshing`() = runTest {
+        val controller = controller(this)
+        controller.show(selected)
+        settle(controller)
+        val online = assertIs<DashboardUiState.Content>(controller.state.value)
+        assertFalse(online.offline)
+        assertEquals(listOf("Дневная", "Понедельник"), online.upcoming.map { it.classes.name })
+
+        thisWeekOnline = false
+        nextWeekOnline = false
+        cacheStore.readable = false
+        clock.advanceByMillis(DashboardController.STALE_AFTER_MS)
+        controller.show(selected)
+        assertTrue(assertIs<DashboardUiState.Content>(controller.state.value).isRefreshing)
+
+        settle(controller) { it is DashboardUiState.Content && !it.isRefreshing }
+        val preserved = assertIs<DashboardUiState.Content>(controller.state.value)
+        assertTrue(preserved.offline)
+        assertFalse(preserved.isRefreshing)
+        assertEquals(listOf("Дневная", "Понедельник"), preserved.upcoming.map { it.classes.name })
+
+        // failure must not reset staleness, so retrying right away recovers online state
+        thisWeekOnline = true
+        nextWeekOnline = true
+        cacheStore.readable = true
+        controller.show(selected)
+        assertTrue(assertIs<DashboardUiState.Content>(controller.state.value).isRefreshing)
+        settle(controller) { it is DashboardUiState.Content && !it.isRefreshing }
+        assertFalse(assertIs<DashboardUiState.Content>(controller.state.value).offline)
+    }
+
+    @Test
+    fun `show null clears cached freshness so next show reloads`() = runTest {
+        val controller = controller(this)
+        controller.show(selected)
+        settle(controller)
+        val initialRequests = weekRequests
+
+        controller.show(null)
+        assertEquals(DashboardUiState.NoSchedule, controller.state.value)
+
+        controller.show(selected)
+        assertEquals(DashboardUiState.Loading(selected), controller.state.value)
+        settle(controller)
+        assertTrue(weekRequests > initialRequests)
     }
 
     private companion object {

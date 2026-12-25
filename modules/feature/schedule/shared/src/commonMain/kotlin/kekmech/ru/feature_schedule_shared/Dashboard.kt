@@ -34,6 +34,7 @@ public sealed interface DashboardUiState {
      * @param upcoming the classes of the next [UPCOMING_DAYS] days that have not ended, in the order they go
      * @param now the moment the data was loaded at, in Moscow
      * @param offline `true` when the data is the copy on the device because the network failed
+     * @param isRefreshing `true` while existing content stays visible during a background revalidation
      */
     public data class Content(
         val selected: SelectedSchedule,
@@ -42,6 +43,7 @@ public sealed interface DashboardUiState {
         val weekOfSemester: WeekOfSemester?,
         val upcoming: List<UpcomingClass>,
         val offline: Boolean,
+        val isRefreshing: Boolean = false,
     ) : DashboardUiState
 
     public data class Failed(val selected: SelectedSchedule, val message: String) : DashboardUiState
@@ -88,37 +90,63 @@ public class DashboardController(
     public val state: StateFlow<DashboardUiState> = mutableState.asStateFlow()
 
     private var selected: SelectedSchedule? = null
+    private var lastLoadedSchedule: SelectedSchedule? = null
+    private var lastLoadedAtMs: Long? = null
     private var job: Job? = null
 
     /** Call it when the chosen schedule changes (`null` when none is chosen) and when the screen appears again. */
     public fun show(schedule: SelectedSchedule?) {
+        loadInternal(schedule, force = false)
+    }
+
+    public fun refresh() {
+        selected?.let { loadInternal(it, force = true) }
+    }
+
+    private fun loadInternal(schedule: SelectedSchedule?, force: Boolean) {
         selected = schedule
         if (schedule == null) {
             job?.cancel()
+            lastLoadedSchedule = null
+            lastLoadedAtMs = null
             mutableState.value = DashboardUiState.NoSchedule
             return
         }
         val current = mutableState.value
-        // keep what is on the screen while the new data comes, unless it is of another schedule
-        if (current !is DashboardUiState.Content || current.selected != schedule) {
-            mutableState.value = DashboardUiState.Loading(schedule)
+        val nowMs = clock.now().toEpochMilliseconds()
+        val loadedAtMs = lastLoadedAtMs
+        if (!force &&
+            schedule == lastLoadedSchedule &&
+            current is DashboardUiState.Content &&
+            current.selected == schedule &&
+            loadedAtMs != null &&
+            (nowMs - loadedAtMs) in 0 until STALE_AFTER_MS
+        ) {
+            return
         }
-        load(schedule)
+        // keep what is on the screen while the new data comes, unless it is of another schedule
+        val previousContent = if (current is DashboardUiState.Content && current.selected == schedule) {
+            current.copy(isRefreshing = true).also { mutableState.value = it }
+        } else {
+            lastLoadedSchedule = null
+            lastLoadedAtMs = null
+            mutableState.value = DashboardUiState.Loading(schedule)
+            null
+        }
+        load(schedule, previousContent)
     }
 
-    public fun refresh() {
-        selected?.let(::show)
-    }
-
-    private fun load(schedule: SelectedSchedule) {
+    private fun load(schedule: SelectedSchedule, previousContent: DashboardUiState.Content?) {
         job?.cancel()
         job = scope.launch {
-            mutableState.value = try {
+            val next = try {
                 val thisWeek = loader.load(schedule, weekOffset = 0)
                 // the next week is for the classes of the coming days: without it the dashboard still works
                 val nextWeek = runCatchingNotCancelled { loader.load(schedule, weekOffset = 1) }
                 val now = moscowDateTime(clock)
                 val weeks = thisWeek.schedule.weeks + nextWeek?.schedule?.weeks.orEmpty()
+                lastLoadedSchedule = schedule
+                lastLoadedAtMs = clock.now().toEpochMilliseconds()
                 DashboardUiState.Content(
                     selected = schedule,
                     now = now,
@@ -126,12 +154,15 @@ public class DashboardController(
                     weekOfSemester = thisWeek.schedule.weeks.firstOrNull()?.weekOfSemester,
                     upcoming = upcomingClasses(weeks, now),
                     offline = thisWeek.offline || nextWeek?.offline == true,
+                    isRefreshing = false,
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                DashboardUiState.Failed(schedule, describe(e))
+                previousContent?.copy(offline = true, isRefreshing = false)
+                    ?: DashboardUiState.Failed(schedule, describe(e))
             }
+            mutableState.value = next
         }
     }
 
@@ -147,5 +178,9 @@ public class DashboardController(
     private fun describe(error: Exception): String = when (error) {
         is ScheduleNotFoundException -> "Расписание не найдено"
         else -> "Не удалось загрузить данные. Проверьте подключение к интернету"
+    }
+
+    public companion object {
+        public const val STALE_AFTER_MS: Long = 60_000L
     }
 }

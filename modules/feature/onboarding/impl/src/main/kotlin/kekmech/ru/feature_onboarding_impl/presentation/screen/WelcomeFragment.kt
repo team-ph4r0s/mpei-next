@@ -7,15 +7,18 @@ import android.view.ViewGroup
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.Fragment
+import kekmech.ru.ext_android.AppLocales
 import kekmech.ru.feature_app_settings_api.data.AppSettingsRepository
 import kekmech.ru.feature_app_settings_api.domain.model.AppTheme
 import kekmech.ru.feature_onboarding_impl.R
@@ -54,53 +57,45 @@ internal class WelcomeFragment : Fragment() {
                 }
             }
             val configLocaleLanguage = LocalConfiguration.current.locales.get(0)?.language
-            val isEnglish = remember(appSettings.languageCode, configLocaleLanguage) {
-                when {
-                    appSettings.languageCode.startsWith("en", ignoreCase = true) -> true
-                    appSettings.languageCode.startsWith("ru", ignoreCase = true) -> false
-                    else -> configLocaleLanguage.equals("en", ignoreCase = true)
-                }
+            var languageCode by remember(appSettings.languageCode) {
+                mutableStateOf(
+                    when {
+                        appSettings.languageCode.startsWith("en", ignoreCase = true) -> "en_US"
+                        appSettings.languageCode.startsWith("ru", ignoreCase = true) -> "ru_RU"
+                        configLocaleLanguage.equals("en", ignoreCase = true) -> "en_US"
+                        else -> "ru_RU"
+                    }
+                )
+            }
+            val isEnglish = languageCode.startsWith("en", ignoreCase = true)
+            val context = requireContext()
+            val localizedContext = remember(languageCode) {
+                val cfg = android.content.res.Configuration(context.resources.configuration)
+                cfg.setLocale(java.util.Locale.forLanguageTag(if (isEnglish) "en" else "ru"))
+                context.createConfigurationContext(cfg)
             }
 
-            val scheduleTitle = stringResource(Strings.onboarding_welcome_title_schedule).trim()
-            val scheduleSubtitle = stringResource(Strings.onboarding_welcome_subtitle_schedule).trim()
-            val mapTitle = stringResource(Strings.onboarding_welcome_title_map).trim()
-            val mapSubtitle = stringResource(Strings.onboarding_welcome_subtitle_map).trim()
-            val barsTitle = stringResource(Strings.onboarding_welcome_title_bars).trim()
-            val barsSubtitle = stringResource(Strings.onboarding_welcome_subtitle_bars).trim()
-            val notesTitle = stringResource(Strings.onboarding_welcome_title_notes).trim()
-            val notesSubtitle = stringResource(Strings.onboarding_welcome_subtitle_notes).trim()
-
-            val pages = remember(
-                scheduleTitle,
-                scheduleSubtitle,
-                mapTitle,
-                mapSubtitle,
-                barsTitle,
-                barsSubtitle,
-                notesTitle,
-                notesSubtitle,
-            ) {
+            val pages = remember(isEnglish) {
                 listOf(
                     OnboardingPage(
                         kind = OnboardingPageKind.SCHEDULE,
-                        title = scheduleTitle,
-                        subtitle = scheduleSubtitle,
+                        title = localizedContext.getString(Strings.onboarding_welcome_title_schedule).trim(),
+                        subtitle = localizedContext.getString(Strings.onboarding_welcome_subtitle_schedule).trim(),
                     ),
                     OnboardingPage(
                         kind = OnboardingPageKind.MAP,
-                        title = mapTitle,
-                        subtitle = mapSubtitle,
+                        title = localizedContext.getString(Strings.onboarding_welcome_title_map).trim(),
+                        subtitle = localizedContext.getString(Strings.onboarding_welcome_subtitle_map).trim(),
                     ),
                     OnboardingPage(
                         kind = OnboardingPageKind.BARS,
-                        title = barsTitle,
-                        subtitle = barsSubtitle,
+                        title = localizedContext.getString(Strings.onboarding_welcome_title_bars).trim(),
+                        subtitle = localizedContext.getString(Strings.onboarding_welcome_subtitle_bars).trim(),
                     ),
                     OnboardingPage(
                         kind = OnboardingPageKind.NOTES,
-                        title = notesTitle,
-                        subtitle = notesSubtitle,
+                        title = localizedContext.getString(Strings.onboarding_welcome_title_notes).trim(),
+                        subtitle = localizedContext.getString(Strings.onboarding_welcome_subtitle_notes).trim(),
                     ),
                 )
             }
@@ -110,6 +105,12 @@ internal class WelcomeFragment : Fragment() {
                     pages = pages,
                     isEnglish = isEnglish,
                     onFinish = ::openScheduleSearch,
+                    onToggleLanguage = {
+                        val nextCode = if (isEnglish) "ru_RU" else "en_US"
+                        languageCode = nextCode
+                        appSettingsRepository.updateAppSettings { copy(languageCode = nextCode) }
+                        AppLocales.apply(nextCode)
+                    },
                     logo = {
                         Image(
                             painter = painterResource(R.drawable.ic_welcome_logo),

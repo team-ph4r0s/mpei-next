@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -69,6 +72,7 @@ internal fun OnboardingScreen(
     isEnglish: Boolean,
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
+    onToggleLanguage: (() -> Unit)? = null,
     logo: (@Composable () -> Unit)? = null,
 ) {
     val palette = MpeixTheme.palette
@@ -93,7 +97,9 @@ internal fun OnboardingScreen(
                 brandTitle = if (isEnglish) "MPEI.Hub" else "МЭИ.Хаб",
                 skipLabel = skipLabel,
                 showSkip = !isLastPage,
+                isEnglish = isEnglish,
                 onSkipClick = onFinish,
+                onToggleLanguage = onToggleLanguage,
                 logo = logo,
             )
 
@@ -175,7 +181,9 @@ private fun OnboardingTopBar(
     brandTitle: String,
     skipLabel: String,
     showSkip: Boolean,
+    isEnglish: Boolean,
     onSkipClick: () -> Unit,
+    onToggleLanguage: (() -> Unit)?,
     logo: (@Composable () -> Unit)?,
 ) {
     val palette = MpeixTheme.palette
@@ -202,6 +210,26 @@ private fun OnboardingTopBar(
             )
         }
         Spacer(modifier = Modifier.weight(1f))
+        if (onToggleLanguage != null) {
+            Surface(
+                onClick = onToggleLanguage,
+                shape = RoundedCornerShape(8.dp),
+                color = palette.surfacePlus1,
+                border = BorderStroke(1.dp, palette.outline),
+                modifier = Modifier
+                    .padding(end = 6.dp)
+                    .semantics {
+                        contentDescription = if (isEnglish) "Switch language to Russian" else "Переключить язык на английский"
+                    },
+            ) {
+                Text(
+                    text = if (isEnglish) "EN" else "RU",
+                    style = MpeixTheme.typography.labelNormal,
+                    color = palette.content,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+        }
         MpeiGhostButton(
             text = skipLabel,
             onClick = onSkipClick,
