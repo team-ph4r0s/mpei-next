@@ -80,7 +80,9 @@ import kekmech.ru.ui_theme.theme.MpeixTheme
 import kekmech.ru.ui_theme.theme.MpeixThemeStyle
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 private const val ROUTE_CROSSFADE_DURATION_MS = 160
@@ -144,7 +146,7 @@ public fun App(dependencies: AppDependencies) {
                     scope = scope,
                 )
             }
-            val tileLoader = remember(map) { TileLoader(scope, map.tiles) }
+            val tileLoader = remember(map) { TileLoader(scope, map.tiles, diskCache = map.diskCache) }
             val barsState by barsController.state.collectAsState()
             val isBarsSignedIn = barsState is BarsUiState.Content
             val scheduleState by schedule.state.collectAsState()
@@ -262,6 +264,7 @@ public fun App(dependencies: AppDependencies) {
                                 },
                                 onClearCache = {
                                     val cleared = runCatching { scheduleCache.clearWeeks() }.isSuccess
+                                    tileLoader.clearMemoryCache()
                                     profileStatusMessage = if (cleared) {
                                         "Кэш очищен"
                                     } else {
@@ -269,6 +272,11 @@ public fun App(dependencies: AppDependencies) {
                                     }
                                     scope.launch {
                                         runCatching { campusDirectory.clearCache() }
+                                            .onFailure { error ->
+                                                if (error is CancellationException) throw error
+                                                profileStatusMessage = "Не удалось очистить кэш"
+                                            }
+                                        runCatching { withContext(Dispatchers.Default) { map.diskCache?.clear() } }
                                             .onFailure { error ->
                                                 if (error is CancellationException) throw error
                                                 profileStatusMessage = "Не удалось очистить кэш"

@@ -16,6 +16,7 @@ import kekmech.ru.lib_settings.UserDefaultsKeyValueStore
 import kekmech.ru.shared.map.MapDependencies
 import kekmech.ru.shared.reminders.IosChangeNotifier
 import kekmech.ru.shared.reminders.IosReminderScheduler
+import kekmech.ru.ui_map.createDiskTileCache
 import kekmech.ru.ui_map.tileFetcher
 import kekmech.ru.ui_map.tileHttpClient
 import platform.Foundation.NSLocale
@@ -47,6 +48,7 @@ internal object IosAppGraph {
                 // the tiles are loaded by a client that does not tell the id of the device to the tile servers
                 tiles = tileHttpClient("MPEI-Hub/$APP_VERSION (iOS)").tileFetcher(),
                 settings = store,
+                diskCache = createDiskTileCache(),
             ),
             reminderScheduler = IosReminderScheduler(),
             changeNotifier = IosChangeNotifier(),

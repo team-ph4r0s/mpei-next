@@ -37,10 +37,15 @@ public typealias TileFetcher = suspend (url: String) -> ByteArray
 /** The tiles through the client of the app. A bad status is an error, like in the other clients of the app. */
 public fun HttpClient.tileFetcher(): TileFetcher = { url -> get(url).body<ByteArray>() }
 
+/** Deterministic ASCII cache key shared between [TileLoader] and offline pre-downloaders. */
+public fun tileCacheKey(layer: TileLayer, id: TileId): String =
+    "${layer.id}_${id.z}_${id.x}_${id.y}"
+
 /**
- * Loads the tiles and keeps the last ones in the memory. [get] is called while the map is drawn: it returns the tile if
- * it is here, and starts loading it if it is not; when a tile comes, the map is drawn again. A tile that failed is
- * tried again after a while, when the map is drawn the next time.
+ * Loads the tiles through a two-tier cache (in-memory LRU, optional [diskCache], then network).
+ * [get] is called while the map is drawn: it returns the tile if it is in memory, and starts loading it if it is not;
+ * when a tile arrives, the map is drawn again. A tile that failed is tried again after a while, when the map is drawn
+ * the next time.
  *
  * It is used from the main thread only (the drawing and the [scope] are on it).
  *
@@ -52,6 +57,7 @@ public class TileLoader(
     private val fetch: TileFetcher,
     private val maxCachedTiles: Int = DEFAULT_CACHED_TILES,
     maxParallelRequests: Int = DEFAULT_PARALLEL_REQUESTS,
+    private val diskCache: DiskTileCache? = null,
 ) {
 
     private val cache = LinkedHashMap<TileKey, ImageBitmap>()
@@ -81,16 +87,48 @@ public class TileLoader(
         return cache[TileKey(layer.id, id)]
     }
 
+    /** Clears the in-memory tile cache and retry backoff marks, triggering a redraw. */
+    public fun clearMemoryCache() {
+        cache.clear()
+        failed.clear()
+        revision++
+    }
+
     private fun load(layer: TileLayer, id: TileId, key: TileKey) {
         if (key in loading) return
         val failedMark = failed[key]
         if (failedMark != null && failedMark.elapsedNow() < RETRY_AFTER) return
+        val diskKey = tileCacheKey(layer, id)
         loading += key
         scope.launch {
             try {
+                val diskBitmap = if (diskCache != null) {
+                    withContext(Dispatchers.Default) {
+                        val cachedBytes = diskCache.get(diskKey) ?: return@withContext null
+                        try {
+                            cachedBytes.decodeToImageBitmap()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
+                            null
+                        }
+                    }
+                } else {
+                    null
+                }
+                if (diskBitmap != null) {
+                    put(key, diskBitmap)
+                    failed.remove(key)
+                    return@launch
+                }
+
                 val bitmap = gate.withPermit {
                     val bytes = fetch(layer.url(id))
-                    withContext(Dispatchers.Default) { bytes.decodeToImageBitmap() }
+                    withContext(Dispatchers.Default) {
+                        val decoded = bytes.decodeToImageBitmap()
+                        diskCache?.put(diskKey, bytes)
+                        decoded
+                    }
                 }
                 put(key, bitmap)
                 failed.remove(key)
