@@ -1,26 +1,31 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package kekmech.ru.shared.bars
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,26 +33,61 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kekmech.ru.feature_bars_shared.AttendanceRisk
-import kekmech.ru.feature_bars_shared.DisciplineAttendance
-import kekmech.ru.feature_bars_shared.AttendanceSummary
 import kekmech.ru.feature_bars_shared.BarsTab
 import kekmech.ru.feature_bars_shared.BarsUiState
-import kekmech.ru.feature_bars_shared.controlActivities
-import kekmech.ru.feature_bars_shared.currentScore
-import kekmech.ru.feature_bars_shared.finalMark
-import kekmech.ru.feature_bars_shared.formatMark
-import kekmech.ru.feature_bars_shared.summaryActivities
-import kekmech.ru.lib_bars_parser.BarsAttendanceRecord
-import kekmech.ru.lib_bars_parser.BarsAttendanceStatus
-import kekmech.ru.lib_bars_parser.BarsDiscipline
-import kekmech.ru.lib_bars_parser.BarsRating
-import kekmech.ru.lib_bars_parser.BarsSummaryRow
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.action_cancel
+import kekmech.ru.res_strings_cmp.action_refresh
+import kekmech.ru.res_strings_cmp.bars_logout_confirm_body
+import kekmech.ru.res_strings_cmp.bars_logout_confirm_title
+import kekmech.ru.res_strings_cmp.bars_title
+import kekmech.ru.ui_icons.MpeiIcons
+import kekmech.ru.ui_kit_buttons.MpeiDangerButton
+import kekmech.ru.ui_kit_buttons.MpeiGhostButton
 import kekmech.ru.ui_kit_segmented.SegmentedControl
+import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
+private val ScreenHorizontalPadding = 16.dp
+private val HeaderTopPadding = 10.dp
+private val HeaderEndPadding = 4.dp
+private val HeaderTitleSpacing = 2.dp
+private val HeaderActionSpacing = 2.dp
+private val ControlsSpacing = 10.dp
+private val HeaderIconSize = 20.dp
+private val MinTouchTarget = 48.dp
+private val BorderWidth = 1.dp
+private val PickerCornerRadius = 10.dp
+private val PickerHorizontalPadding = 12.dp
+private val PickerVerticalPadding = 10.dp
+private val PickerIconSize = 18.dp
+private val PickerElementSpacing = 8.dp
+private val MenuCornerRadius = 12.dp
+private val MenuShadowElevation = 4.dp
+private val MenuCheckIconSize = 18.dp
+private val DialogCornerRadius = 16.dp
+private val DialogIconSize = 20.dp
+private val DialogTitleSpacing = 10.dp
+
+private const val DISABLED_ALPHA = 0.5f
+private const val TAB_MARKS_LABEL = "Оценки"
+private const val TAB_SUMMARY_LABEL = "Сводка"
+private const val TAB_ATTENDANCE_LABEL = "Посещаемость"
+private const val SEMESTER_PLACEHOLDER = "Семестр"
+private const val SIGN_OUT_LABEL = "Выйти"
+private const val PORTAL_SERVICES_LABEL = "Сервисы портала"
+
+internal val NoPortalServicesAction: () -> Unit = {}
+
+/**
+ * Signed-in BARS cabinet shell with identity header, semester picker pill,
+ * segmented tab switcher, and pull-to-refresh tab content.
+ */
+@Suppress("LongParameterList")
 @Composable
 internal fun ContentView(
     state: BarsUiState.Content,
@@ -55,73 +95,281 @@ internal fun ContentView(
     onTab: (BarsTab) -> Unit,
     onRefresh: () -> Unit,
     onSignOut: () -> Unit,
+    onOpenQrScanner: () -> Unit = {},
+    onOpenPortalServices: () -> Unit = NoPortalServicesAction,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(state.studentName ?: "БАРС", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                state.group?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            }
-            TextButton(onClick = onSignOut) { Text("Выйти") }
-        }
+    val palette = MpeixTheme.palette
+    var showSignOutDialog by remember { mutableStateOf(false) }
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SemesterPicker(state, onSemester, Modifier.weight(1f))
-            TextButton(onClick = onRefresh, enabled = !state.loading) { Text("Обновить") }
-        }
-
-        SegmentedControl(
-            options = BarsTab.entries,
-            selected = state.tab,
-            onSelect = onTab,
-            label = { tab ->
-                when (tab) {
-                    BarsTab.MARKS -> "Оценки"
-                    BarsTab.SUMMARY -> "Сводка"
-                    BarsTab.ATTENDANCE -> "Посещаемость"
-                }
+    if (showSignOutDialog) {
+        SignOutConfirmDialog(
+            onConfirm = {
+                showSignOutDialog = false
+                onSignOut()
             },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            onDismiss = { showSignOutDialog = false },
         )
+    }
 
-        if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.error?.let { Box(Modifier.padding(horizontal = 16.dp)) { ErrorText(it) } }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.background),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = HeaderTopPadding, bottom = ControlsSpacing),
+            verticalArrangement = Arrangement.spacedBy(ControlsSpacing),
+        ) {
+            BarsContentHeader(
+                studentName = state.studentName,
+                group = state.group,
+                loading = state.loading,
+                onRefresh = onRefresh,
+                onRequestSignOut = { showSignOutDialog = true },
+                onOpenPortalServices = onOpenPortalServices,
+            )
 
-        when (state.tab) {
-            BarsTab.MARKS -> MarksList(state)
-            BarsTab.SUMMARY -> SummaryList(state)
-            BarsTab.ATTENDANCE -> AttendanceList(state)
+            SemesterPicker(
+                state = state,
+                onSemester = onSemester,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ScreenHorizontalPadding),
+            )
+
+            SegmentedControl(
+                options = BarsTab.entries,
+                selected = state.tab,
+                onSelect = onTab,
+                label = { tab ->
+                    when (tab) {
+                        BarsTab.MARKS -> TAB_MARKS_LABEL
+                        BarsTab.SUMMARY -> TAB_SUMMARY_LABEL
+                        BarsTab.ATTENDANCE -> TAB_ATTENDANCE_LABEL
+                    }
+                },
+                modifier = Modifier.padding(horizontal = ScreenHorizontalPadding),
+            )
+        }
+
+        HorizontalDivider(thickness = BorderWidth, color = palette.outline)
+
+        PullToRefreshBox(
+            isRefreshing = state.loading,
+            onRefresh = onRefresh,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            when (state.tab) {
+                BarsTab.MARKS -> BarsMarksTab(
+                    state = state,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                BarsTab.SUMMARY -> BarsSummaryTab(
+                    state = state,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                BarsTab.ATTENDANCE -> BarsAttendanceTab(
+                    state = state,
+                    onOpenQrScanner = onOpenQrScanner,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
 }
 
-/** A card of the BARS lists: the same look as the cards of the classes. */
 @Composable
-private fun BarsCard(modifier: Modifier, content: @Composable () -> Unit) {
-    Surface(modifier, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant, content = content)
+private fun BarsContentHeader(
+    studentName: String?,
+    group: String?,
+    loading: Boolean,
+    onRefresh: () -> Unit,
+    onRequestSignOut: () -> Unit,
+    onOpenPortalServices: () -> Unit,
+) {
+    val palette = MpeixTheme.palette
+    val typography = MpeixTheme.typography
+    val title = studentName?.takeIf(String::isNotBlank) ?: stringResource(Res.string.bars_title)
+    val subtitle = group?.takeIf(String::isNotBlank)
+    val showPortalServices = onOpenPortalServices !== NoPortalServicesAction
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = ScreenHorizontalPadding, end = HeaderEndPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(HeaderTitleSpacing),
+        ) {
+            Text(
+                text = title,
+                style = typography.header3.copy(fontWeight = FontWeight.Bold),
+                color = palette.content,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = typography.labelBig,
+                    color = palette.contentVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(HeaderActionSpacing),
+        ) {
+            if (showPortalServices) {
+                IconButton(
+                    onClick = onOpenPortalServices,
+                    modifier = Modifier.size(MinTouchTarget),
+                ) {
+                    Icon(
+                        imageVector = MpeiIcons.ExternalLink,
+                        contentDescription = PORTAL_SERVICES_LABEL,
+                        tint = palette.contentVariant,
+                        modifier = Modifier.size(HeaderIconSize),
+                    )
+                }
+            }
+            IconButton(
+                onClick = onRefresh,
+                enabled = !loading,
+                modifier = Modifier.size(MinTouchTarget),
+            ) {
+                Icon(
+                    imageVector = MpeiIcons.Refresh,
+                    contentDescription = stringResource(Res.string.action_refresh),
+                    tint = if (loading) palette.contentDisabled else palette.contentVariant,
+                    modifier = Modifier.size(HeaderIconSize),
+                )
+            }
+            IconButton(
+                onClick = onRequestSignOut,
+                modifier = Modifier.size(MinTouchTarget),
+            ) {
+                Icon(
+                    imageVector = MpeiIcons.Logout,
+                    contentDescription = SIGN_OUT_LABEL,
+                    tint = palette.contentVariant,
+                    modifier = Modifier.size(HeaderIconSize),
+                )
+            }
+        }
+    }
 }
 
 @Composable
-private fun SemesterPicker(state: BarsUiState.Content, onSemester: (String) -> Unit, modifier: Modifier) {
-    var open by remember { mutableStateOf(false) }
-    Box(modifier) {
-        OutlinedButton(onClick = { open = true }, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
-            Text(state.semesterName ?: "Семестр")
+private fun SemesterPicker(
+    state: BarsUiState.Content,
+    onSemester: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = MpeixTheme.palette
+    val typography = MpeixTheme.typography
+    var expanded by remember { mutableStateOf(false) }
+    val enabled = !state.loading && state.semesters.isNotEmpty()
+    val borderColor = when {
+        expanded -> palette.primary
+        enabled -> palette.outline
+        else -> palette.outline.copy(alpha = DISABLED_ALPHA)
+    }
+
+    Box(modifier = modifier) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTouchTarget)
+                .clickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = { expanded = true },
+                ),
+            shape = RoundedCornerShape(PickerCornerRadius),
+            color = palette.surface,
+            border = BorderStroke(BorderWidth, borderColor),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = PickerHorizontalPadding, vertical = PickerVerticalPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(PickerElementSpacing),
+            ) {
+                Icon(
+                    imageVector = MpeiIcons.Calendar,
+                    contentDescription = null,
+                    tint = if (enabled) palette.primary else palette.contentDisabled,
+                    modifier = Modifier.size(PickerIconSize),
+                )
+                Text(
+                    text = state.semesterName ?: SEMESTER_PLACEHOLDER,
+                    style = typography.labelBig,
+                    color = if (enabled) palette.content else palette.contentDisabled,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = MpeiIcons.ChevronDown,
+                    contentDescription = null,
+                    tint = if (enabled) palette.contentVariant else palette.contentDisabled,
+                    modifier = Modifier.size(PickerIconSize),
+                )
+            }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+
+        DropdownMenu(
+            expanded = expanded && state.semesters.isNotEmpty(),
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(MenuCornerRadius),
+            containerColor = palette.surface,
+            tonalElevation = 0.dp,
+            shadowElevation = if (palette.isOled) 0.dp else MenuShadowElevation,
+            border = if (palette.isOled) BorderStroke(BorderWidth, palette.outline) else null,
+        ) {
             state.semesters.forEach { semester ->
+                val isSelected = semester.id == state.semesterId
                 DropdownMenuItem(
-                    text = { Text(semester.name) },
+                    text = {
+                        Text(
+                            text = semester.name,
+                            style = typography.labelBig,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) palette.primary else palette.content,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                imageVector = MpeiIcons.Check,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier.size(MenuCheckIconSize),
+                            )
+                        }
+                    } else {
+                        null
+                    },
                     onClick = {
-                        open = false
-                        onSemester(semester.id)
+                        expanded = false
+                        if (!isSelected) {
+                            onSemester(semester.id)
+                        }
                     },
                 )
             }
@@ -130,241 +378,62 @@ private fun SemesterPicker(state: BarsUiState.Content, onSemester: (String) -> U
 }
 
 @Composable
-private fun MarksList(state: BarsUiState.Content) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        state.rating?.let { rating -> item { RatingCard(rating) } }
-        if (state.disciplines.isEmpty() && !state.loading) {
-            item { Text("В этом семестре пока нет дисциплин", style = MaterialTheme.typography.bodyLarge) }
-        }
-        items(state.disciplines) { DisciplineCard(it) }
-    }
-}
+private fun SignOutConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val palette = MpeixTheme.palette
+    val typography = MpeixTheme.typography
+    val dialogShape = RoundedCornerShape(DialogCornerRadius)
 
-@Composable
-private fun RatingCard(rating: BarsRating) {
-    BarsCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Рейтинг", style = MaterialTheme.typography.titleMedium)
-            rating.items.forEach { Text("${it.label}: ${it.raw}", style = MaterialTheme.typography.bodyMedium) }
-        }
-    }
-}
-
-@Composable
-private fun DisciplineCard(discipline: BarsDiscipline) {
-    var expanded by remember { mutableStateOf(false) }
-    BarsCard(Modifier.fillMaxWidth().clickable { expanded = !expanded }) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(discipline.name, style = MaterialTheme.typography.titleMedium)
-            Text(
-                listOf(discipline.person, discipline.assessmentType, discipline.units)
-                    .filter { it.isNotEmpty() }
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            discipline.deadline?.let { Text("Сдать до $it", style = MaterialTheme.typography.bodySmall) }
-            if (discipline.notes.isNotEmpty()) {
-                Text(discipline.notes.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = if (palette.isOled) {
+            Modifier.border(BorderWidth, palette.outline, dialogShape)
+        } else {
+            Modifier
+        },
+        shape = dialogShape,
+        containerColor = palette.surface,
+        titleContentColor = palette.content,
+        textContentColor = palette.content,
+        tonalElevation = 0.dp,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DialogTitleSpacing),
+            ) {
+                Icon(
+                    imageVector = MpeiIcons.Logout,
+                    contentDescription = null,
+                    tint = palette.error,
+                    modifier = Modifier.size(DialogIconSize),
+                )
+                Text(
+                    text = stringResource(Res.string.bars_logout_confirm_title),
+                    style = typography.header4,
+                    color = palette.content,
+                )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Балл: ${formatMark(discipline.currentScore)}", style = MaterialTheme.typography.bodyMedium)
-                Text("Итог: ${formatMark(discipline.finalMark)}", style = MaterialTheme.typography.bodyMedium)
-            }
-            if (expanded) {
-                discipline.controlActivities.forEach { activity ->
-                    val mark = activity.mark
-                    val retaken = if (mark != null && mark.isRetaken) " (пересдача)" else ""
-                    Text(activity.name, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        listOfNotNull(
-                            activity.weight?.let { "вес $it%" },
-                            activity.weekNum?.let { "неделя $it" },
-                            "оценка ${formatMark(mark)}$retaken",
-                        ).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                discipline.summaryActivities.forEach { activity ->
-                    Text("${activity.name} ${formatMark(activity.mark)}", style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SummaryList(state: BarsUiState.Content) {
-    val summary = state.summary
-    if (summary == null) {
-        if (!state.loading) Box(Modifier.padding(16.dp)) { Text("Сводка не загружена") }
-        return
-    }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (summary.rows.isEmpty()) {
-            item { Text("В этом семестре пока нет оценок", style = MaterialTheme.typography.bodyLarge) }
-        }
-        items(summary.rows) { SummaryCard(it, summary.currentWeek) }
-    }
-}
-
-@Composable
-private fun SummaryCard(row: BarsSummaryRow, currentWeek: Int?) {
-    BarsCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(row.discipline, style = MaterialTheme.typography.titleMedium)
-            row.assessmentType?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            row.weeks.forEach { week ->
-                val marks = week.marks.joinToString(" ") { formatMark(it.mark) }
-                val now = if (week.week == currentWeek) " · сейчас" else ""
-                Text("Неделя ${week.week}$now: $marks", style = MaterialTheme.typography.bodyMedium)
-            }
+        },
+        text = {
             Text(
-                "ТБ ${formatMark(row.currentScore)} · ПА ${formatMark(row.intermediate)} · И ${formatMark(row.finalMark)}",
-                style = MaterialTheme.typography.bodyMedium,
+                text = stringResource(Res.string.bars_logout_confirm_body),
+                style = typography.paragraphNormal,
+                color = palette.contentVariant,
             )
-        }
-    }
-}
-
-@Composable
-private fun AttendanceList(state: BarsUiState.Content) {
-    var expanded by remember { mutableStateOf(emptySet<String>()) }
-    val attendance = state.attendance
-    if (attendance == null) {
-        if (!state.loading) Box(Modifier.padding(16.dp)) { Text("Посещаемость не загружена") }
-        return
-    }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (!attendance.hasRecords) {
-            item { Text("Пока нет отметок о посещаемости в этом семестре", style = MaterialTheme.typography.bodyLarge) }
-            return@LazyColumn
-        }
-        item { AttendanceHeader(attendance) }
-        item {
-            Text(
-                "Риск недопуска: пропущена четверть занятий по предмету или 3 занятия подряд. " +
-                    "Пропуски по уважительной причине не считаются.",
-                style = MaterialTheme.typography.bodySmall,
+        },
+        confirmButton = {
+            MpeiDangerButton(
+                text = SIGN_OUT_LABEL,
+                onClick = onConfirm,
             )
-        }
-        items(attendance.disciplines, key = { it.name }) { discipline ->
-            val isExpanded = discipline.name in expanded
-            AttendanceCard(
-                discipline = discipline,
-                isExpanded = isExpanded,
-                onClick = { expanded = if (isExpanded) expanded - discipline.name else expanded + discipline.name },
+        },
+        dismissButton = {
+            MpeiGhostButton(
+                text = stringResource(Res.string.action_cancel),
+                onClick = onDismiss,
             )
-        }
-    }
-}
-
-@Composable
-private fun AttendanceHeader(attendance: AttendanceSummary) {
-    BarsCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Посещаемость за семестр", style = MaterialTheme.typography.titleMedium)
-            Text("${attendance.percent}%", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            LinearProgressIndicator(progress = { attendance.percent / 100f }, modifier = Modifier.fillMaxWidth())
-            Text(
-                "Посещено ${attendance.present + attendance.excused} из ${attendance.total}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                "Посещено: ${attendance.present} · Уважительные: ${attendance.excused} · Пропуски: ${attendance.absent}",
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-    }
-}
-
-@Composable
-private fun AttendanceCard(discipline: DisciplineAttendance, isExpanded: Boolean, onClick: () -> Unit) {
-    BarsCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(discipline.name, style = MaterialTheme.typography.titleMedium)
-            discipline.assessmentType?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${discipline.percent}%", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                // The level is a word, not a color only
-                Text(riskLabel(discipline.risk), style = MaterialTheme.typography.bodyMedium, color = riskColor(discipline.risk))
-            }
-            LinearProgressIndicator(
-                progress = { discipline.percent / 100f },
-                color = riskColor(discipline.risk),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                "Посещено ${discipline.present + discipline.excused} из ${discipline.total}" +
-                    (if (discipline.absent > 0) " · Пропуски: ${discipline.absent}" else "") +
-                    (if (discipline.excused > 0) " · Уважительные: ${discipline.excused}" else ""),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Text(
-                if (isExpanded) "Скрыть занятия" else "Показать занятия",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            if (isExpanded) {
-                discipline.records.forEach { AttendanceRow(it) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AttendanceRow(record: BarsAttendanceRecord) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            listOfNotNull(
-                // "28.10": the year is the one of the semester
-                record.date.substringBeforeLast('.'),
-                record.pair?.let { "$it пара" },
-                record.kind.takeIf { it.isNotBlank() },
-            ).joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            statusLabel(record.status),
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold,
-            color = statusColor(record.status),
-        )
-    }
-}
-
-private fun riskLabel(risk: AttendanceRisk): String = when (risk) {
-    AttendanceRisk.OK -> "Всё хорошо"
-    AttendanceRisk.WARNING -> "Есть пропуски"
-    AttendanceRisk.CRITICAL -> "Риск недопуска"
-}
-
-private fun riskColor(risk: AttendanceRisk): Color = when (risk) {
-    AttendanceRisk.OK -> Color(0xFF2E7D32)
-    AttendanceRisk.WARNING -> Color(0xFFB26A00)
-    AttendanceRisk.CRITICAL -> Color(0xFFC62828)
-}
-
-private fun statusLabel(status: BarsAttendanceStatus): String = when (status) {
-    BarsAttendanceStatus.PRESENT -> "Был"
-    BarsAttendanceStatus.EXCUSED -> "Уважительная причина"
-    BarsAttendanceStatus.ABSENT, BarsAttendanceStatus.UNKNOWN -> "Пропуск / Н"
-}
-
-private fun statusColor(status: BarsAttendanceStatus): Color = when (status) {
-    BarsAttendanceStatus.PRESENT -> riskColor(AttendanceRisk.OK)
-    BarsAttendanceStatus.EXCUSED -> riskColor(AttendanceRisk.WARNING)
-    BarsAttendanceStatus.ABSENT, BarsAttendanceStatus.UNKNOWN -> riskColor(AttendanceRisk.CRITICAL)
+        },
+    )
 }
