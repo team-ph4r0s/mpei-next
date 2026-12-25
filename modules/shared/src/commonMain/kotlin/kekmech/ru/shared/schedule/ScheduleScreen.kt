@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +49,7 @@ import kekmech.ru.feature_schedule_shared.SearchResult
 import kekmech.ru.feature_schedule_shared.ScheduleUiState
 import kekmech.ru.feature_schedule_shared.Week
 import kekmech.ru.feature_schedule_shared.WeekOfSemester
+import kekmech.ru.shared.notes.ClassNotesSheet
 import kekmech.ru.ui_shimmer.shimmer
 import kotlinx.datetime.LocalDate
 import kotlin.time.ExperimentalTime
@@ -165,13 +165,10 @@ private fun WeekView(
     val noteList by notes.notes.collectAsState()
     var editing by remember { mutableStateOf<NoteTarget?>(null) }
     editing?.let { target ->
-        NoteDialog(
-            target = target,
-            initial = noteList.firstOrNull { it.classesName == target.classes.name && it.dateTime == target.dateTime },
-            onSave = { text ->
-                notes.save(target.classes.name, target.dateTime, text)
-                editing = null
-            },
+        ClassNotesSheet(
+            classesName = target.classes.name,
+            dateTime = target.dateTime,
+            controller = notes,
             onDismiss = { editing = null },
         )
     }
@@ -249,31 +246,24 @@ private fun DaysList(week: Week?, notes: List<Note>, onEditNote: (NoteTarget) ->
             }
             items(day.classes) { classes ->
                 val dateTime = LocalDateTime(day.date, classes.time.start)
-                val note = notes.firstOrNull { it.classesName == classes.name && it.dateTime == dateTime }
-                ClassCard(classes, note, onClick = { onEditNote(NoteTarget(classes, dateTime)) })
+                val classNotes = notes
+                    .filter { it.classesName == classes.name && it.dateTime == dateTime }
+                    .sortedBy { it.id ?: Long.MAX_VALUE }
+                val note = classNotes.firstOrNull()
+                val noteCountCaption = if (classNotes.size > 1) {
+                    "Заметок: ${classNotes.size}"
+                } else {
+                    null
+                }
+                ClassCard(
+                    classes = classes,
+                    note = note,
+                    caption = noteCountCaption,
+                    onClick = { onEditNote(NoteTarget(classes, dateTime)) },
+                )
             }
         }
     }
-}
-
-@Composable
-private fun NoteDialog(target: NoteTarget, initial: Note?, onSave: (String) -> Unit, onDismiss: () -> Unit) {
-    var text by remember(target) { mutableStateOf(initial?.content.orEmpty()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(target.classes.name) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = { Text("Заметка") },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = { TextButton(onClick = { onSave(text) }) { Text("Сохранить") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
-    )
 }
 
 private fun weekTitle(state: ScheduleUiState.Week): String {

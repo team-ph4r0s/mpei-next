@@ -40,6 +40,7 @@ import kekmech.ru.feature_notes_shared.NotesController
 import kekmech.ru.feature_schedule_shared.DashboardController
 import kekmech.ru.feature_schedule_shared.RemindersController
 import kekmech.ru.feature_schedule_shared.ScheduleController
+import kekmech.ru.feature_schedule_shared.ScheduleType
 import kekmech.ru.feature_schedule_shared.ScheduleUiState
 import kekmech.ru.feature_schedule_shared.SelectedSchedule
 import kekmech.ru.feature_schedule_shared.WeekLoader
@@ -48,12 +49,18 @@ import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.notes_title
 import kekmech.ru.shared.bars.BarsScreen
 import kekmech.ru.shared.dashboard.DashboardScreen
+import kekmech.ru.shared.favorites.FavoritesScreen
 import kekmech.ru.shared.navigation.AppNavigator
 import kekmech.ru.shared.navigation.AppRoute
+import kekmech.ru.shared.navigation.DeepLinkQueue
+import kekmech.ru.shared.navigation.DeepLinkRouter
 import kekmech.ru.shared.navigation.RootTab
 import kekmech.ru.shared.navigation.SwipeBackContainer
 import kekmech.ru.shared.notes.NotesScreen
+import kekmech.ru.shared.schedule.SchedulePreviewRouteScreen
 import kekmech.ru.shared.schedule.ScheduleScreen
+import kekmech.ru.shared.search.GlobalSearchController
+import kekmech.ru.shared.search.GlobalSearchScreen
 import kekmech.ru.shared.settings.SettingsScreen
 import kekmech.ru.ui_kit_navigationbar.NavigationRailBreakpoint
 import kekmech.ru.ui_kit_topappbar.TopAppBar
@@ -99,19 +106,21 @@ public fun App(dependencies: AppDependencies) {
             val schedule = remember(scheduleService, scheduleCache, favorites) {
                 ScheduleController(scheduleService, scheduleCache, favorites, scope)
             }
-            val dashboard = remember(scheduleService, scheduleCache) {
-                DashboardController(WeekLoader(scheduleService, scheduleCache), scope)
+            val weekLoader = remember(scheduleService, scheduleCache) {
+                WeekLoader(scheduleService, scheduleCache)
+            }
+            val dashboard = remember(weekLoader) {
+                DashboardController(weekLoader, scope)
             }
             val barsController = remember(bars) { BarsController(bars, scope) }
             val notes = remember(notesStore) { NotesController(notesStore) }
             val mapController = remember(map) { MapController(map.markers, map.settings, scope) }
-            val reminders = remember(scheduleService, scheduleCache, reminderScheduler) {
-                val loader = WeekLoader(scheduleService, scheduleCache)
+            val reminders = remember(weekLoader, reminderScheduler) {
                 RemindersController(
                     settings = dependencies.reminderSettings,
                     changeSettings = dependencies.changeSettings,
                     scheduler = reminderScheduler,
-                    loadWeek = { selectedSchedule, offset -> loader.load(selectedSchedule, offset).schedule },
+                    loadWeek = { selectedSchedule, offset -> weekLoader.load(selectedSchedule, offset).schedule },
                     scope = scope,
                 )
             }
@@ -126,8 +135,17 @@ public fun App(dependencies: AppDependencies) {
             val currentRoute = navigator.currentRoute
             val showNavChrome = currentRoute is AppRoute.Root
 
-            // Favorites can change from the schedule tab, so refresh when returning to Home or changing schedule.
-            val favoriteList = remember(currentTab, selected) { favorites.list() }
+            // Favorites can change from the schedule tab or FavoritesScreen, so refresh on route/tab/schedule changes.
+            val favoriteList = remember(currentTab, currentRoute, selected) { favorites.list() }
+            val pendingDeepLink by DeepLinkQueue.pending.collectAsState()
+            LaunchedEffect(pendingDeepLink) {
+                val rawUri = DeepLinkQueue.consume() ?: return@LaunchedEffect
+                val targetRoute = DeepLinkRouter.parse(rawUri) ?: return@LaunchedEffect
+                when (targetRoute) {
+                    is AppRoute.Root -> navigator.selectTab(targetRoute.tab)
+                    else -> navigator.push(targetRoute)
+                }
+            }
             LaunchedEffect(notes, selected?.name) { notes.setSchedule(selected?.name) }
             // Reload dashboard whenever Home becomes active so relative "now" labels stay fresh.
             LaunchedEffect(dashboard, selected, currentTab) {
@@ -184,6 +202,8 @@ public fun App(dependencies: AppDependencies) {
                                 onOpenNotes = { navigator.push(AppRoute.Notes) },
                                 onOpenMap = { navigator.selectTab(RootTab.MAP) },
                                 onOpenSettings = { navigator.selectTab(RootTab.PROFILE) },
+                                onOpenSearch = { navigator.push(AppRoute.GlobalSearch()) },
+                                onOpenFavorites = { navigator.push(AppRoute.Favorites) },
                                 onBackFromProfile = { navigator.handleBack() },
                             )
                         }
@@ -194,6 +214,89 @@ public fun App(dependencies: AppDependencies) {
                             NotesRouteScreen(
                                 notes = notes,
                                 scheduleName = selected?.name,
+                                onBack = { navigator.pop() },
+                            )
+                        }
+                        AppRoute.Favorites -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            FavoritesScreen(
+                                favorites = favorites,
+                                selected = selected,
+                                onSelect = { chosen ->
+                                    schedule.switchTo(chosen)
+                                    navigator.pop()
+                                    navigator.selectTab(RootTab.SCHEDULE)
+                                },
+                                onAddSchedule = {
+                                    schedule.startSearch()
+                                    navigator.pop()
+                                    navigator.selectTab(RootTab.SCHEDULE)
+                                },
+                                onBack = { navigator.pop() },
+                            )
+                        }
+                        is AppRoute.GlobalSearch -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            val searchController = remember(route.initialQuery, scheduleService, map.markers, notes) {
+                                GlobalSearchController(
+                                    scheduleService = scheduleService,
+                                    markers = map.markers,
+                                    notes = notes,
+                                    scope = scope,
+                                    initialQuery = route.initialQuery,
+                                )
+                            }
+                            LaunchedEffect(searchController) { searchController.start() }
+                            GlobalSearchScreen(
+                                controller = searchController,
+                                onSelectSchedule = { chosen ->
+                                    schedule.switchTo(chosen)
+                                    navigator.pop()
+                                    navigator.selectTab(RootTab.SCHEDULE)
+                                },
+                                onPreviewSchedule = { preview ->
+                                    navigator.push(
+                                        AppRoute.SchedulePreview(
+                                            name = preview.name,
+                                            type = preview.type.name,
+                                        ),
+                                    )
+                                },
+                                onSelectMarker = { marker ->
+                                    mapController.openTab(marker.type)
+                                    mapController.select(marker, focus = true)
+                                    navigator.pop()
+                                    navigator.selectTab(RootTab.MAP)
+                                },
+                                onOpenNotes = { navigator.push(AppRoute.Notes) },
+                                onBack = { navigator.pop() },
+                            )
+                        }
+                        is AppRoute.SchedulePreview -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            val previewType = remember(route.type) {
+                                ScheduleType.entries.firstOrNull {
+                                    it.name.equals(route.type, ignoreCase = true)
+                                } ?: ScheduleType.GROUP
+                            }
+                            val previewSelected = remember(route.name, previewType) {
+                                SelectedSchedule(type = previewType, name = route.name)
+                            }
+                            SchedulePreviewRouteScreen(
+                                selected = previewSelected,
+                                weekLoader = weekLoader,
+                                favorites = favorites,
+                                onSetPrimary = { chosen ->
+                                    schedule.switchTo(chosen)
+                                    navigator.resetTab(navigator.currentTab)
+                                    navigator.replaceRoot(RootTab.SCHEDULE)
+                                },
                                 onBack = { navigator.pop() },
                             )
                         }
@@ -286,6 +389,8 @@ private fun RootTabContent(
     onOpenNotes: () -> Unit,
     onOpenMap: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenFavorites: () -> Unit,
     onBackFromProfile: () -> Unit,
 ) {
     when (tab) {
@@ -298,6 +403,8 @@ private fun RootTabContent(
             onOpenSettings = onOpenSettings,
             onOpenNotes = onOpenNotes,
             onOpenMap = onOpenMap,
+            onOpenSearch = onOpenSearch,
+            onOpenFavorites = onOpenFavorites,
         )
         RootTab.SCHEDULE -> ScheduleScreen(
             controller = schedule,

@@ -103,6 +103,8 @@ public fun DashboardScreen(
     onOpenEmployeeSchedules: () -> Unit = {},
     onOpenQr: () -> Unit = {},
     onOpenSchedule: () -> Unit = onChooseSchedule,
+    onOpenSearch: () -> Unit = onChooseSchedule,
+    onOpenFavorites: () -> Unit = onChooseSchedule,
 ) {
     val state by controller.state.collectAsState()
     val noteList by notes.notes.collectAsState()
@@ -126,6 +128,7 @@ public fun DashboardScreen(
             when (val current = state) {
                 DashboardUiState.NoSchedule -> noScheduleItems(
                     onChooseSchedule = onChooseSchedule,
+                    onOpenSearch = onOpenSearch,
                     onOpenSettings = onOpenSettings,
                     onOpenFreeRooms = onOpenFreeRooms,
                     onOpenEmployeeSchedules = onOpenEmployeeSchedules,
@@ -135,12 +138,14 @@ public fun DashboardScreen(
                 is DashboardUiState.Loading -> loadingItems(
                     selected = current.selected,
                     onChooseSchedule = onChooseSchedule,
+                    onOpenSearch = onOpenSearch,
                     onOpenSettings = onOpenSettings,
                 )
                 is DashboardUiState.Failed -> failedItems(
                     selected = current.selected,
                     message = current.message,
                     onChooseSchedule = onChooseSchedule,
+                    onOpenSearch = onOpenSearch,
                     onOpenSettings = onOpenSettings,
                     onRetry = controller::refresh,
                 )
@@ -149,6 +154,8 @@ public fun DashboardScreen(
                     notes = noteList,
                     favorites = favorites,
                     onChooseSchedule = onChooseSchedule,
+                    onOpenSearch = onOpenSearch,
+                    onOpenFavorites = onOpenFavorites,
                     onSelectFavorite = onSelectFavorite,
                     onOpenSettings = onOpenSettings,
                     onOpenNotes = onOpenNotes,
@@ -165,6 +172,7 @@ public fun DashboardScreen(
 
 private fun LazyListScope.noScheduleItems(
     onChooseSchedule: () -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenFreeRooms: () -> Unit,
     onOpenEmployeeSchedules: () -> Unit,
@@ -175,7 +183,7 @@ private fun LazyListScope.noScheduleItems(
         TopBar(title = "Главная", subtitle = null, onOpenSettings = onOpenSettings)
     }
     item(key = "search") {
-        SearchField(onClick = onChooseSchedule)
+        SearchField(onClick = onOpenSearch)
     }
     item(key = "empty_schedule") {
         MpeiEmptyState(
@@ -210,13 +218,14 @@ private fun LazyListScope.noScheduleItems(
 private fun LazyListScope.loadingItems(
     selected: SelectedSchedule,
     onChooseSchedule: () -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     item(key = "topbar") {
         TopBar(title = "Главная", subtitle = null, onOpenSettings = onOpenSettings)
     }
     item(key = "search") {
-        SearchField(onClick = onChooseSchedule)
+        SearchField(onClick = onOpenSearch)
     }
     item(key = "schedule_card") {
         ScheduleCard(selected = selected, onClick = onChooseSchedule)
@@ -230,6 +239,7 @@ private fun LazyListScope.failedItems(
     selected: SelectedSchedule,
     message: String,
     onChooseSchedule: () -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -237,7 +247,7 @@ private fun LazyListScope.failedItems(
         TopBar(title = "Главная", subtitle = null, onOpenSettings = onOpenSettings)
     }
     item(key = "search") {
-        SearchField(onClick = onChooseSchedule)
+        SearchField(onClick = onOpenSearch)
     }
     item(key = "schedule_card") {
         ScheduleCard(selected = selected, onClick = onChooseSchedule)
@@ -266,6 +276,8 @@ private fun LazyListScope.contentItems(
     notes: List<Note>,
     favorites: List<SelectedSchedule>,
     onChooseSchedule: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenFavorites: () -> Unit,
     onSelectFavorite: (SelectedSchedule) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotes: () -> Unit,
@@ -283,7 +295,7 @@ private fun LazyListScope.contentItems(
         )
     }
     item(key = "search") {
-        SearchField(onClick = onChooseSchedule)
+        SearchField(onClick = onOpenSearch)
     }
     item(key = "schedule_card") {
         ScheduleCard(selected = state.selected, onClick = onChooseSchedule)
@@ -383,7 +395,7 @@ private fun LazyListScope.contentItems(
                 title = "Избранные расписания",
                 subtitle = "Нажмите для переключения",
                 action = "Настроить",
-                onAction = onChooseSchedule,
+                onAction = onOpenFavorites,
             )
         }
         item(key = "favorites_strip") {
@@ -391,7 +403,7 @@ private fun LazyListScope.contentItems(
                 favorites = favorites,
                 selected = state.selected,
                 onSelect = onSelectFavorite,
-                onManage = onChooseSchedule,
+                onManage = onOpenFavorites,
             )
         }
     }

@@ -49,6 +49,12 @@ targets:
           - fetch
         BGTaskSchedulerPermittedIdentifiers:
           - ru.mpei.hub.refresh
+        CFBundleURLTypes:
+          - CFBundleTypeRole: Editor
+            CFBundleURLName: ru.mpei.hub.deeplink
+            CFBundleURLSchemes:
+              - mpeihub
+              - mpeix
     preBuildScripts:
       - name: Build the Shared framework with Gradle
         basedOnDependencyAnalysis: false
