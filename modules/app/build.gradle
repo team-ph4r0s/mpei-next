@@ -1,6 +1,7 @@
 plugins {
     alias(mpeix.plugins.app)
     alias(mpeix.plugins.app.signing)
+    alias(libs.plugins.kotlin.compose.compiler)
 }
 
 android {
@@ -139,6 +140,20 @@ dependencies {
     implementation(project(":res_icons"))
     implementation(project(":res_strings"))
     implementation(project(":ui_map"))
+
+    implementation(project(":shared"))
+    implementation(project(":lib_settings"))
+    implementation(project(":lib_bars_client"))
+    implementation(project(":lib_http"))
+    implementation(project(":lib_mpei_api"))
+    implementation(project(":feature_bars_shared"))
+    implementation(project(":feature_schedule_shared"))
+    implementation(project(":feature_notes_shared"))
+    implementation(project(":feature_map_shared"))
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.activity)
+    implementation(libs.ktor.client.okhttp)
 
     debugImplementation(project(":mock_server"))
     qaImplementation(project(":mock_server"))

@@ -33,7 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
+import kekmech.ru.shared.navigation.PlatformBackHandler
 import kekmech.ru.feature_bars_shared.BarsController
 import kekmech.ru.feature_bars_shared.BarsUiState
 import kekmech.ru.feature_map_shared.MapController
@@ -69,6 +69,7 @@ import kekmech.ru.shared.navigation.DeepLinkRouter
 import kekmech.ru.shared.navigation.RootTab
 import kekmech.ru.shared.navigation.SwipeBackContainer
 import kekmech.ru.shared.notes.NotesScreen
+import kekmech.ru.shared.onboarding.CmpOnboardingScreen
 import kekmech.ru.shared.platform.shareTextFile
 import kekmech.ru.shared.schedule.AuditoriumScheduleScreen
 import kekmech.ru.shared.schedule.FreeAuditoriumsController
@@ -101,14 +102,20 @@ private const val PLAIN_TEXT_MIME_TYPE = "text/plain"
 
 /** Unified v1.0 Compose Multiplatform entry point for MPEI.Hub. */
 @Composable
-public fun MpeiHubApp(dependencies: AppDependencies) = App(dependencies)
+public fun MpeiHubApp(
+    dependencies: AppDependencies,
+    onLanguageChanged: (AppLanguage) -> Unit = {},
+) = App(dependencies = dependencies, onLanguageChanged = onLanguageChanged)
 
 /**
  * Root Compose Multiplatform shell hosting the unified 5-tab layout (Home, Schedule, BARS, Map, Profile)
  * and sub-route navigation with per-tab state preservation and responsive rail/bar chrome.
  */
 @Composable
-public fun App(dependencies: AppDependencies) {
+public fun App(
+    dependencies: AppDependencies,
+    onLanguageChanged: (AppLanguage) -> Unit = {},
+) {
     val bars = dependencies.bars
     val scheduleService = dependencies.scheduleService
     val scheduleCache = dependencies.scheduleCache
@@ -120,6 +127,7 @@ public fun App(dependencies: AppDependencies) {
     var themeMode by remember { mutableStateOf(dependencies.themeSettings.mode) }
     var userRole by remember { mutableStateOf(userSettings.role) }
     var appLanguage by remember { mutableStateOf(userSettings.language) }
+    var onboardingCompleted by remember { mutableStateOf(userSettings.onboardingCompleted) }
     var profileStatusMessage by remember { mutableStateOf<String?>(null) }
     val themeStyle = when (themeMode) {
         ThemeMode.SYSTEM -> if (isSystemInDarkTheme()) MpeixThemeStyle.DARK else MpeixThemeStyle.LIGHT
@@ -128,8 +136,37 @@ public fun App(dependencies: AppDependencies) {
         ThemeMode.OLED -> MpeixThemeStyle.OLED
     }
     MpeixTheme(themeStyle = themeStyle) {
-        // No global imePadding() here so opening the keyboard never lifts the bottom navigation bar.
-        Surface(Modifier.fillMaxSize()) {
+        if (!onboardingCompleted) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MpeixTheme.palette.background,
+            ) {
+                CmpOnboardingScreen(
+                    scheduleService = scheduleService,
+                    initialRole = userRole,
+                    initialLanguage = appLanguage,
+                    onLanguageChange = { lang ->
+                        appLanguage = lang
+                        userSettings.language = lang
+                        onLanguageChanged(lang)
+                    },
+                    onComplete = { selected, role, lang ->
+                        userRole = role
+                        userSettings.role = role
+                        appLanguage = lang
+                        userSettings.language = lang
+                        onLanguageChanged(lang)
+                        if (selected != null) {
+                            scheduleCache.saveSelected(selected)
+                        }
+                        userSettings.onboardingCompleted = true
+                        onboardingCompleted = true
+                    },
+                )
+            }
+        } else {
+            // No global imePadding() here so opening the keyboard never lifts the bottom navigation bar.
+            Surface(Modifier.fillMaxSize()) {
             val scope = rememberCoroutineScope()
             val navigator = remember { AppNavigator() }
             val stateHolder = rememberSaveableStateHolder()
@@ -214,10 +251,10 @@ public fun App(dependencies: AppDependencies) {
             val searchCanCancel = (scheduleState as? ScheduleUiState.Search)?.canCancel == true
             val shouldCancelScheduleSearch =
                 !navigator.canPop && currentTab == RootTab.SCHEDULE && searchCanCancel
-            BackHandler(enabled = shouldCancelScheduleSearch) {
+            PlatformBackHandler(enabled = shouldCancelScheduleSearch) {
                 schedule.cancelSearch()
             }
-            BackHandler(
+            PlatformBackHandler(
                 enabled = !shouldCancelScheduleSearch && (navigator.canPop || currentTab != RootTab.HOME),
             ) {
                 if (currentRoute == AppRoute.FreeAuditoriums) {
@@ -261,6 +298,7 @@ public fun App(dependencies: AppDependencies) {
                                 onAppLanguageChange = { language ->
                                     appLanguage = language
                                     userSettings.language = language
+                                    onLanguageChanged(language)
                                 },
                                 isBarsSignedIn = isBarsSignedIn,
                                 onBarsLogout = {
@@ -629,6 +667,7 @@ public fun App(dependencies: AppDependencies) {
                             routeContent()
                         }
                     }
+                }
                 }
             }
         }

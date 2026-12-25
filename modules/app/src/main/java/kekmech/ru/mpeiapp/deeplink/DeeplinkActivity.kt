@@ -13,7 +13,12 @@ class DeeplinkActivity : AppCompatActivity() {
         val deeplink = intent?.data
         val scheme = deeplink?.scheme?.lowercase(Locale.ROOT)
         if (deeplink != null && scheme in ALLOWED_SCHEMES) {
-            startActivity(Intent(this, MainActivity::class.java).apply { data = deeplink })
+            startActivity(
+                Intent(this, MainActivity::class.java).apply {
+                    data = deeplink
+                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+            )
         }
         finish()
     }

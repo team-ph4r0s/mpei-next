@@ -1,14 +1,20 @@
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
-// The iOS umbrella: the code of the feature modules that is shared with Android is collected here and exported
-// to the iOS app (iosApp/) as the static framework "Shared". Android does not depend on this module.
+// The KMP shared umbrella: the code of the feature modules that is shared between Android and iOS
+// is collected here. Exported to iOS (iosApp/) as the static framework "Shared" and consumed by Android.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.compose.multiplatform)
+    id("com.android.library")
 }
 
 kotlin {
+    androidTarget {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
     iosArm64()
     iosSimulatorArm64()
 
@@ -20,6 +26,11 @@ kotlin {
     }
 
     sourceSets {
+        androidMain.dependencies {
+            implementation(libs.androidx.coreKtx)
+            implementation(libs.compose.activity)
+            implementation(libs.ktor.client.okhttp)
+        }
         commonMain.dependencies {
             implementation(project(":lib_bars_client"))
             implementation(project(":feature_bars_shared"))
@@ -49,5 +60,18 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+    }
+}
+
+android {
+    namespace = "kekmech.ru.shared"
+    compileSdk = 36
+    buildToolsVersion = "35.0.0"
+    defaultConfig {
+        minSdk = 26
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }

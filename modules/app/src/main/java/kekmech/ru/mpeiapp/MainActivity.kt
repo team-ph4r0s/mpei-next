@@ -1,41 +1,25 @@
 package kekmech.ru.mpeiapp
 
 import android.content.Intent
-import android.content.SharedPreferences
-import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import kekmech.ru.feature_app_settings_api.data.AppSettingsRepository
-import kekmech.ru.feature_app_settings_api.domain.model.isDarkTheme
-import kekmech.ru.feature_app_settings_api.domain.model.isOledTheme
-import kekmech.ru.feature_main_screen_api.MainScreenLauncher
-import kekmech.ru.feature_onboarding_api.OnboardingFeatureApi
-import kekmech.ru.lib_app_lifecycle.MainActivityLifecycleObserver
-import kekmech.ru.lib_navigation.NavigationHolder
-import kekmech.ru.lib_navigation.NewRoot
-import kekmech.ru.lib_navigation.Router
-import kekmech.ru.mpeiapp.deeplink.DeeplinkHandlersProcessor
-import org.koin.android.ext.android.getKoin
-import org.koin.android.ext.android.inject
-import kekmech.ru.coreui.R as coreui_R
+import kekmech.ru.ext_android.AppLocales
+import kekmech.ru.lib_settings.AppLanguage
+import kekmech.ru.shared.MpeiHubApp
+import kekmech.ru.shared.navigation.DeepLinkQueue
+import kekmech.ru.shared.platform.initAndroidShare
 
+/**
+ * Single Android entry point hosting the unified Compose Multiplatform [MpeiHubApp] shell.
+ */
 class MainActivity : AppCompatActivity() {
 
-    private val navigationHolder: NavigationHolder by inject()
-    private val appSettingsRepository: AppSettingsRepository by inject()
-    private val sharedPreferences: SharedPreferences by inject()
-    private val onboardingFeatureApi: OnboardingFeatureApi by inject()
-    private val mainScreenLauncher: MainScreenLauncher by inject()
-    private val deeplinkHandlersProcessor: DeeplinkHandlersProcessor by inject()
-    private val mainActivityLifecycleObservers: List<MainActivityLifecycleObserver> by lazy {
-        getKoin().getAll()
-    }
-    private val router: Router by inject()
     private var isReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,74 +39,67 @@ class MainActivity : AppCompatActivity() {
                 .start()
         }
 
-        mainActivityLifecycleObservers.forEach { it.onCreate(this) }
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(
+                lightScrim = Color.TRANSPARENT,
+                darkScrim = Color.TRANSPARENT,
+            ),
+            navigationBarStyle = SystemBarStyle.auto(
+                lightScrim = Color.TRANSPARENT,
+                darkScrim = Color.TRANSPARENT,
+            ),
+        )
 
-        setTheme()
-        setContentView(R.layout.activity_main)
-
+        initAndroidShare(applicationContext)
+        val appGraph = AndroidAppGraph.dependencies(applicationContext)
         if (savedInstanceState == null) {
-            val selectedGroup = sharedPreferences.getString("selected_group", "")
-            if (!selectedGroup.isNullOrEmpty()) {
-                mainScreenLauncher.launch()
-            } else {
-                router.executeCommand(NewRoot { onboardingFeatureApi.getScreen() })
-            }
+            enqueueDeepLink(intent)
         }
 
-        deeplinkHandlersProcessor.processDeeplink(intent.data)
+        setContent {
+            MpeiHubApp(
+                dependencies = appGraph,
+                onLanguageChanged = ::applyLanguage,
+            )
+        }
         isReady = true
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        deeplinkHandlersProcessor.processDeeplink(intent.data)
+        setIntent(intent)
+        enqueueDeepLink(intent)
     }
 
-    private fun setTheme() {
-        val preheatAppSettings = appSettingsRepository.getAppSettings()
-        // "System" follows the night mode of the device, it is re-read when the activity is recreated
-        val isSystemNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        val darkTheme = preheatAppSettings.isDarkTheme(isSystemNight)
-        val oledTheme = preheatAppSettings.isOledTheme()
-        if (darkTheme) {
-            setTheme(coreui_R.style.AppTheme_Dark)
-        } else {
-            setTheme(coreui_R.style.AppTheme)
+    private fun enqueueDeepLink(intent: Intent?) {
+        val rawUri = intent?.data?.toString() ?: return
+        DeepLinkQueue.enqueue(rawUri)
+    }
+
+    private fun applyLanguage(language: AppLanguage) {
+        val code = when (language) {
+            AppLanguage.SYSTEM -> null
+            AppLanguage.RU -> LOCALE_RU
+            AppLanguage.EN -> LOCALE_EN
         }
-        if (oledTheme) {
-            window.decorView.setBackgroundColor(Color.BLACK)
+        val prefs = getSharedPreferences(LOCALE_PREFS_NAME, MODE_PRIVATE)
+        if (prefs.getString(KEY_APP_LANGUAGE, null) != code) {
+            prefs.edit().apply {
+                if (code == null) {
+                    remove(KEY_APP_LANGUAGE)
+                } else {
+                    putString(KEY_APP_LANGUAGE, code)
+                }
+            }.apply()
         }
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(
-                lightScrim = Color.TRANSPARENT,
-                darkScrim = Color.TRANSPARENT,
-                detectDarkMode = { darkTheme },
-            ),
-            navigationBarStyle = SystemBarStyle.auto(
-                lightScrim = Color.TRANSPARENT,
-                darkScrim = Color.TRANSPARENT,
-                detectDarkMode = { darkTheme },
-            ),
-        )
-    }
-
-    override fun onResumeFragments() {
-        super.onResumeFragments()
-        navigationHolder.subscribe(this)
-    }
-
-    override fun onPause() {
-        navigationHolder.unsubscribe()
-        super.onPause()
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        setTheme()
+        AppLocales.apply(code)
     }
 
     private companion object {
         const val SPLASH_EXIT_DURATION_MS = 200L
+        const val LOCALE_PREFS_NAME = "mpeix"
+        const val KEY_APP_LANGUAGE = "app_lang"
+        const val LOCALE_RU = "ru_RU"
+        const val LOCALE_EN = "en_US"
     }
 }

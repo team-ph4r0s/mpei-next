@@ -59,14 +59,8 @@
                 android:value="true" />
         </service>
 
-        <!-- Keep configChanges until Wave 28 removes legacy XML Fragments:
-             MainFragment creates BottomBarController in onViewCreated (after onCreate's
-             savedInstanceState restore), BottomBarController holds its TabScreenStateSaver
-             bundle and BottomBarBackStack in memory only, and MainActivity.onConfigurationChanged
-             reapplies the theme. uiMode is intentionally omitted so theme changes recreate. -->
         <activity
             android:name="kekmech.ru.mpeiapp.MainActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Mpeix.SplashScreen"
             android:windowSoftInputMode="adjustResize"
