@@ -274,11 +274,18 @@ public object BarsPortalRouter {
         if (suffix.contains("..")) return true
 
         val lowerSuffix = lowercaseAscii(suffix)
-        if (lowerSuffix.contains("%2e%2e")) return true
+        if (
+            lowerSuffix.contains("%2e%2e") ||
+            lowerSuffix.contains("%252e") ||
+            lowerSuffix.contains("%252f") ||
+            lowerSuffix.contains("%255c")
+        ) {
+            return true
+        }
 
         val pathEnd = lowerSuffix.indexOfAny(PATH_END_DELIMITERS)
         val lowerPath = if (pathEnd == -1) lowerSuffix else lowerSuffix.substring(0, pathEnd)
-        if (lowerPath.contains("%2e.") || lowerPath.contains(".%2e") || lowerPath.contains("%252e")) {
+        if (lowerPath.contains("%2e.") || lowerPath.contains(".%2e")) {
             return true
         }
 

@@ -52,6 +52,7 @@ import kekmech.ru.lib_settings.UserRole
 import kekmech.ru.lib_settings.UserSettings
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.notes_title
+import kekmech.ru.shared.bars.BarsPortalScreen
 import kekmech.ru.shared.bars.BarsScreen
 import kekmech.ru.shared.dashboard.DashboardScreen
 import kekmech.ru.shared.favorites.FavoritesScreen
@@ -322,6 +323,13 @@ public fun App(dependencies: AppDependencies) {
                                     )
                                 },
                                 onOpenBars = { navigator.selectTab(RootTab.BARS) },
+                                onOpenPortal = { url, title ->
+                                    navigator.push(AppRoute.BarsPortal(url, title))
+                                },
+                                onOpenEmployeeSchedules = { navigator.push(AppRoute.EmployeeSchedules) },
+                                onOpenDirectory = { navigator.push(AppRoute.BarsDirectory) },
+                                onOpenQrScanner = { navigator.push(AppRoute.QrScanner) },
+                                onOpenQrPresenter = { navigator.push(AppRoute.QrPresenter) },
                                 onBackFromProfile = { navigator.handleBack() },
                             )
                         }
@@ -467,6 +475,23 @@ public fun App(dependencies: AppDependencies) {
                                 onBack = { navigator.pop() },
                             )
                         }
+                        is AppRoute.BarsPortal -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            BarsPortalScreen(
+                                url = route.url,
+                                title = route.title,
+                                cookies = bars.portalCookies(),
+                                darkMode = themeStyle == MpeixThemeStyle.DARK || themeStyle == MpeixThemeStyle.OLED,
+                                oledMode = themeStyle == MpeixThemeStyle.OLED,
+                                onSessionExpired = {
+                                    navigator.pop()
+                                    barsController.start()
+                                },
+                                onBack = { navigator.pop() },
+                            )
+                        }
                         else -> LaunchedEffect(route) { navigator.pop() }
                     }
                 }
@@ -574,6 +599,11 @@ private fun RootTabContent(
     onOpenFavorites: () -> Unit,
     onPreviewSchedule: (SelectedSchedule) -> Unit,
     onOpenBars: () -> Unit,
+    onOpenPortal: (url: String, title: String) -> Unit,
+    onOpenEmployeeSchedules: () -> Unit,
+    onOpenDirectory: () -> Unit,
+    onOpenQrScanner: () -> Unit,
+    onOpenQrPresenter: () -> Unit,
     onBackFromProfile: () -> Unit,
 ) {
     when (tab) {
@@ -598,6 +628,11 @@ private fun RootTabContent(
         )
         RootTab.BARS -> BarsScreen(
             controller = barsController,
+            onOpenPortal = onOpenPortal,
+            onOpenEmployeeSchedules = onOpenEmployeeSchedules,
+            onOpenDirectory = onOpenDirectory,
+            onOpenQrScanner = onOpenQrScanner,
+            onOpenQrPresenter = onOpenQrPresenter,
         )
         RootTab.MAP -> MapScreen(
             controller = mapController,
