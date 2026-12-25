@@ -276,6 +276,15 @@ public fun App(dependencies: AppDependencies) {
                                 onOpenSettings = { navigator.selectTab(RootTab.PROFILE) },
                                 onOpenSearch = { navigator.push(AppRoute.GlobalSearch()) },
                                 onOpenFavorites = { navigator.push(AppRoute.Favorites) },
+                                onPreviewSchedule = { preview ->
+                                    navigator.push(
+                                        AppRoute.SchedulePreview(
+                                            name = preview.name,
+                                            type = preview.type.name,
+                                        ),
+                                    )
+                                },
+                                onOpenBars = { navigator.selectTab(RootTab.BARS) },
                                 onBackFromProfile = { navigator.handleBack() },
                             )
                         }
@@ -479,6 +488,8 @@ private fun RootTabContent(
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenFavorites: () -> Unit,
+    onPreviewSchedule: (SelectedSchedule) -> Unit,
+    onOpenBars: () -> Unit,
     onBackFromProfile: () -> Unit,
 ) {
     when (tab) {
@@ -497,6 +508,8 @@ private fun RootTabContent(
         RootTab.SCHEDULE -> ScheduleScreen(
             controller = schedule,
             notes = notes,
+            onPreviewSchedule = onPreviewSchedule,
+            onOpenBars = onOpenBars,
         )
         RootTab.BARS -> BarsScreen(
             controller = barsController,

@@ -59,6 +59,8 @@ import kekmech.ru.feature_schedule_shared.SearchResult
 import kekmech.ru.feature_schedule_shared.SelectedSchedule
 import kekmech.ru.feature_schedule_shared.Week
 import kekmech.ru.feature_schedule_shared.WeekOfSemester
+import kekmech.ru.feature_schedule_shared.WeeklyWorkloadSummary
+import kekmech.ru.feature_schedule_shared.calculateWeeklyWorkload
 import kekmech.ru.shared.ClassCard
 import kekmech.ru.shared.notes.ClassNotesSheet
 import kekmech.ru.ui_icons.MpeiIcons
@@ -106,7 +108,12 @@ private data class NoteTarget(val classes: Classes, val dateTime: LocalDateTime)
 
 /** The schedule section: draws what [controller] says and [notes] keeps, and reports the taps to them. */
 @Composable
-public fun ScheduleScreen(controller: ScheduleController, notes: NotesController) {
+public fun ScheduleScreen(
+    controller: ScheduleController,
+    notes: NotesController,
+    onPreviewSchedule: (SelectedSchedule) -> Unit = {},
+    onOpenBars: () -> Unit = {},
+) {
     val state by controller.state.collectAsState()
     when (val current = state) {
         is ScheduleUiState.Search -> SearchView(
@@ -125,6 +132,8 @@ public fun ScheduleScreen(controller: ScheduleController, notes: NotesController
             onChange = controller::startSearch,
             onToggleFavorite = controller::toggleFavorite,
             notes = notes,
+            onPreviewSchedule = onPreviewSchedule,
+            onOpenBars = onOpenBars,
         )
     }
 }
@@ -384,10 +393,13 @@ private fun WeekView(
     onChange: () -> Unit,
     onToggleFavorite: () -> Unit,
     notes: NotesController,
+    onPreviewSchedule: (SelectedSchedule) -> Unit,
+    onOpenBars: () -> Unit,
 ) {
     val palette = MpeixTheme.palette
     val noteList by notes.notes.collectAsState()
-    var editing by remember { mutableStateOf<NoteTarget?>(null) }
+    var selectedDetail by remember(state.selected) { mutableStateOf<NoteTarget?>(null) }
+    var editingNote by remember(state.selected) { mutableStateOf<NoteTarget?>(null) }
     var viewMode by remember { mutableStateOf(ScheduleViewMode.DAY) }
     var filter by remember(state.selected) { mutableStateOf(ScheduleFilter()) }
 
@@ -396,13 +408,49 @@ private fun WeekView(
     val subGroups = remember(currentWeek) {
         currentWeek?.let { availableSubGroups(it) }.orEmpty()
     }
+    val workloadSummary = remember(currentWeek, state.selected.type) {
+        if (state.selected.type == ScheduleType.PERSON && currentWeek != null) {
+            calculateWeeklyWorkload(currentWeek)
+        } else {
+            null
+        }
+    }
 
-    editing?.let { target ->
+    selectedDetail?.let { target ->
+        ClassDetailSheet(
+            classes = target.classes,
+            dateTime = target.dateTime,
+            notes = notes,
+            onOpenNotes = {
+                selectedDetail = null
+                editingNote = target
+            },
+            onPreviewGroup = { groupName ->
+                selectedDetail = null
+                if (groupName.isNotBlank()) {
+                    onPreviewSchedule(SelectedSchedule(name = groupName, type = ScheduleType.GROUP))
+                }
+            },
+            onPreviewTeacher = { teacherName ->
+                selectedDetail = null
+                if (teacherName.isNotBlank()) {
+                    onPreviewSchedule(SelectedSchedule(name = teacherName, type = ScheduleType.PERSON))
+                }
+            },
+            onOpenBars = {
+                selectedDetail = null
+                onOpenBars()
+            },
+            onDismiss = { selectedDetail = null },
+        )
+    }
+
+    editingNote?.let { target ->
         ClassNotesSheet(
             classesName = target.classes.name,
             dateTime = target.dateTime,
             controller = notes,
-            onDismiss = { editing = null },
+            onDismiss = { editingNote = null },
         )
     }
 
@@ -509,14 +557,16 @@ private fun WeekView(
                     week = currentWeek,
                     filter = filter,
                     notes = noteList,
+                    workloadSummary = workloadSummary,
                     onResetFilter = { filter = ScheduleFilter() },
-                    onEditNote = { target -> editing = target },
+                    onSelectClass = { target -> selectedDetail = target },
                 )
                 else -> WeekGridContent(
                     week = currentWeek,
                     filter = filter,
+                    workloadSummary = workloadSummary,
                     onResetFilter = { filter = ScheduleFilter() },
-                    onEditNote = { target -> editing = target },
+                    onSelectClass = { target -> selectedDetail = target },
                 )
             }
         }
@@ -706,8 +756,9 @@ private fun DaysList(
     week: Week,
     filter: ScheduleFilter,
     notes: List<Note>,
+    workloadSummary: WeeklyWorkloadSummary?,
     onResetFilter: () -> Unit,
-    onEditNote: (NoteTarget) -> Unit,
+    onSelectClass: (NoteTarget) -> Unit,
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
@@ -752,6 +803,14 @@ private fun DaysList(
             ),
             verticalArrangement = Arrangement.spacedBy(CardSpacing),
         ) {
+            if (workloadSummary != null) {
+                item(key = "teacher_workload_${week.firstDayOfWeek}") {
+                    TeacherWorkloadCard(
+                        summary = workloadSummary,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
             item(key = "day_title_${day.date}") {
                 Text(
                     text = dayTitle(day.date),
@@ -794,15 +853,13 @@ private fun DaysList(
                     key = { index, classes -> "${day.date}_${index}_${classes.name}_${classes.time.start}" },
                 ) { _, classes ->
                     val dateTime = LocalDateTime(day.date, classes.time.start)
-                    val classNotes = notes
-                        .filter { it.classesName == classes.name && it.dateTime == dateTime }
-                        .sortedBy { it.id ?: Long.MAX_VALUE }
+                    val classNotes = notesForClass(notes, classes.name, dateTime)
                     val note = classNotes.firstOrNull()
                     ClassCard(
                         classes = classes,
                         note = note,
                         noteCount = classNotes.size,
-                        onClick = { onEditNote(NoteTarget(classes, dateTime)) },
+                        onClick = { onSelectClass(NoteTarget(classes, dateTime)) },
                     )
                 }
             }
@@ -814,8 +871,9 @@ private fun DaysList(
 private fun WeekGridContent(
     week: Week,
     filter: ScheduleFilter,
+    workloadSummary: WeeklyWorkloadSummary?,
     onResetFilter: () -> Unit,
-    onEditNote: (NoteTarget) -> Unit,
+    onSelectClass: (NoteTarget) -> Unit,
 ) {
     val today = remember { moscowDate() }
     val filteredWeek = remember(week, filter) {
@@ -828,53 +886,72 @@ private fun WeekGridContent(
     val hasAnyOriginal = remember(week) { week.days.any { it.classes.isNotEmpty() } }
     val hasAnyVisible = remember(filteredWeek) { filteredWeek.days.any { it.classes.isNotEmpty() } }
 
-    when {
-        !hasAnyOriginal -> Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            contentAlignment = Alignment.Center,
-        ) {
-            MpeiEmptyState(
-                title = "Занятий нет",
-                subtitle = "На этой неделе можно отдохнуть.",
-                icon = {
-                    Icon(
-                        imageVector = MpeiIcons.Calendar,
-                        contentDescription = null,
-                        modifier = Modifier.size(StateIconSize),
-                    )
-                },
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (workloadSummary != null) {
+            TeacherWorkloadCard(
+                summary = workloadSummary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ScreenHorizontalPadding, vertical = ListVerticalPadding),
             )
         }
-        filter.isActive && !hasAnyVisible -> Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            contentAlignment = Alignment.Center,
-        ) {
-            MpeiEmptyState(
-                title = "Ничего не найдено",
-                subtitle = "По выбранным фильтрам на этой неделе занятий нет.",
-                actionLabel = "Сбросить фильтры",
-                onAction = onResetFilter,
-                icon = {
-                    Icon(
-                        imageVector = MpeiIcons.Filter,
-                        contentDescription = null,
-                        modifier = Modifier.size(StateIconSize),
-                    )
-                },
+        when {
+            !hasAnyOriginal -> Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                contentAlignment = Alignment.Center,
+            ) {
+                MpeiEmptyState(
+                    title = "Занятий нет",
+                    subtitle = "На этой неделе можно отдохнуть.",
+                    icon = {
+                        Icon(
+                            imageVector = MpeiIcons.Calendar,
+                            contentDescription = null,
+                            modifier = Modifier.size(StateIconSize),
+                        )
+                    },
+                )
+            }
+            filter.isActive && !hasAnyVisible -> Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                contentAlignment = Alignment.Center,
+            ) {
+                MpeiEmptyState(
+                    title = "Ничего не найдено",
+                    subtitle = "По выбранным фильтрам на этой неделе занятий нет.",
+                    actionLabel = "Сбросить фильтры",
+                    onAction = onResetFilter,
+                    icon = {
+                        Icon(
+                            imageVector = MpeiIcons.Filter,
+                            contentDescription = null,
+                            modifier = Modifier.size(StateIconSize),
+                        )
+                    },
+                )
+            }
+            else -> WeeklyTimelineGrid(
+                week = filteredWeek,
+                today = today,
+                onClassClick = { dateTime, classes -> onSelectClass(NoteTarget(classes, dateTime)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
             )
         }
-        else -> WeeklyTimelineGrid(
-            week = filteredWeek,
-            today = today,
-            onClassClick = { dateTime, classes -> onEditNote(NoteTarget(classes, dateTime)) },
-            modifier = Modifier.fillMaxSize(),
-        )
     }
 }
+
+private fun notesForClass(notes: List<Note>, classesName: String, dateTime: LocalDateTime): List<Note> =
+    notes
+        .filter { it.classesName == classesName && it.dateTime == dateTime }
+        .sortedBy { it.id ?: Long.MAX_VALUE }
 
 private fun weekTitle(state: ScheduleUiState.Week): String {
     val week = state.schedule?.weeks?.firstOrNull() ?: return when (state.weekOffset) {
