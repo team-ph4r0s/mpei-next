@@ -8,6 +8,8 @@ import kekmech.ru.lib_navigation.Router
 import kekmech.ru.lib_navigation.di.RouterHolder
 import kekmech.ru.lib_network.ServiceUrlResolver
 import kekmech.ru.mpeiapp.di.AppModule
+import kekmech.ru.ui_map.initAndroidLocationProvider
+import kekmech.ru.ui_map.initAndroidTileCache
 import money.vivid.elmslie.android.logger.strategy.Crash
 import money.vivid.elmslie.core.config.ElmslieConfig
 import org.koin.android.ext.android.getKoin
@@ -30,6 +32,8 @@ class MpeixApp : Application(),
         // the language chosen in the settings must be known before the first activity (and its splash) is created
         AppLocales.applySaved(this)
         initTimber()
+        initAndroidTileCache(cacheDir)
+        initAndroidLocationProvider(this)
         initKoin()
         // before anything can create the HTTP client: the log of the requests is on outside of the production environment
         ServiceUrlResolver.setAppEnvironment(appEnvironmentRepository.getAppEnvironment())

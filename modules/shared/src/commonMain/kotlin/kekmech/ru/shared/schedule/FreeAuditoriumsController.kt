@@ -49,6 +49,7 @@ public class FreeAuditoriumsController(
     private val scheduleService: ScheduleService,
     private val scope: CoroutineScope,
     private val clock: Clock = Clock.System,
+    private val initialBuildingOid: Long? = null,
 ) {
 
     private data class SlotCacheKey(
@@ -226,7 +227,7 @@ public class FreeAuditoriumsController(
                     dateToFetch = null
                     val resolvedBuilding = current.selectedBuilding?.let { selected ->
                         loadedBuildings.firstOrNull { it.oid == selected.oid } ?: selected
-                    } ?: loadedBuildings.firstOrNull { it.supportsFreeAuditoriums }
+                    } ?: resolveDefaultBuilding(loadedBuildings)
 
                     val hasCachedSlots = resolvedBuilding != null &&
                         slotsCache.containsKey(SlotCacheKey(resolvedBuilding.oid, current.selectedDate))
@@ -269,7 +270,7 @@ public class FreeAuditoriumsController(
                         current.buildings
                     }
                     val nextSelected = current.selectedBuilding
-                        ?: nextBuildings.firstOrNull { it.supportsFreeAuditoriums }
+                        ?: resolveDefaultBuilding(nextBuildings)
                     val next = current.copy(
                         buildings = nextBuildings,
                         selectedBuilding = nextSelected,
@@ -343,6 +344,11 @@ public class FreeAuditoriumsController(
             auditorium.number.contains(trimmedQuery, ignoreCase = true) ||
             auditorium.type.contains(trimmedQuery, ignoreCase = true)
     }
+
+    private fun resolveDefaultBuilding(buildings: List<Building>): Building? =
+        initialBuildingOid?.let { targetOid ->
+            buildings.firstOrNull { it.oid == targetOid }
+        } ?: buildings.firstOrNull { it.supportsFreeAuditoriums }
 
     private fun sortBuildings(buildings: List<Building>): List<Building> =
         buildings.sortedWith(

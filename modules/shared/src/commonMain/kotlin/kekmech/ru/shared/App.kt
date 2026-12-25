@@ -74,6 +74,8 @@ import kekmech.ru.shared.settings.AboutPrivacyScreen
 import kekmech.ru.shared.settings.SettingsScreen
 import kekmech.ru.ui_kit_navigationbar.NavigationRailBreakpoint
 import kekmech.ru.ui_kit_topappbar.TopAppBar
+import kekmech.ru.ui_map.CampusOfflineDownloader
+import kekmech.ru.ui_map.DiskTileCache
 import kekmech.ru.ui_map.MapScreen
 import kekmech.ru.ui_map.TileLoader
 import kekmech.ru.ui_theme.theme.MpeixTheme
@@ -147,6 +149,10 @@ public fun App(dependencies: AppDependencies) {
                 )
             }
             val tileLoader = remember(map) { TileLoader(scope, map.tiles, diskCache = map.diskCache) }
+            val offlineDownloader = remember(map, scope) {
+                map.diskCache?.let { CampusOfflineDownloader(map.tiles, it, scope) }
+            }
+            var initialFreeRoomsBuildingOid by remember { mutableStateOf<Long?>(null) }
             val barsState by barsController.state.collectAsState()
             val isBarsSignedIn = barsState is BarsUiState.Content
             val scheduleState by schedule.state.collectAsState()
@@ -195,6 +201,9 @@ public fun App(dependencies: AppDependencies) {
             BackHandler(
                 enabled = !shouldCancelScheduleSearch && (navigator.canPop || currentTab != RootTab.HOME),
             ) {
+                if (currentRoute == AppRoute.FreeAuditoriums) {
+                    initialFreeRoomsBuildingOid = null
+                }
                 navigator.handleBack()
             }
 
@@ -214,6 +223,8 @@ public fun App(dependencies: AppDependencies) {
                                 barsController = barsController,
                                 mapController = mapController,
                                 tileLoader = tileLoader,
+                                offlineDownloader = offlineDownloader,
+                                diskCache = map.diskCache,
                                 reminders = reminders,
                                 favorites = favoriteList,
                                 selected = selected,
@@ -291,7 +302,14 @@ public fun App(dependencies: AppDependencies) {
                                 },
                                 onOpenNotes = { navigator.push(AppRoute.Notes) },
                                 onOpenMap = { navigator.selectTab(RootTab.MAP) },
-                                onOpenFreeRooms = { navigator.push(AppRoute.FreeAuditoriums) },
+                                onOpenFreeRooms = {
+                                    initialFreeRoomsBuildingOid = null
+                                    navigator.push(AppRoute.FreeAuditoriums)
+                                },
+                                onOpenMapFreeRooms = { oid ->
+                                    initialFreeRoomsBuildingOid = oid
+                                    navigator.push(AppRoute.FreeAuditoriums)
+                                },
                                 onOpenSettings = { navigator.selectTab(RootTab.PROFILE) },
                                 onOpenSearch = { navigator.push(AppRoute.GlobalSearch()) },
                                 onOpenFavorites = { navigator.push(AppRoute.Favorites) },
@@ -408,13 +426,17 @@ public fun App(dependencies: AppDependencies) {
                         }
                         AppRoute.FreeAuditoriums -> SwipeBackContainer(
                             enabled = true,
-                            onBack = { navigator.pop() },
+                            onBack = {
+                                initialFreeRoomsBuildingOid = null
+                                navigator.pop()
+                            },
                         ) {
                             val controller = remember(campusDirectory, scheduleService) {
                                 FreeAuditoriumsController(
                                     directory = campusDirectory,
                                     scheduleService = scheduleService,
                                     scope = scope,
+                                    initialBuildingOid = initialFreeRoomsBuildingOid,
                                 )
                             }
                             LaunchedEffect(controller) { controller.start() }
@@ -428,7 +450,10 @@ public fun App(dependencies: AppDependencies) {
                                         ),
                                     )
                                 },
-                                onBack = { navigator.pop() },
+                                onBack = {
+                                    initialFreeRoomsBuildingOid = null
+                                    navigator.pop()
+                                },
                             )
                         }
                         is AppRoute.AuditoriumSchedule -> SwipeBackContainer(
@@ -522,6 +547,8 @@ private fun RootTabContent(
     barsController: BarsController,
     mapController: MapController,
     tileLoader: TileLoader,
+    offlineDownloader: CampusOfflineDownloader?,
+    diskCache: DiskTileCache?,
     reminders: RemindersController,
     favorites: List<SelectedSchedule>,
     selected: SelectedSchedule?,
@@ -541,6 +568,7 @@ private fun RootTabContent(
     onOpenNotes: () -> Unit,
     onOpenMap: () -> Unit,
     onOpenFreeRooms: () -> Unit,
+    onOpenMapFreeRooms: (Long?) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenFavorites: () -> Unit,
@@ -574,6 +602,9 @@ private fun RootTabContent(
         RootTab.MAP -> MapScreen(
             controller = mapController,
             tileLoader = tileLoader,
+            offlineDownloader = offlineDownloader,
+            diskCache = diskCache,
+            onOpenFreeRooms = { oid -> onOpenMapFreeRooms(oid) },
         )
         RootTab.PROFILE -> SettingsScreen(
             reminders = reminders,

@@ -138,6 +138,7 @@ dependencies {
     implementation(project(":coreui"))
     implementation(project(":res_icons"))
     implementation(project(":res_strings"))
+    implementation(project(":ui_map"))
 
     debugImplementation(project(":mock_server"))
     qaImplementation(project(":mock_server"))
