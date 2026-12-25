@@ -29,7 +29,18 @@ private fun createChuckerInterceptor(context: Context): Interceptor {
         // The max body content length in bytes, after this responses will be truncated.
         .maxContentLength(250_000L)
         // List of headers to replace with ** in the Chucker UI
-        .redactHeaders("Auth-Token", "Bearer")
+        .redactHeaders(
+            "Auth-Token",
+            "Bearer",
+            "Authorization",
+            "Proxy-Authorization",
+            "Cookie",
+            "Set-Cookie",
+            "X-CSRF-Token",
+        )
+        // Skip BARS portal requests completely so credentials/session cookies are never recorded.
+        // Chucker 4.2.0 supports skipping whole transactions via skipDomains/skipPaths, not body-only skipping.
+        .skipDomains("bars.mpei.ru")
         // Read the whole response body even when the client does not consume the response.
         // This is useful in case of parsing errors or when the response body
         // is closed before being read like in Retrofit with Void and Unit types.

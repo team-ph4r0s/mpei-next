@@ -84,7 +84,7 @@ class BarsSessionTest {
     }
 
     @Test
-    fun `the same cookie is replaced, another one is added`() = runTest {
+    fun `the same cookie is replaced and another one is added`() = runTest {
         jar.addCookie(bars, Cookie("sess", "1", path = "/"))
         jar.addCookie(bars, Cookie("sess", "2", path = "/"))
         jar.addCookie(bars, Cookie("auth", "x", path = "/"))

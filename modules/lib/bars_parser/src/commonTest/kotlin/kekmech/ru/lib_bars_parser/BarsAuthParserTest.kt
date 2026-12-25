@@ -158,7 +158,7 @@ class BarsAuthParserTest {
     }
 
     @Test
-    fun `a page after the sign-in is the marks page, not the form`() {
+    fun `a page after the sign-in is the marks page and not the form`() {
         assertTrue(BarsHtmlParser.detectPage("""<div id="div-Student_SemesterSheet__Mark"></div>""") == BarsPageKind.MARKS)
     }
 

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
+import java.util.Locale
 
 /** A place to which the page of the app in a market can be opened. [packageName] limits the intent to one application. */
 internal data class MarketTarget(
@@ -21,17 +22,20 @@ internal data class MarketTarget(
  */
 internal fun marketTargets(appPackage: String, installer: String?, fallbackUrl: String): List<MarketTarget> {
     val marketUri = "market://details?id=$appPackage"
+    val safeFallback = fallbackUrl.trim().takeIf { it.startsWith("https://", ignoreCase = true) }
     return listOfNotNull(
         installer?.takeIf { it.isNotBlank() }?.let { MarketTarget(marketUri, packageName = it) },
         MarketTarget(marketUri),
-        fallbackUrl.trim().takeIf { it.isNotEmpty() }?.let { MarketTarget(it) },
+        safeFallback?.let { MarketTarget(it) },
     )
 }
 
 /** Opens the page of the app in the market it was installed from; false if no application could show it. */
 internal fun Context.openAppInMarket(fallbackUrl: String): Boolean =
     marketTargets(packageName, installerPackage(), fallbackUrl).any { target ->
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(target.uri))
+        val uri = Uri.parse(target.uri)
+        if (!isAllowedMarketUri(uri)) return@any false
+        val intent = Intent(Intent.ACTION_VIEW, uri)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .apply { target.packageName?.let { setPackage(it) } }
         try {
@@ -41,6 +45,12 @@ internal fun Context.openAppInMarket(fallbackUrl: String): Boolean =
             false
         }
     }
+
+private fun isAllowedMarketUri(uri: Uri): Boolean = when (uri.scheme?.lowercase(Locale.ROOT)) {
+    "market" -> true
+    "https" -> !uri.host.isNullOrBlank()
+    else -> false
+}
 
 /** The package of the market (or the installer) that put the app on the device; null for a build installed from a file. */
 private fun Context.installerPackage(): String? = try {

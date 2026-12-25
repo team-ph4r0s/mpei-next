@@ -28,6 +28,8 @@ internal class BarsLoginReducer :
                 state { copy(stage = stage) }
                 if (stage == BarsLoginStage.ACCOUNT_SELECTION) {
                     handleAccountSelection()
+                } else {
+                    loginPasswordState { copy(password = "") }
                 }
                 Unit
             }
@@ -48,6 +50,7 @@ internal class BarsLoginReducer :
                     is LoginStatus.AccountSelectionRequired -> handleAccountSelection()
 
                     is LoginStatus.TwoFactorRequired -> {
+                        loginPasswordState { copy(password = "", isLoading = false) }
                         twoFactorCodeState {
                             copy(
                                 providers = status.providers,
@@ -194,6 +197,9 @@ internal class BarsLoginReducer :
         }
 
     private fun Result.handleAccountSelection() {
+        loginPasswordState {
+            copy(password = "", isLoading = false)
+        }
         state {
             copy(stage = BarsLoginStage.ACCOUNT_SELECTION)
         }

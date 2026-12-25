@@ -8,16 +8,21 @@ import io.ktor.client.plugins.cookies.HttpCookies
 import io.ktor.client.request.accept
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.header
-import io.ktor.client.request.request
+import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
-import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
 import io.ktor.http.URLBuilder
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
 import io.ktor.http.takeFrom
+import io.ktor.utils.io.cancel
+import io.ktor.utils.io.readAvailable
 import kekmech.ru.lib_http.createPageHttpClient
 import kekmech.ru.lib_bars_parser.BarsAttendanceRecord
 import kekmech.ru.lib_bars_parser.BarsAttendanceStatus
@@ -35,6 +40,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 private const val MAX_REDIRECTS = 8
+private const val MAX_BODY_BYTES = 5 * 1024 * 1024
+private const val READ_CHUNK_BYTES = 8 * 1024
+private const val INITIAL_BUFFER_BYTES = 4 * 1024
 
 // The values of the filters of "Посещение занятий" (the options of its selects)
 private const val SKIPPED = "1"
@@ -78,6 +86,11 @@ class BarsClient(
     private val sessionStore: BarsSessionStore = InMemoryBarsSessionStore(),
 ) : BarsApi {
 
+    private val baseOrigin: Url = parseUrl(endpoints.baseUrl).also {
+        require(it.protocol == URLProtocol.HTTPS || it.protocol == URLProtocol.HTTP) {
+            "Unsupported BARS base URL protocol: ${it.protocol.name}"
+        }
+    }
     private val mutex = Mutex()
     private var jar = newJar()
     private var http: HttpClient = createHttp()
@@ -117,7 +130,7 @@ class BarsClient(
         fields[form.passwordField] = password
         form.rememberMeField?.let { fields[it] = rememberMe.toString() }
 
-        val response = send(HttpMethod.Post, resolve(loginPage.url, form.action), form = fields)
+        val response = send(HttpMethod.Post, resolveAndValidate(loginPage.url, form.action), form = fields)
         handleAuthResponse(response, sendCode = sendCode, afterCode = false)
     }
 
@@ -138,7 +151,7 @@ class BarsClient(
 
         val fields = LinkedHashMap(form.hiddenFields)
         fields[form.codeField] = code.trim()
-        val response = send(HttpMethod.Post, resolve(endpoints.login, form.action), form = fields)
+        val response = send(HttpMethod.Post, resolveAndValidate(endpoints.login, form.action), form = fields)
         handleAuthResponse(response, sendCode = false, afterCode = true)
     }
 
@@ -352,7 +365,7 @@ class BarsClient(
     private suspend fun requestCode(page: BarsTwoFactorPage, provider: BarsTwoFactorProvider): BarsSendCodeResult {
         val response = send(
             HttpMethod.Get,
-            resolve(endpoints.login, page.sendCodeUrl),
+            resolveAndValidate(endpoints.login, page.sendCodeUrl),
             query = listOf("tid" to provider.tid),
             ajax = true,
         )
@@ -389,8 +402,38 @@ class BarsClient(
         else -> BarsNetworkException("Unexpected page (HTTP ${response.status}) at ${response.url.substringBefore('?')}")
     }
 
-    private fun resolve(baseUrl: String, reference: String): String =
-        URLBuilder(baseUrl).takeFrom(reference).buildString()
+    private fun parseUrl(urlString: String): Url = try {
+        Url(urlString)
+    } catch (e: IllegalArgumentException) {
+        throw BarsNetworkException("Invalid URL: ${e.message ?: "parse error"}")
+    } catch (e: IllegalStateException) {
+        throw BarsNetworkException("Invalid URL: ${e.message ?: "parse error"}")
+    }
+
+    private fun assertAllowedUrl(urlString: String): Url {
+        val parsed = parseUrl(urlString)
+        if (parsed.protocol != baseOrigin.protocol ||
+            !parsed.host.equals(baseOrigin.host, ignoreCase = true) ||
+            parsed.port != baseOrigin.port ||
+            parsed.user != null ||
+            parsed.password != null
+        ) {
+            throw BarsNetworkException("Disallowed origin: ${parsed.protocol.name}://${parsed.host}:${parsed.port}")
+        }
+        return parsed
+    }
+
+    private fun resolveAndValidate(baseUrl: String, reference: String): String {
+        val resolved = try {
+            URLBuilder(baseUrl).takeFrom(reference).buildString()
+        } catch (e: IllegalArgumentException) {
+            throw BarsNetworkException("Invalid URL reference: ${e.message ?: "parse error"}")
+        } catch (e: IllegalStateException) {
+            throw BarsNetworkException("Invalid URL reference: ${e.message ?: "parse error"}")
+        }
+        assertAllowedUrl(resolved)
+        return resolved
+    }
 
     private fun resetSession() {
         http.close()
@@ -419,6 +462,11 @@ class BarsClient(
 
     private class BarsResponse(val status: Int, val body: String, val url: String)
 
+    private sealed interface StepResult {
+        data class Redirect(val location: String, val status: Int) : StepResult
+        data class Complete(val response: BarsResponse) : StepResult
+    }
+
     private suspend fun send(
         method: HttpMethod,
         address: String,
@@ -432,12 +480,17 @@ class BarsClient(
         var currentForm = form
         var hops = 0
         while (true) {
+            assertAllowedUrl(currentUrl)
             val queryNow = currentQuery
             val formNow = currentForm
             val methodNow = currentMethod
-            val response = http.request(currentUrl) {
+            val step = http.prepareRequest(currentUrl) {
                 this.method = methodNow
-                url { queryNow.forEach { (name, value) -> parameters.append(name, value) } }
+                url {
+                    queryNow.forEach { (name, value) ->
+                        if (!parameters.contains(name, value)) parameters.append(name, value)
+                    }
+                }
                 if (formNow != null) {
                     setBody(FormDataContent(Parameters.build { formNow.forEach { (name, value) -> append(name, value) } }))
                 }
@@ -445,27 +498,72 @@ class BarsClient(
                     header("X-Requested-With", "XMLHttpRequest")
                     accept(ContentType.Application.Json)
                 }
+            }.execute { response ->
+                val status = response.status.value
+                val location = response.headers[HttpHeaders.Location]
+                if (location != null && status in REDIRECTS) {
+                    StepResult.Redirect(location, status)
+                } else {
+                    if (status >= SERVER_ERROR) throw BarsNetworkException("HTTP $status at ${currentUrl.substringBefore('?')}")
+                    val body = readBoundedText(response)
+                    StepResult.Complete(BarsResponse(status, body, response.call.request.url.toString()))
+                }
             }
-            val status = response.status.value
-            val location = response.headers[HttpHeaders.Location]
-            if (location != null && status in REDIRECTS) {
-                if (++hops > MAX_REDIRECTS) throw BarsNetworkException("Too many redirects")
-                currentUrl = resolve(currentUrl, location)
-                currentMethod = HttpMethod.Get
-                currentQuery = emptyList()
-                currentForm = null
-                continue
+            when (step) {
+                is StepResult.Redirect -> {
+                    if (++hops > MAX_REDIRECTS) throw BarsNetworkException("Too many redirects")
+                    currentUrl = resolveAndValidate(currentUrl, step.location)
+                    currentQuery = emptyList()
+                    if (step.status !in PRESERVE_REDIRECTS) {
+                        currentMethod = HttpMethod.Get
+                        currentForm = null
+                    }
+                }
+                is StepResult.Complete -> return step.response
             }
-            if (status >= SERVER_ERROR) throw BarsNetworkException("HTTP $status at ${currentUrl.substringBefore('?')}")
-            return BarsResponse(status, response.bodyAsText(), currentUrl + queryString(currentQuery))
         }
     }
 
-    private fun queryString(query: List<Pair<String, String>>): String =
-        if (query.isEmpty()) "" else "?" + query.joinToString("&") { (name, value) -> "$name=$value" }
+    private suspend fun readBoundedText(response: HttpResponse): String {
+        val declaredLength = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+        val channel = response.bodyAsChannel()
+        if (declaredLength != null && declaredLength > MAX_BODY_BYTES) {
+            channel.cancel()
+            throw BarsNetworkException("Response body exceeds $MAX_BODY_BYTES bytes")
+        }
+        val chunk = ByteArray(READ_CHUNK_BYTES)
+        var capacity = declaredLength
+            ?.takeIf { it > 0 }
+            ?.toInt()
+            ?.coerceAtMost(MAX_BODY_BYTES)
+            ?: INITIAL_BUFFER_BYTES
+        var accumulated = ByteArray(capacity)
+        var total = 0
+        while (true) {
+            val read = channel.readAvailable(chunk, 0, chunk.size)
+            if (read == -1) break
+            if (read == 0) {
+                if (channel.isClosedForRead) break
+                continue
+            }
+            val newTotal = total + read
+            if (newTotal > MAX_BODY_BYTES) {
+                channel.cancel()
+                throw BarsNetworkException("Response body exceeds $MAX_BODY_BYTES bytes")
+            }
+            if (newTotal > accumulated.size) {
+                capacity = maxOf(accumulated.size * 2, newTotal).coerceAtMost(MAX_BODY_BYTES)
+                accumulated = accumulated.copyOf(capacity)
+            }
+            chunk.copyInto(accumulated, destinationOffset = total, startIndex = 0, endIndex = read)
+            total = newTotal
+        }
+        return accumulated.decodeToString(startIndex = 0, endIndex = total)
+    }
 
     private companion object {
         const val SERVER_ERROR = 500
         val REDIRECTS = setOf(301, 302, 303, 307, 308)
+        val PRESERVE_REDIRECTS = setOf(307, 308)
     }
 }

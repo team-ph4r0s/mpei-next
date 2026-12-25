@@ -1,10 +1,14 @@
 package kekmech.ru.feature_bars_impl.data.repository
 
+import android.content.Context
 import android.os.Parcelable
+import androidx.work.WorkManager
 import com.tencent.mmkv.MMKV
 import kekmech.ru.ext_kotlin.fromBase64
 import kekmech.ru.ext_kotlin.toBase64
 import kekmech.ru.feature_bars_api.BarsSessionHandle
+import kekmech.ru.feature_bars_impl.data.attendance.AttendancePrefs
+import kekmech.ru.feature_bars_impl.data.attendance.AttendanceSyncWorker
 import kekmech.ru.feature_bars_impl.data.network.KeystoreBarsSessionStore
 import kekmech.ru.feature_bars_impl.domain.AssessedDiscipline
 import kekmech.ru.feature_bars_impl.presentation.screen.login.elm.Account
@@ -24,6 +28,8 @@ import kotlinx.parcelize.Parcelize
 internal class BarsRepository(
     val api: BarsApi,
     private val sessionStore: KeystoreBarsSessionStore,
+    private val attendancePrefs: AttendancePrefs,
+    private val context: Context,
 ) : BarsSessionHandle {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -98,12 +104,10 @@ internal class BarsRepository(
 
     /** BARS has closed the session by itself: the saved student is of no use any more. */
     fun onSessionExpired() {
-        val currentId = storage.decodeString("current_user_id")
-        if (currentId != null) {
-            storage.removeValueForKey("current_user_id")
-            storage.removeValueForKey("user-$currentId")
-            storage.removeValueForKey(disciplinesKey(currentId))
-        }
+        sessionStore.clearNow()
+        forgetSignInInProgress()
+        clearCachedAccounts()
+        attendancePrefs.clearSnapshots()
         loginStateTrigger.tryEmit(Unit)
     }
 
@@ -114,7 +118,32 @@ internal class BarsRepository(
         scope.launch { runCatching { api.logout() } }
         // Everything the app knows about the accounts: the chosen student, the list of them, the cached marks
         storage.clearAll()
+        attendancePrefs.clearSnapshots()
+        cancelAttendanceSync()
         loginStateTrigger.tryEmit(Unit)
+    }
+
+    private fun clearCachedAccounts() {
+        val knownIds = buildSet {
+            storage.decodeString("current_user_id")?.let(::add)
+            storage.decodeStringSet("all_user_ids")?.let(::addAll)
+        }
+        storage.removeValueForKey("current_user_id")
+        storage.removeValueForKey("all_user_ids")
+        for (userId in knownIds) {
+            storage.removeValueForKey("user-$userId")
+            storage.removeValueForKey(disciplinesKey(userId))
+            storage.removeValueForKey(legacyDisciplinesKey(userId))
+        }
+        storage.allKeys()
+            ?.filter { it.startsWith("user-") }
+            ?.forEach { storage.removeValueForKey(it) }
+    }
+
+    private fun cancelAttendanceSync() {
+        val workManager = WorkManager.getInstance(context)
+        workManager.cancelUniqueWork(AttendanceSyncWorker.PERIODIC_WORK_NAME)
+        workManager.cancelUniqueWork(AttendanceSyncWorker.IMMEDIATE_WORK_NAME)
     }
 
     /**

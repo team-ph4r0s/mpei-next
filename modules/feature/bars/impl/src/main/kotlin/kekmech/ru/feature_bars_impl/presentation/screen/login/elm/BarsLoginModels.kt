@@ -16,7 +16,10 @@ internal data class BarsLoginPasswordState(
     val password: String = "",
     val isLoading: Boolean = false,
     val failure: Throwable? = null,
-)
+) {
+    override fun toString(): String =
+        "BarsLoginPasswordState(login=$login, password=***, isLoading=$isLoading, failure=$failure)"
+}
 
 internal data class BarsTwoFactorCodeState(
     val codeState: CodeState = CodeState.Initial,
@@ -95,8 +98,12 @@ internal sealed interface BarsLoginEvent {
 
         sealed interface Click : Ui {
             data object Back : Click
-            data class SubmitLoginPassword(val login: String, val password: String) : Click
-            data class SubmitCode(val code: String) : Click
+            data class SubmitLoginPassword(val login: String, val password: String) : Click {
+                override fun toString(): String = "SubmitLoginPassword(login=$login, password=***)"
+            }
+            data class SubmitCode(val code: String) : Click {
+                override fun toString(): String = "SubmitCode(code=***)"
+            }
             data object SubmitAccountName : Click
             data class AvailableAccount(val accountId: String) : Click
             data class Resend(val provider: CodeProvider) : Click
@@ -140,10 +147,14 @@ internal sealed interface BarsLoginEvent {
 internal sealed interface BarsLoginCommand {
     data object CheckAuthStatus : BarsLoginCommand
     data object Exit : BarsLoginCommand
-    data class LoginWithPassword(val login: String, val password: String) : BarsLoginCommand
+    data class LoginWithPassword(val login: String, val password: String) : BarsLoginCommand {
+        override fun toString(): String = "LoginWithPassword(login=$login, password=***)"
+    }
     data class RequestTwoFactorCode(val provider: CodeProvider) : BarsLoginCommand
     data object SubscribeTwoFactorCodeTimer : BarsLoginCommand
-    data class Submit2faCode(val code: String, val login: String) : BarsLoginCommand
+    data class Submit2faCode(val code: String, val login: String) : BarsLoginCommand {
+        override fun toString(): String = "Submit2faCode(code=***, login=$login)"
+    }
     data object GetAccounts : BarsLoginCommand
     data class SubmitAccountId(val id: String) : BarsLoginCommand
 }

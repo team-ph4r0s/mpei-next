@@ -22,10 +22,14 @@ import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
+import platform.Foundation.NSLog
 import platform.Foundation.create
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
+import platform.Security.SecItemUpdate
+import platform.Security.errSecDuplicateItem
+import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
 import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -69,9 +73,14 @@ class KeychainBarsSessionStore(
         try {
             return memScoped {
                 val result = alloc<CFTypeRefVar>()
-                val status = SecItemCopyMatching(query.dictionary, result.ptr)
-                if (status != errSecSuccess) return@memScoped null
-                (CFBridgingRelease(result.value) as? NSData)?.toByteArray()
+                when (val status = SecItemCopyMatching(query.dictionary, result.ptr)) {
+                    errSecSuccess -> (CFBridgingRelease(result.value) as? NSData)?.toByteArray()
+                    errSecItemNotFound -> null
+                    else -> {
+                        logFailure("read", status)
+                        null
+                    }
+                }
             }
         } finally {
             query.release()
@@ -79,26 +88,62 @@ class KeychainBarsSessionStore(
     }
 
     private fun write(bytes: ByteArray) {
-        // The item is replaced, not updated: there is one session and the old value is of no use
-        delete()
+        val data = bytes.toNSData()
         val query = baseQuery()
-        query.putObject(kSecValueData, bytes.toNSData())
-        query.put(kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
+        val attributes = KeychainQuery().apply {
+            putObject(kSecValueData, data)
+            put(kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
+        }
         try {
-            val status = SecItemAdd(query.dictionary, null)
-            check(status == errSecSuccess) { "The Keychain did not take the BARS session, status $status" }
+            // Update atomically so a failed write (for example, errSecInteractionNotAllowed) never deletes the existing session.
+            when (val updateStatus = SecItemUpdate(query.dictionary, attributes.dictionary)) {
+                errSecSuccess -> Unit
+                errSecItemNotFound -> addOrUpdate(data, query, attributes)
+                else -> logFailure("update", updateStatus)
+            }
         } finally {
+            attributes.release()
             query.release()
+        }
+    }
+
+    private fun addOrUpdate(data: NSData, query: KeychainQuery, attributes: KeychainQuery) {
+        val addQuery = baseQuery().apply {
+            putObject(kSecValueData, data)
+            put(kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
+        }
+        val addStatus = try {
+            SecItemAdd(addQuery.dictionary, null)
+        } finally {
+            addQuery.release()
+        }
+        when (addStatus) {
+            errSecSuccess -> Unit
+            errSecDuplicateItem -> {
+                val retryStatus = SecItemUpdate(query.dictionary, attributes.dictionary)
+                if (retryStatus != errSecSuccess) {
+                    logFailure("update after duplicate", retryStatus)
+                }
+            }
+            else -> logFailure("add", addStatus)
         }
     }
 
     private fun delete() {
         val query = baseQuery()
         try {
-            SecItemDelete(query.dictionary)
+            val status = SecItemDelete(query.dictionary)
+            if (status != errSecSuccess && status != errSecItemNotFound) {
+                logFailure("delete", status)
+            }
         } finally {
             query.release()
         }
+    }
+
+    private fun logFailure(operation: String, status: Int) {
+        // Use a single bridged NSString with no varargs to avoid Kotlin/Native C-vararg %@/%s mismatch; logs no secrets.
+        NSLog("KeychainBarsSessionStore: $operation failed (status=$status)")
     }
 
     private fun baseQuery() = KeychainQuery().apply {

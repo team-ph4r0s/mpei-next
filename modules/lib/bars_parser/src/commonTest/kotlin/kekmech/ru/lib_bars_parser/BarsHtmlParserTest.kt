@@ -75,7 +75,7 @@ class BarsHtmlParserTest {
     }
 
     @Test
-    fun `reads control events with the marks, the retakes and the criteria`() {
+    fun `reads control events with the marks retakes and criteria`() {
         val math = BarsHtmlParser.parseMarksPage(MARKS_PAGE).disciplines.first()
         val events = math.activities.filter { it.type == BarsActivityType.CONTROL_ACTIVITY }
 
@@ -143,7 +143,7 @@ class BarsHtmlParserTest {
     }
 
     @Test
-    fun `a discipline without a table is skipped, not a failure`() {
+    fun `a discipline without a table is skipped instead of failing`() {
         val page = BarsHtmlParser.parseMarksPage(MARKS_PAGE_ORPHAN_CARD)
 
         assertEquals(listOf("Химия"), page.disciplines.map { it.name })

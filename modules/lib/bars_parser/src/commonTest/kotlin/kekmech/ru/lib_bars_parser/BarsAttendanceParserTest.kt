@@ -30,7 +30,7 @@ class BarsAttendanceParserTest {
     }
 
     @Test
-    fun `a skip badge makes an absence, no badge leaves the status unknown`() {
+    fun `a skip badge makes an absence and no badge leaves the status unknown`() {
         val records = BarsHtmlParser.parseAttendancePage(PAGE).records
 
         assertEquals(BarsAttendanceStatus.ABSENT, records[0].status)

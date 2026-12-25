@@ -56,7 +56,7 @@ class AttendanceAnalysisTest {
     }
 
     @Test
-    fun `a discipline without skips is green, with a skip yellow`() {
+    fun `a discipline without skips is green and with a skip is yellow`() {
         val summary = analyzeAttendance(days("Химия", P, P, P, P, E) + days("Физика", P, P, P, P, P, A))
 
         assertEquals(AttendanceRisk.OK, summary.disciplines.single { it.name == "Химия" }.risk)
@@ -147,7 +147,7 @@ class AttendanceAnalysisTest {
     }
 
     @Test
-    fun `a new skip is news, an old one is not`() {
+    fun `a new skip is news while an old one is not`() {
         val before = analyzeAttendance(days("Физика", P, P, P, P, P, P, P, P, P, A))
         val snapshot = before.toSnapshot("28")
         val after = analyzeAttendance(

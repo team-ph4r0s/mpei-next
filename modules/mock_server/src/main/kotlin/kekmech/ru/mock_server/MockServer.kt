@@ -26,12 +26,12 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 private const val Port = 8080
-private const val Host = "0.0.0.0"
+private const val Host = "127.0.0.1"
 
 /**
  * # Mock Server
  *
- * MockServer is a server that runs on the local network and can emulate the behavior of the
+ * MockServer is a server that runs on loopback (127.0.0.1) and can emulate the behavior of the
  * application's backend. MockServer blocks the thread it runs on, so run it on a dedicated thread.
  *
  * ## Usage:

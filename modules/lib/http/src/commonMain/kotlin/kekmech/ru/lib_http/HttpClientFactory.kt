@@ -31,6 +31,15 @@ public val DefaultJson: Json = Json {
 }
 
 private const val REQUEST_TIMEOUT_MILLIS = 15_000L
+private const val DEFAULT_MAX_LOG_LINE_LENGTH = 4_000
+
+private val SENSITIVE_HEADERS: Set<String> = setOf(
+    HttpHeaders.Cookie,
+    HttpHeaders.SetCookie,
+    HttpHeaders.Authorization,
+    HttpHeaders.ProxyAuthorization,
+    "X-CSRF-Token",
+).map { it.lowercase() }.toSet()
 
 private fun HttpClientConfig<*>.installTimeouts(timeoutMillis: Long) {
     install(HttpTimeout) {
@@ -40,13 +49,25 @@ private fun HttpClientConfig<*>.installTimeouts(timeoutMillis: Long) {
     }
 }
 
-private fun HttpClientConfig<*>.installLogging(logger: ((String) -> Unit)?, logLevel: LogLevel) {
+private fun HttpClientConfig<*>.installLogging(
+    logger: ((String) -> Unit)?,
+    logLevel: LogLevel,
+    maxLineLength: Int = DEFAULT_MAX_LOG_LINE_LENGTH,
+) {
     if (logger == null) return
     install(Logging) {
         this.logger = object : Logger {
-            override fun log(message: String) = logger(message)
+            override fun log(message: String) {
+                val safeMessage = if (message.length > maxLineLength) {
+                    message.take(maxLineLength) + "... (truncated)"
+                } else {
+                    message
+                }
+                logger(safeMessage)
+            }
         }
         level = logLevel
+        sanitizeHeader { header -> header.lowercase() in SENSITIVE_HEADERS }
     }
 }
 
