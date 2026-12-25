@@ -1,0 +1,361 @@
+@file:OptIn(ExperimentalTime::class)
+
+package kekmech.ru.shared.schedule
+
+import kekmech.ru.ext_datetime.moscowDate
+import kekmech.ru.ext_datetime.moscowTime
+import kekmech.ru.feature_schedule_shared.Auditorium
+import kekmech.ru.feature_schedule_shared.Building
+import kekmech.ru.feature_schedule_shared.BuildingClassSlot
+import kekmech.ru.feature_schedule_shared.CampusDirectoryService
+import kekmech.ru.feature_schedule_shared.FreeAuditoriumResult
+import kekmech.ru.feature_schedule_shared.FreeAuditoriumsCalculator
+import kekmech.ru.feature_schedule_shared.ScheduleService
+import kekmech.ru.feature_schedule_shared.TimeSlot
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlin.concurrent.Volatile
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+
+public data class FreeAuditoriumsUiState(
+    val buildings: List<Building> = emptyList(),
+    val selectedBuilding: Building? = null,
+    val selectedDate: LocalDate,
+    val selectedSlot: TimeSlot,
+    val query: String = "",
+    val requireComputer: Boolean = false,
+    val requireMedia: Boolean = false,
+    val loadingBuildings: Boolean = false,
+    val loadingSlots: Boolean = false,
+    val error: String? = null,
+    val results: List<FreeAuditoriumResult> = emptyList(),
+)
+
+/**
+ * Coordinates the Free Auditoriums finder state: loads campus buildings and auditoriums via
+ * [directory], fetches day occupancy via [scheduleService] with an in-memory `(buildingOid, date)`
+ * cache, and recomputes filtered free auditoriums immediately on slot, query, or equipment changes.
+ */
+public class FreeAuditoriumsController(
+    private val directory: CampusDirectoryService,
+    private val scheduleService: ScheduleService,
+    private val scope: CoroutineScope,
+    private val clock: Clock = Clock.System,
+) {
+
+    private data class SlotCacheKey(
+        val buildingOid: Long,
+        val date: LocalDate,
+    )
+
+    @Volatile
+    private var allAuditoriums: List<Auditorium> = emptyList()
+
+    @Volatile
+    private var slotsCache: Map<SlotCacheKey, List<BuildingClassSlot>> = emptyMap()
+
+    private var buildingsLoaded: Boolean = false
+    private var buildingsJob: Job? = null
+    private var slotsJob: Job? = null
+
+    private val mutableState = MutableStateFlow(
+        FreeAuditoriumsUiState(
+            selectedDate = moscowDate(clock),
+            selectedSlot = FreeAuditoriumsCalculator.slotForTime(moscowTime(clock)),
+        ),
+    )
+
+    public val state: StateFlow<FreeAuditoriumsUiState> = mutableState.asStateFlow()
+
+    public fun start() {
+        if (buildingsLoaded) {
+            val current = mutableState.value
+            val building = current.selectedBuilding ?: return
+            val cached = slotsCache[SlotCacheKey(building.oid, current.selectedDate)]
+            if (cached != null) {
+                recomputeResults()
+            } else if (slotsJob?.isActive != true) {
+                mutableState.update { it.copy(loadingSlots = true, error = null) }
+                launchLoadSlots(building, current.selectedDate)
+            }
+            return
+        }
+        if (buildingsJob?.isActive == true) return
+        launchLoadDirectory(forceRefresh = false)
+    }
+
+    public fun selectBuilding(building: Building) {
+        val current = mutableState.value
+        val key = SlotCacheKey(building.oid, current.selectedDate)
+        val cached = slotsCache[key]
+        if (current.selectedBuilding?.oid == building.oid &&
+            (cached != null || slotsJob?.isActive == true)
+        ) {
+            return
+        }
+        slotsJob?.cancel()
+        if (cached != null) {
+            mutableState.update { state ->
+                val next = state.copy(
+                    selectedBuilding = building,
+                    loadingSlots = false,
+                    error = null,
+                )
+                next.copy(results = computeResults(next))
+            }
+        } else {
+            mutableState.update { state ->
+                state.copy(
+                    selectedBuilding = building,
+                    loadingSlots = true,
+                    error = null,
+                    results = emptyList(),
+                )
+            }
+            launchLoadSlots(building, current.selectedDate)
+        }
+    }
+
+    public fun selectDate(date: LocalDate) {
+        val current = mutableState.value
+        if (current.selectedDate == date) return
+        slotsJob?.cancel()
+        val building = current.selectedBuilding
+        if (building == null) {
+            mutableState.update { state ->
+                state.copy(
+                    selectedDate = date,
+                    loadingSlots = false,
+                    error = null,
+                    results = emptyList(),
+                )
+            }
+            return
+        }
+        val cached = slotsCache[SlotCacheKey(building.oid, date)]
+        if (cached != null) {
+            mutableState.update { state ->
+                val next = state.copy(
+                    selectedDate = date,
+                    loadingSlots = false,
+                    error = null,
+                )
+                next.copy(results = computeResults(next))
+            }
+        } else {
+            mutableState.update { state ->
+                state.copy(
+                    selectedDate = date,
+                    loadingSlots = true,
+                    error = null,
+                    results = emptyList(),
+                )
+            }
+            launchLoadSlots(building, date)
+        }
+    }
+
+    public fun selectSlot(slot: TimeSlot) {
+        mutableState.update { current ->
+            if (current.selectedSlot == slot) return@update current
+            val next = current.copy(selectedSlot = slot)
+            next.copy(results = computeResults(next))
+        }
+    }
+
+    public fun onQueryChange(query: String) {
+        mutableState.update { current ->
+            if (current.query == query) return@update current
+            val next = current.copy(query = query)
+            next.copy(results = computeResults(next))
+        }
+    }
+
+    public fun toggleComputerFilter() {
+        mutableState.update { current ->
+            val next = current.copy(requireComputer = !current.requireComputer)
+            next.copy(results = computeResults(next))
+        }
+    }
+
+    public fun toggleMediaFilter() {
+        mutableState.update { current ->
+            val next = current.copy(requireMedia = !current.requireMedia)
+            next.copy(results = computeResults(next))
+        }
+    }
+
+    public fun retry() {
+        val current = mutableState.value
+        if (!buildingsLoaded || current.buildings.isEmpty() || allAuditoriums.isEmpty()) {
+            launchLoadDirectory(forceRefresh = true)
+            return
+        }
+        val building = current.selectedBuilding
+        if (building == null) {
+            mutableState.update { it.copy(error = null) }
+            return
+        }
+        slotsJob?.cancel()
+        mutableState.update { it.copy(loadingSlots = true, error = null) }
+        launchLoadSlots(building, current.selectedDate)
+    }
+
+    private fun launchLoadDirectory(forceRefresh: Boolean) {
+        buildingsJob?.cancel()
+        mutableState.update { it.copy(loadingBuildings = true, error = null) }
+        buildingsJob = scope.launch {
+            try {
+                val loadedBuildings = sortBuildings(directory.buildings(forceRefresh = forceRefresh))
+                val loadedAuditoriums = directory.auditoriums(forceRefresh = forceRefresh)
+                allAuditoriums = loadedAuditoriums
+                buildingsLoaded = true
+
+                var buildingToFetch: Building? = null
+                var dateToFetch: LocalDate? = null
+                mutableState.update { current ->
+                    buildingToFetch = null
+                    dateToFetch = null
+                    val resolvedBuilding = current.selectedBuilding?.let { selected ->
+                        loadedBuildings.firstOrNull { it.oid == selected.oid } ?: selected
+                    } ?: loadedBuildings.firstOrNull { it.supportsFreeAuditoriums }
+
+                    val hasCachedSlots = resolvedBuilding != null &&
+                        slotsCache.containsKey(SlotCacheKey(resolvedBuilding.oid, current.selectedDate))
+                    val shouldFetchSlots = resolvedBuilding != null &&
+                        !hasCachedSlots &&
+                        slotsJob?.isActive != true
+
+                    if (shouldFetchSlots) {
+                        buildingToFetch = resolvedBuilding
+                        dateToFetch = current.selectedDate
+                    }
+
+                    val next = current.copy(
+                        buildings = loadedBuildings,
+                        selectedBuilding = resolvedBuilding,
+                        loadingBuildings = false,
+                        loadingSlots = if (shouldFetchSlots) true else current.loadingSlots,
+                        error = null,
+                    )
+                    next.copy(results = computeResults(next))
+                }
+
+                val targetBuilding = buildingToFetch
+                val targetDate = dateToFetch
+                if (targetBuilding != null && targetDate != null) {
+                    launchLoadSlots(targetBuilding, targetDate)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                val fallbackBuildings = sortBuildings(directory.cachedBuildings())
+                val fallbackAuditoriums = directory.cachedAuditoriums()
+                if (fallbackAuditoriums.isNotEmpty() && allAuditoriums.isEmpty()) {
+                    allAuditoriums = fallbackAuditoriums
+                }
+                mutableState.update { current ->
+                    val nextBuildings = if (fallbackBuildings.isNotEmpty() && current.buildings.isEmpty()) {
+                        fallbackBuildings
+                    } else {
+                        current.buildings
+                    }
+                    val nextSelected = current.selectedBuilding
+                        ?: nextBuildings.firstOrNull { it.supportsFreeAuditoriums }
+                    val next = current.copy(
+                        buildings = nextBuildings,
+                        selectedBuilding = nextSelected,
+                        loadingBuildings = false,
+                        error = describeError(e),
+                    )
+                    next.copy(results = computeResults(next))
+                }
+            }
+        }
+    }
+
+    private fun launchLoadSlots(building: Building, date: LocalDate) {
+        val key = SlotCacheKey(building.oid, date)
+        slotsJob?.cancel()
+        slotsJob = scope.launch {
+            try {
+                val fetchedSlots = scheduleService.getBuildingDay(building.oid, date)
+                slotsCache = slotsCache + (key to fetchedSlots)
+                mutableState.update { current ->
+                    if (current.selectedBuilding?.oid == building.oid && current.selectedDate == date) {
+                        val next = current.copy(loadingSlots = false, error = null)
+                        next.copy(results = computeResults(next))
+                    } else {
+                        current
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                mutableState.update { current ->
+                    if (current.selectedBuilding?.oid == building.oid && current.selectedDate == date) {
+                        current.copy(
+                            loadingSlots = false,
+                            error = describeError(e),
+                            results = emptyList(),
+                        )
+                    } else {
+                        current
+                    }
+                }
+            }
+        }
+    }
+
+    private fun recomputeResults() {
+        mutableState.update { current -> current.copy(results = computeResults(current)) }
+    }
+
+    private fun computeResults(current: FreeAuditoriumsUiState): List<FreeAuditoriumResult> {
+        val building = current.selectedBuilding ?: return emptyList()
+        val slots = slotsCache[SlotCacheKey(building.oid, current.selectedDate)] ?: return emptyList()
+        val trimmedQuery = current.query.trim()
+        val matchingAuditoriums = allAuditoriums.filter { auditorium ->
+            auditorium.buildingOid == building.oid &&
+                (!current.requireComputer || auditorium.hasComputer) &&
+                (!current.requireMedia || auditorium.hasMedia) &&
+                matchesQuery(auditorium, trimmedQuery)
+        }
+        return FreeAuditoriumsCalculator.findFree(
+            auditoriums = matchingAuditoriums,
+            buildingSlots = slots,
+            targetStart = current.selectedSlot.start,
+            targetEnd = current.selectedSlot.end,
+        )
+    }
+
+    private fun matchesQuery(auditorium: Auditorium, trimmedQuery: String): Boolean {
+        if (trimmedQuery.isEmpty()) return true
+        return auditorium.name.contains(trimmedQuery, ignoreCase = true) ||
+            auditorium.number.contains(trimmedQuery, ignoreCase = true) ||
+            auditorium.type.contains(trimmedQuery, ignoreCase = true)
+    }
+
+    private fun sortBuildings(buildings: List<Building>): List<Building> =
+        buildings.sortedWith(
+            compareByDescending<Building> { it.supportsFreeAuditoriums }
+                .thenBy { it.name.lowercase() }
+                .thenBy { it.abbr.lowercase() }
+                .thenBy { it.oid },
+        )
+
+    private fun describeError(@Suppress("UNUSED_PARAMETER") error: Exception): String =
+        ERROR_LOAD_FAILED
+
+    private companion object {
+        const val ERROR_LOAD_FAILED = "Не удалось загрузить данные. Проверьте подключение к интернету"
+    }
+}

@@ -64,6 +64,9 @@ import kekmech.ru.shared.navigation.RootTab
 import kekmech.ru.shared.navigation.SwipeBackContainer
 import kekmech.ru.shared.notes.NotesScreen
 import kekmech.ru.shared.platform.shareTextFile
+import kekmech.ru.shared.schedule.AuditoriumScheduleScreen
+import kekmech.ru.shared.schedule.FreeAuditoriumsController
+import kekmech.ru.shared.schedule.FreeAuditoriumsScreen
 import kekmech.ru.shared.schedule.SchedulePreviewRouteScreen
 import kekmech.ru.shared.schedule.ScheduleScreen
 import kekmech.ru.shared.search.GlobalSearchController
@@ -125,6 +128,9 @@ public fun App(dependencies: AppDependencies) {
             }
             val weekLoader = remember(scheduleService, scheduleCache) {
                 WeekLoader(scheduleService, scheduleCache)
+            }
+            val campusDirectory = remember(scheduleService, dependencies.settings) {
+                scheduleService.createDirectoryService(dependencies.settings)
             }
             val dashboard = remember(weekLoader) {
                 DashboardController(weekLoader, scope)
@@ -273,6 +279,7 @@ public fun App(dependencies: AppDependencies) {
                                 },
                                 onOpenNotes = { navigator.push(AppRoute.Notes) },
                                 onOpenMap = { navigator.selectTab(RootTab.MAP) },
+                                onOpenFreeRooms = { navigator.push(AppRoute.FreeAuditoriums) },
                                 onOpenSettings = { navigator.selectTab(RootTab.PROFILE) },
                                 onOpenSearch = { navigator.push(AppRoute.GlobalSearch()) },
                                 onOpenFavorites = { navigator.push(AppRoute.Favorites) },
@@ -387,6 +394,42 @@ public fun App(dependencies: AppDependencies) {
                         ) {
                             AboutPrivacyScreen(onBack = { navigator.pop() })
                         }
+                        AppRoute.FreeAuditoriums -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            val controller = remember(campusDirectory, scheduleService) {
+                                FreeAuditoriumsController(
+                                    directory = campusDirectory,
+                                    scheduleService = scheduleService,
+                                    scope = scope,
+                                )
+                            }
+                            LaunchedEffect(controller) { controller.start() }
+                            FreeAuditoriumsScreen(
+                                controller = controller,
+                                onOpenAuditorium = { oid, name ->
+                                    navigator.push(
+                                        AppRoute.AuditoriumSchedule(
+                                            auditoriumOid = oid.toString(),
+                                            name = name,
+                                        ),
+                                    )
+                                },
+                                onBack = { navigator.pop() },
+                            )
+                        }
+                        is AppRoute.AuditoriumSchedule -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            AuditoriumScheduleScreen(
+                                auditoriumOid = route.auditoriumOid.toLongOrNull() ?: 0L,
+                                name = route.name,
+                                scheduleService = scheduleService,
+                                onBack = { navigator.pop() },
+                            )
+                        }
                         else -> LaunchedEffect(route) { navigator.pop() }
                     }
                 }
@@ -485,6 +528,7 @@ private fun RootTabContent(
     onChooseSchedule: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenMap: () -> Unit,
+    onOpenFreeRooms: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenFavorites: () -> Unit,
@@ -502,6 +546,7 @@ private fun RootTabContent(
             onOpenSettings = onOpenSettings,
             onOpenNotes = onOpenNotes,
             onOpenMap = onOpenMap,
+            onOpenFreeRooms = onOpenFreeRooms,
             onOpenSearch = onOpenSearch,
             onOpenFavorites = onOpenFavorites,
         )

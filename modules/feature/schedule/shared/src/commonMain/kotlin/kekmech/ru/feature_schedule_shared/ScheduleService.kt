@@ -3,6 +3,7 @@ package kekmech.ru.feature_schedule_shared
 import kekmech.ru.ext_datetime.moscowDate
 import kekmech.ru.ext_datetime.startOfWeek
 import kekmech.ru.lib_mpei_api.MpeiScheduleApi
+import kekmech.ru.lib_settings.KeyValueStore
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DateTimeUnit
@@ -37,6 +38,10 @@ public class ScheduleService(
 
     private val idCache = mutableMapOf<String, Long>()
     private val idCacheLock = Mutex()
+
+    /** Creates a cached [CampusDirectoryService] sharing this service's API client. */
+    public fun createDirectoryService(store: KeyValueStore): CampusDirectoryService =
+        CampusDirectoryService(api = api, store = store)
 
     /** @param type `null` searches both the groups and the teachers. */
     public suspend fun search(query: String, type: ScheduleType? = null): List<SearchResult> {
