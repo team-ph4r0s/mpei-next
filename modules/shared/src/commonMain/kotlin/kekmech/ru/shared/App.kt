@@ -58,6 +58,8 @@ import kekmech.ru.shared.bars.BarsDirectoryScreen
 import kekmech.ru.shared.bars.BarsPortalScreen
 import kekmech.ru.shared.bars.BarsScreen
 import kekmech.ru.shared.bars.EmployeeSchedulesScreen
+import kekmech.ru.shared.bars.QrPresenterScreen
+import kekmech.ru.shared.bars.QrScannerScreen
 import kekmech.ru.shared.dashboard.DashboardScreen
 import kekmech.ru.shared.favorites.FavoritesScreen
 import kekmech.ru.shared.navigation.AppNavigator
@@ -94,6 +96,8 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val ROUTE_CROSSFADE_DURATION_MS = 160
 private const val ICS_MIME_TYPE = "text/calendar"
+private const val QR_LINK_FILE_NAME = "bars-qr-link.txt"
+private const val PLAIN_TEXT_MIME_TYPE = "text/plain"
 
 /** Unified v1.0 Compose Multiplatform entry point for MPEI.Hub. */
 @Composable
@@ -534,6 +538,33 @@ public fun App(dependencies: AppDependencies) {
                                 onBack = { navigator.pop() },
                             )
                         }
+                        AppRoute.QrScanner -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            QrScannerScreen(
+                                onOpenPortal = { url, title ->
+                                    navigator.pop()
+                                    navigator.push(AppRoute.BarsPortal(url, title))
+                                },
+                                onBack = { navigator.pop() },
+                            )
+                        }
+                        AppRoute.QrPresenter -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            QrPresenterScreen(
+                                onShareUrl = { url ->
+                                    shareTextFile(
+                                        fileName = QR_LINK_FILE_NAME,
+                                        mimeType = PLAIN_TEXT_MIME_TYPE,
+                                        content = url,
+                                    )
+                                },
+                                onBack = { navigator.pop() },
+                            )
+                        }
                         else -> LaunchedEffect(route) { navigator.pop() }
                     }
                 }
@@ -660,6 +691,13 @@ private fun RootTabContent(
             onOpenMap = onOpenMap,
             onOpenFreeRooms = onOpenFreeRooms,
             onOpenEmployeeSchedules = onOpenEmployeeSchedules,
+            onOpenQr = {
+                if (userRole == UserRole.STAFF) {
+                    onOpenQrPresenter()
+                } else {
+                    onOpenQrScanner()
+                }
+            },
             onOpenSearch = onOpenSearch,
             onOpenFavorites = onOpenFavorites,
         )
