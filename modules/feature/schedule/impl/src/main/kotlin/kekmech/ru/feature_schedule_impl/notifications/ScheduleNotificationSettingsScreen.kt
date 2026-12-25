@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -33,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_schedule_impl.notifications.reminders.ReminderKind
@@ -92,10 +89,6 @@ internal fun ScheduleNotificationSettingsScreen(
                     isChecking = state.isCheckingNow,
                     lastCheckTime = state.lastCheckTime,
                     onCheckNow = { viewModel.checkNow() },
-                )
-                StatisticsCard(
-                    totalChecks = state.totalChecks,
-                    changesDetected = state.totalChangesDetected,
                 )
             }
         }
@@ -324,70 +317,6 @@ private fun ImmediateCheckCard(
                     Text(stringResource(Strings.schedule_notifications_check_button))
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun StatisticsCard(
-    totalChecks: Int,
-    changesDetected: Int,
-) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(Strings.schedule_notifications_stats_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                StatItem(
-                    icon = Icons.Default.CheckCircle,
-                    label = stringResource(Strings.schedule_notifications_stats_checks),
-                    value = totalChecks.toString(),
-                )
-                StatItem(
-                    icon = Icons.Default.Notifications,
-                    label = stringResource(Strings.schedule_notifications_stats_changes),
-                    value = changesDetected.toString(),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatItem(
-    icon: ImageVector,
-    label: String,
-    value: String,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Column {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

@@ -35,16 +35,22 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import kekmech.ru.feature_bars_shared.BarsController
+import kekmech.ru.feature_bars_shared.BarsUiState
 import kekmech.ru.feature_map_shared.MapController
 import kekmech.ru.feature_notes_shared.NotesController
 import kekmech.ru.feature_schedule_shared.DashboardController
+import kekmech.ru.feature_schedule_shared.IcsExporter
 import kekmech.ru.feature_schedule_shared.RemindersController
 import kekmech.ru.feature_schedule_shared.ScheduleController
 import kekmech.ru.feature_schedule_shared.ScheduleType
 import kekmech.ru.feature_schedule_shared.ScheduleUiState
 import kekmech.ru.feature_schedule_shared.SelectedSchedule
 import kekmech.ru.feature_schedule_shared.WeekLoader
+import kekmech.ru.lib_settings.AppLanguage
+import kekmech.ru.lib_settings.KeyValueStore
 import kekmech.ru.lib_settings.ThemeMode
+import kekmech.ru.lib_settings.UserRole
+import kekmech.ru.lib_settings.UserSettings
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.notes_title
 import kekmech.ru.shared.bars.BarsScreen
@@ -57,10 +63,12 @@ import kekmech.ru.shared.navigation.DeepLinkRouter
 import kekmech.ru.shared.navigation.RootTab
 import kekmech.ru.shared.navigation.SwipeBackContainer
 import kekmech.ru.shared.notes.NotesScreen
+import kekmech.ru.shared.platform.shareTextFile
 import kekmech.ru.shared.schedule.SchedulePreviewRouteScreen
 import kekmech.ru.shared.schedule.ScheduleScreen
 import kekmech.ru.shared.search.GlobalSearchController
 import kekmech.ru.shared.search.GlobalSearchScreen
+import kekmech.ru.shared.settings.AboutPrivacyScreen
 import kekmech.ru.shared.settings.SettingsScreen
 import kekmech.ru.ui_kit_navigationbar.NavigationRailBreakpoint
 import kekmech.ru.ui_kit_topappbar.TopAppBar
@@ -69,9 +77,14 @@ import kekmech.ru.ui_map.TileLoader
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kekmech.ru.ui_theme.theme.MpeixThemeStyle
 import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 private const val ROUTE_CROSSFADE_DURATION_MS = 160
+private const val ICS_MIME_TYPE = "text/calendar"
+private const val SCHEDULE_CACHE_INDEX_KEY = "mpeix_schedule_weeks_index"
+private const val SCHEDULE_CACHE_INDEX_SEPARATOR = "\n"
 
 /** Unified v1.0 Compose Multiplatform entry point for MPEI.Hub. */
 @Composable
@@ -90,7 +103,11 @@ public fun App(dependencies: AppDependencies) {
     val notesStore = dependencies.notesStore
     val map = dependencies.map
     val reminderScheduler = dependencies.reminderScheduler
+    val userSettings = remember(dependencies.settings) { UserSettings(dependencies.settings) }
     var themeMode by remember { mutableStateOf(dependencies.themeSettings.mode) }
+    var userRole by remember { mutableStateOf(userSettings.role) }
+    var appLanguage by remember { mutableStateOf(userSettings.language) }
+    var profileStatusMessage by remember { mutableStateOf<String?>(null) }
     val themeStyle = when (themeMode) {
         ThemeMode.SYSTEM -> if (isSystemInDarkTheme()) MpeixThemeStyle.DARK else MpeixThemeStyle.LIGHT
         ThemeMode.LIGHT -> MpeixThemeStyle.LIGHT
@@ -125,6 +142,8 @@ public fun App(dependencies: AppDependencies) {
                 )
             }
             val tileLoader = remember(map) { TileLoader(scope, map.tiles) }
+            val barsState by barsController.state.collectAsState()
+            val isBarsSignedIn = barsState is BarsUiState.Content
             val scheduleState by schedule.state.collectAsState()
             // While searching for another schedule, the previously selected schedule stays active.
             val selected = when (val state = scheduleState) {
@@ -134,6 +153,9 @@ public fun App(dependencies: AppDependencies) {
             val currentTab = navigator.currentTab
             val currentRoute = navigator.currentRoute
             val showNavChrome = currentRoute is AppRoute.Root
+            LaunchedEffect(currentTab) {
+                if (currentTab != RootTab.PROFILE) profileStatusMessage = null
+            }
 
             // Favorites can change from the schedule tab or FavoritesScreen, so refresh on route/tab/schedule changes.
             val favoriteList = remember(currentTab, currentRoute, selected) { favorites.list() }
@@ -195,6 +217,56 @@ public fun App(dependencies: AppDependencies) {
                                     themeMode = mode
                                     dependencies.themeSettings.mode = mode
                                 },
+                                userRole = userRole,
+                                onUserRoleChange = { role ->
+                                    userRole = role
+                                    userSettings.role = role
+                                },
+                                appLanguage = appLanguage,
+                                onAppLanguageChange = { language ->
+                                    appLanguage = language
+                                    userSettings.language = language
+                                },
+                                isBarsSignedIn = isBarsSignedIn,
+                                onBarsLogout = {
+                                    barsController.signOut()
+                                    profileStatusMessage = "Вы вышли из БАРС"
+                                },
+                                onExportSchedule = {
+                                    val target = selected
+                                    if (target == null) {
+                                        profileStatusMessage = "Сначала выберите расписание"
+                                    } else {
+                                        profileStatusMessage = "Подготовка файла..."
+                                        scope.launch {
+                                            try {
+                                                val loaded = weekLoader.load(target, 0)
+                                                val ics = IcsExporter.export(loaded.schedule)
+                                                val fileName = IcsExporter.suggestedFileName(loaded.schedule)
+                                                val shared = shareTextFile(fileName, ICS_MIME_TYPE, ics)
+                                                profileStatusMessage = if (shared) {
+                                                    "Файл готов"
+                                                } else {
+                                                    "Не удалось поделиться"
+                                                }
+                                            } catch (cancelled: CancellationException) {
+                                                throw cancelled
+                                            } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
+                                                profileStatusMessage = "Не удалось экспортировать расписание"
+                                            }
+                                        }
+                                    }
+                                },
+                                onClearCache = {
+                                    val cleared = runCatching { clearScheduleCache(dependencies.settings) }.isSuccess
+                                    profileStatusMessage = if (cleared) {
+                                        "Кэш очищен"
+                                    } else {
+                                        "Не удалось очистить кэш"
+                                    }
+                                },
+                                onOpenAboutPrivacy = { navigator.push(AppRoute.AboutPrivacy) },
+                                profileStatusMessage = profileStatusMessage,
                                 onChooseSchedule = {
                                     schedule.startSearch()
                                     navigator.selectTab(RootTab.SCHEDULE)
@@ -300,6 +372,12 @@ public fun App(dependencies: AppDependencies) {
                                 onBack = { navigator.pop() },
                             )
                         }
+                        AppRoute.AboutPrivacy -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            AboutPrivacyScreen(onBack = { navigator.pop() })
+                        }
                         else -> LaunchedEffect(route) { navigator.pop() }
                     }
                 }
@@ -385,6 +463,16 @@ private fun RootTabContent(
     selected: SelectedSchedule?,
     themeMode: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
+    userRole: UserRole,
+    onUserRoleChange: (UserRole) -> Unit,
+    appLanguage: AppLanguage,
+    onAppLanguageChange: (AppLanguage) -> Unit,
+    isBarsSignedIn: Boolean,
+    onBarsLogout: () -> Unit,
+    onExportSchedule: () -> Unit,
+    onClearCache: () -> Unit,
+    onOpenAboutPrivacy: () -> Unit,
+    profileStatusMessage: String?,
     onChooseSchedule: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenMap: () -> Unit,
@@ -423,8 +511,28 @@ private fun RootTabContent(
             themeMode = themeMode,
             onThemeChange = onThemeChange,
             onBack = onBackFromProfile,
+            userRole = userRole,
+            onUserRoleChange = onUserRoleChange,
+            appLanguage = appLanguage,
+            onAppLanguageChange = onAppLanguageChange,
+            isBarsSignedIn = isBarsSignedIn,
+            onBarsLogout = onBarsLogout,
+            onExportSchedule = onExportSchedule,
+            onClearCache = onClearCache,
+            onOpenAboutPrivacy = onOpenAboutPrivacy,
+            statusMessage = profileStatusMessage,
+            showBackButton = false,
         )
     }
+}
+
+private fun clearScheduleCache(store: KeyValueStore) {
+    val index = store.getString(SCHEDULE_CACHE_INDEX_KEY)
+        ?.split(SCHEDULE_CACHE_INDEX_SEPARATOR)
+        ?.filter { it.isNotEmpty() }
+        .orEmpty()
+    index.forEach(store::remove)
+    store.remove(SCHEDULE_CACHE_INDEX_KEY)
 }
 
 @Composable
