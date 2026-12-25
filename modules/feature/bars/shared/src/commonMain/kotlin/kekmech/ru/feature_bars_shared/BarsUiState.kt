@@ -3,6 +3,7 @@ package kekmech.ru.feature_bars_shared
 import kekmech.ru.lib_bars_parser.BarsDiscipline
 import kekmech.ru.lib_bars_parser.BarsMetaItem
 import kekmech.ru.lib_bars_parser.BarsRating
+import kekmech.ru.lib_bars_parser.BarsRole
 import kekmech.ru.lib_bars_parser.BarsSemester
 import kekmech.ru.lib_bars_parser.BarsSummaryPage
 import kekmech.ru.lib_bars_parser.BarsTwoFactorPage
@@ -53,6 +54,12 @@ sealed interface BarsUiState {
         val loading: Boolean = false,
         /** Why the last request failed; what is shown is the data of the request before it. */
         val error: String? = null,
+        /** The role currently selected in the BARS cabinet. */
+        val activeRole: BarsRole = BarsRole.STUDENT,
+        /** The roles available to this account in the BARS cabinet. */
+        val availableRoles: Set<BarsRole> = setOf(BarsRole.STUDENT),
+        /** True when displaying a cached offline snapshot because the portal could not be reached. */
+        val offline: Boolean = false,
     ) : BarsUiState {
 
         val semesterName: String? get() = semesters.firstOrNull { it.id == semesterId }?.name

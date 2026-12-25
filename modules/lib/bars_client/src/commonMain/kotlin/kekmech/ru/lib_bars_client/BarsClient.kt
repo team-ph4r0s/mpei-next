@@ -21,6 +21,7 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 import io.ktor.http.takeFrom
+import io.ktor.util.date.getTimeMillis
 import io.ktor.utils.io.cancel
 import io.ktor.utils.io.readAvailable
 import kekmech.ru.lib_http.createPageHttpClient
@@ -36,6 +37,7 @@ import kekmech.ru.lib_bars_parser.BarsSendCodeResult
 import kekmech.ru.lib_bars_parser.BarsSummaryPage
 import kekmech.ru.lib_bars_parser.BarsTwoFactorPage
 import kekmech.ru.lib_bars_parser.BarsTwoFactorProvider
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -97,7 +99,12 @@ class BarsClient(
     private var pending: BarsTwoFactorPage? = null
 
     /** True while the cookies belong to a signed-in session, so a change of them has to be saved. */
+    @Volatile
     private var signedIn = false
+
+    /** Immutable snapshot of the active jar cookies for lock-free reads by [portalCookies]. Never log these values! */
+    @Volatile
+    private var cachedCookies: List<BarsCookie> = emptyList()
 
     /** The student whose pages are asked for, known after the sign-in or the first page. */
     override var studentId: String? = null
@@ -302,6 +309,7 @@ class BarsClient(
         jar = newJar(stored.cookies)
         http = createHttp()
         studentId = stored.studentId
+        cachedCookies = stored.cookies.toList()
         signedIn = true
         true
     }
@@ -312,6 +320,15 @@ class BarsClient(
             runCatching { send(HttpMethod.Get, endpoints.logout) }
             resetSession()
             sessionStore.clear()
+        }
+    }
+
+    /** @see BarsApi.portalCookies */
+    override fun portalCookies(): List<BarsCookie> {
+        if (!signedIn) return emptyList()
+        val nowMillis = getTimeMillis()
+        return cachedCookies.filter { cookie ->
+            isPortalHost(cookie.domain) && (cookie.expiresAtMillis == null || cookie.expiresAtMillis > nowMillis)
         }
     }
 
@@ -347,8 +364,8 @@ class BarsClient(
                 pending = null
                 val students = BarsHtmlParser.parseStudentList(body)
                 rememberStudent(response)
-                signedIn = true
                 saveSession()
+                signedIn = true
                 BarsLoginResult.LoggedIn(studentId, students)
             }
             BarsPageKind.UNKNOWN -> {
@@ -394,6 +411,7 @@ class BarsClient(
         BarsPageKind.LOGIN, BarsPageKind.TWO_FACTOR -> {
             if (signedIn) {
                 signedIn = false
+                cachedCookies = emptyList()
                 sessionStore.clear()
             }
             BarsSessionExpiredException()
@@ -442,16 +460,26 @@ class BarsClient(
         pending = null
         studentId = null
         signedIn = false
+        cachedCookies = emptyList()
     }
 
     private fun newJar(cookies: List<BarsCookie> = emptyList()): BarsCookieJar =
         BarsCookieJar(cookies).also { created ->
             // BARS renews the cookies while the session is used, the renewed ones are the ones to keep
-            created.onChanged = { if (signedIn) saveSession() }
+            created.onChanged = {
+                if (signedIn && jar === created) saveSession()
+            }
         }
 
     private suspend fun saveSession() {
-        sessionStore.save(BarsStoredSession(cookies = jar.snapshot(), studentId = studentId))
+        val snapshot = jar.snapshot()
+        cachedCookies = snapshot
+        sessionStore.save(BarsStoredSession(cookies = snapshot, studentId = studentId))
+    }
+
+    private fun isPortalHost(domain: String): Boolean {
+        val normalized = domain.trim().lowercase().removePrefix(".")
+        return normalized == PORTAL_HOST
     }
 
     private fun createHttp(): HttpClient = createPageHttpClient(
@@ -562,6 +590,7 @@ class BarsClient(
     }
 
     private companion object {
+        const val PORTAL_HOST = "bars.mpei.ru"
         const val SERVER_ERROR = 500
         val REDIRECTS = setOf(301, 302, 303, 307, 308)
         val PRESERVE_REDIRECTS = setOf(307, 308)

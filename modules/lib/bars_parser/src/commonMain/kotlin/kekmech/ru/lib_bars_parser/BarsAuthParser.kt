@@ -6,10 +6,8 @@ import com.fleeksoft.ksoup.nodes.Document
 private val AF2_CALL = Regex(
     """af2_code_send\(\s*['"]([^'"]*)['"]\s*,\s*['"]([^'"]*)['"]\s*,\s*['"](\d+)['"](?:\s*,\s*['"](\d+)['"])?\s*\)""",
 )
-private val JSON_SUCCESS = Regex(""""success"\s*:\s*(true|false)""")
-private val JSON_MESSAGE = Regex(""""message"\s*:\s*"((?:[^"\\]|\\.)*)"""")
-private val JSON_ERROR = Regex(""""error"\s*:\s*"((?:[^"\\]|\\.)*)"""")
-private val JSON_ESCAPE = Regex("""\\(u[0-9a-fA-F]{4}|["\\/bfnrt])""")
+private const val MAX_JSON_DEPTH = 64
+private val EMPTY_SEND_CODE_RESULT = BarsSendCodeResult(success = null, message = null, error = null)
 
 /**
  * Parser of the pages of the sign-in: the form with the login and the password and the page of the second factor.
@@ -96,11 +94,7 @@ object BarsAuthParser {
     fun parseFormError(html: String): String? = findError(Ksoup.parse(html))
 
     /** The answer of the request that sends a code. Anything that is not understood stays null. */
-    fun parseSendCodeResult(json: String): BarsSendCodeResult = BarsSendCodeResult(
-        success = JSON_SUCCESS.find(json)?.groupValues?.get(1)?.toBooleanStrictOrNull(),
-        message = JSON_MESSAGE.find(json)?.groupValues?.get(1)?.let(::decodeJsonEscapes),
-        error = JSON_ERROR.find(json)?.groupValues?.get(1)?.let(::decodeJsonEscapes),
-    )
+    fun parseSendCodeResult(json: String): BarsSendCodeResult = JsonScanner(json).parseSendCodeResult()
 
     private fun findError(document: Document): String? =
         document.select(".alert-danger, .field-validation-error, .validation-summary-errors")
@@ -129,18 +123,243 @@ object BarsAuthParser {
             else -> BarsTwoFactorKind.MAX
         }
     }
+}
 
-    /** The text was cut out of a JSON string by a regular expression: `'MAX'` has to become `'MAX'`. */
-    private fun decodeJsonEscapes(raw: String): String = JSON_ESCAPE.replace(raw) { match ->
-        val code = match.groupValues[1]
-        when (code[0]) {
-            'u' -> code.substring(1).toInt(16).toChar().toString()
-            'b' -> "\b"
-            'f' -> "\u000C"
-            'n' -> "\n"
-            'r' -> "\r"
-            't' -> "\t"
-            else -> code // \" \\ \/
+/**
+ * Minimal RFC 8259 JSON object scanner extracting only top-level `success`, `message`, and `error` fields.
+ * Nested objects and arrays are fully validated and skipped without leaking duplicate inner keys.
+ */
+private class JsonScanner(private val input: String) {
+    private var pos = 0
+
+    fun parseSendCodeResult(): BarsSendCodeResult {
+        skipWhitespace()
+        if (!consume('{')) return EMPTY_SEND_CODE_RESULT
+
+        skipWhitespace()
+        if (consume('}')) return EMPTY_SEND_CODE_RESULT
+
+        var success: Boolean? = null
+        var message: String? = null
+        var error: String? = null
+
+        while (true) {
+            skipWhitespace()
+            val key = readString() ?: return EMPTY_SEND_CODE_RESULT
+            skipWhitespace()
+            if (!consume(':')) return EMPTY_SEND_CODE_RESULT
+            skipWhitespace()
+
+            when (key) {
+                "success" -> {
+                    val ch = peek() ?: return EMPTY_SEND_CODE_RESULT
+                    success = when (ch) {
+                        't' -> if (consumeLiteral("true")) true else return EMPTY_SEND_CODE_RESULT
+                        'f' -> if (consumeLiteral("false")) false else return EMPTY_SEND_CODE_RESULT
+                        else -> {
+                            if (!skipValue(depth = 1)) return EMPTY_SEND_CODE_RESULT
+                            null
+                        }
+                    }
+                }
+                "message" -> {
+                    message = readStringOrSkip() ?: if (wasValidNonString) null else return EMPTY_SEND_CODE_RESULT
+                }
+                "error" -> {
+                    error = readStringOrSkip() ?: if (wasValidNonString) null else return EMPTY_SEND_CODE_RESULT
+                }
+                else -> if (!skipValue(depth = 1)) return EMPTY_SEND_CODE_RESULT
+            }
+
+            skipWhitespace()
+            when {
+                consume(',') -> continue
+                consume('}') -> break
+                else -> return EMPTY_SEND_CODE_RESULT
+            }
         }
+
+        skipWhitespace()
+        return if (pos == input.length) {
+            BarsSendCodeResult(success = success, message = message, error = error)
+        } else {
+            EMPTY_SEND_CODE_RESULT
+        }
+    }
+
+    private var wasValidNonString = false
+
+    private fun readStringOrSkip(): String? {
+        wasValidNonString = false
+        if (peek() == '"') return readString()
+        wasValidNonString = skipValue(depth = 1)
+        return null
+    }
+
+    private fun readString(): String? {
+        val sb = StringBuilder()
+        return if (scanString(sb)) sb.toString() else null
+    }
+
+    private fun scanString(target: StringBuilder?): Boolean {
+        if (!consume('"')) return false
+        while (pos < input.length) {
+            val ch = input[pos++]
+            when {
+                ch == '"' -> return true
+                ch == '\\' -> if (!readEscape(target)) return false
+                ch.code < 0x20 -> return false
+                else -> target?.append(ch)
+            }
+        }
+        return false
+    }
+
+    private fun readEscape(target: StringBuilder?): Boolean {
+        if (pos >= input.length) return false
+        return when (input[pos++]) {
+            '"' -> { target?.append('"'); true }
+            '\\' -> { target?.append('\\'); true }
+            '/' -> { target?.append('/'); true }
+            'b' -> { target?.append('\b'); true }
+            'f' -> { target?.append('\u000C'); true }
+            'n' -> { target?.append('\n'); true }
+            'r' -> { target?.append('\r'); true }
+            't' -> { target?.append('\t'); true }
+            'u' -> readUnicodeEscape(target)
+            else -> false
+        }
+    }
+
+    private fun readUnicodeEscape(target: StringBuilder?): Boolean {
+        val high = readHex4() ?: return false
+        if (high in 0xD800..0xDBFF) {
+            if (pos + 2 > input.length || input[pos] != '\\' || input[pos + 1] != 'u') return false
+            pos += 2
+            val low = readHex4() ?: return false
+            if (low !in 0xDC00..0xDFFF) return false
+            target?.append(high.toChar())
+            target?.append(low.toChar())
+        } else if (high in 0xDC00..0xDFFF) {
+            return false
+        } else {
+            target?.append(high.toChar())
+        }
+        return true
+    }
+
+    private fun readHex4(): Int? {
+        if (pos + 4 > input.length) return null
+        var value = 0
+        repeat(4) {
+            val digit = input[pos++].digitToIntOrNull(16) ?: return null
+            value = (value shl 4) or digit
+        }
+        return value
+    }
+
+    private fun skipValue(depth: Int): Boolean {
+        if (depth > MAX_JSON_DEPTH) return false
+        val ch = peek() ?: return false
+        return when (ch) {
+            '"' -> scanString(target = null)
+            '{' -> skipObject(depth)
+            '[' -> skipArray(depth)
+            't' -> consumeLiteral("true")
+            'f' -> consumeLiteral("false")
+            'n' -> consumeLiteral("null")
+            '-', in '0'..'9' -> skipNumber()
+            else -> false
+        }
+    }
+
+    private fun skipObject(depth: Int): Boolean {
+        if (!consume('{')) return false
+        skipWhitespace()
+        if (consume('}')) return true
+        while (true) {
+            skipWhitespace()
+            if (!scanString(target = null)) return false
+            skipWhitespace()
+            if (!consume(':')) return false
+            skipWhitespace()
+            if (!skipValue(depth + 1)) return false
+            skipWhitespace()
+            when {
+                consume(',') -> continue
+                consume('}') -> return true
+                else -> return false
+            }
+        }
+    }
+
+    private fun skipArray(depth: Int): Boolean {
+        if (!consume('[')) return false
+        skipWhitespace()
+        if (consume(']')) return true
+        while (true) {
+            skipWhitespace()
+            if (!skipValue(depth + 1)) return false
+            skipWhitespace()
+            when {
+                consume(',') -> continue
+                consume(']') -> return true
+                else -> return false
+            }
+        }
+    }
+
+    private fun skipNumber(): Boolean {
+        consume('-')
+        val first = peek() ?: return false
+        when {
+            first == '0' -> pos++
+            first in '1'..'9' -> {
+                pos++
+                while (pos < input.length && input[pos] in '0'..'9') pos++
+            }
+            else -> return false
+        }
+        if (consume('.') && !skipDigits()) return false
+        val exp = peek()
+        if (exp == 'e' || exp == 'E') {
+            pos++
+            if (peek() == '+' || peek() == '-') pos++
+            if (!skipDigits()) return false
+        }
+        return true
+    }
+
+    private fun skipDigits(): Boolean {
+        val start = pos
+        while (pos < input.length && input[pos] in '0'..'9') pos++
+        return pos > start
+    }
+
+    private fun skipWhitespace() {
+        while (pos < input.length) {
+            when (input[pos]) {
+                ' ', '\t', '\r', '\n' -> pos++
+                else -> return
+            }
+        }
+    }
+
+    private fun peek(): Char? = if (pos < input.length) input[pos] else null
+
+    private fun consume(expected: Char): Boolean {
+        if (pos < input.length && input[pos] == expected) {
+            pos++
+            return true
+        }
+        return false
+    }
+
+    private fun consumeLiteral(literal: String): Boolean {
+        if (input.startsWith(literal, startIndex = pos)) {
+            pos += literal.length
+            return true
+        }
+        return false
     }
 }

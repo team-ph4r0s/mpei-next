@@ -5,6 +5,7 @@ import kekmech.ru.lib_bars_client.BarsLoginResult
 import kekmech.ru.lib_bars_client.BarsNetworkException
 import kekmech.ru.lib_bars_client.BarsSessionExpiredException
 import kekmech.ru.lib_bars_parser.BarsMarksPage
+import kekmech.ru.lib_bars_parser.BarsRole
 import kekmech.ru.lib_bars_parser.BarsTwoFactorProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 class BarsController(
     private val api: BarsApi,
     private val scope: CoroutineScope,
+    private val snapshotCache: BarsSnapshotCache? = null,
 ) {
 
     private val mutableState = MutableStateFlow<BarsUiState>(BarsUiState.Starting)
@@ -36,7 +38,12 @@ class BarsController(
         mutableState.value = BarsUiState.Starting
         scope.launch {
             mutableState.value = guardState(onError = { BarsUiState.Failed(describe(it)) }) {
-                if (api.restoreSession()) openContent() else BarsUiState.SignIn()
+                if (api.restoreSession()) {
+                    openContent(allowOfflineFallback = true)
+                } else {
+                    snapshotCache?.clear()
+                    BarsUiState.SignIn()
+                }
             }
         }
     }
@@ -109,6 +116,15 @@ class BarsController(
         reload(current, semesterId, current.tab)
     }
 
+    /** Switches the active BARS role when [role] is available for the signed-in account. */
+    fun selectRole(role: BarsRole) {
+        val current = mutableState.value as? BarsUiState.Content ?: return
+        if (current.loading || role !in current.availableRoles || role == current.activeRole) return
+        val updated = current.copy(activeRole = role)
+        mutableState.value = updated
+        persistSnapshot(updated)
+    }
+
     fun selectTab(tab: BarsTab) {
         val current = mutableState.value as? BarsUiState.Content ?: return
         if (current.loading || tab == current.tab) return
@@ -117,7 +133,9 @@ class BarsController(
             mutableState.value = current.copy(tab = tab, loading = true, error = null)
             scope.launch {
                 mutableState.value = contentGuard(current.copy(tab = tab)) {
-                    it.copy(summary = api.loadSummary(semesterId), loading = false)
+                    val updated = it.copy(summary = api.loadSummary(semesterId), loading = false, offline = false)
+                    persistSnapshot(updated)
+                    updated
                 }
             }
         } else if (tab == BarsTab.ATTENDANCE && current.attendance == null) {
@@ -125,7 +143,9 @@ class BarsController(
             mutableState.value = current.copy(tab = tab, loading = true, error = null)
             scope.launch {
                 mutableState.value = contentGuard(current.copy(tab = tab)) {
-                    it.copy(attendance = loadAttendance(), loading = false)
+                    val updated = it.copy(attendance = loadAttendance(), loading = false, offline = false)
+                    persistSnapshot(updated)
+                    updated
                 }
             }
         } else {
@@ -143,6 +163,7 @@ class BarsController(
     }
 
     fun signOut() {
+        snapshotCache?.clear()
         scope.launch {
             attempt(onError = { Unit }) { api.logout() }
             mutableState.value = BarsUiState.SignIn()
@@ -158,14 +179,17 @@ class BarsController(
                 val rating = attempt(onError = { null }) { api.loadRating(semesterId) }
                 val summary = if (tab == BarsTab.SUMMARY) api.loadSummary(semesterId) else null
                 val attendance = if (tab == BarsTab.ATTENDANCE) loadAttendance() else null
-                it.copy(
+                val updated = it.copy(
                     semesterId = semesterId,
                     disciplines = part.disciplines,
                     rating = rating,
                     summary = summary,
                     attendance = attendance,
                     loading = false,
+                    offline = false,
                 )
+                persistSnapshot(updated)
+                updated
             }
         }
     }
@@ -174,10 +198,12 @@ class BarsController(
         is BarsLoginResult.LoggedIn ->
             if (result.studentId == null && result.students.isNotEmpty()) {
                 // The pages of a student are asked for by his id, and which of several is the user's is not a guess
+                snapshotCache?.clear()
                 attempt(onError = { Unit }) { api.logout() }
                 BarsUiState.SignIn(error = "На этом аккаунте несколько студентов, такой вход пока не поддерживается")
             } else {
-                openContent()
+                snapshotCache?.clear()
+                openContent(allowOfflineFallback = false)
             }
         is BarsLoginResult.TwoFactorRequired -> BarsUiState.Code(
             page = result.page,
@@ -186,8 +212,39 @@ class BarsController(
         is BarsLoginResult.Rejected -> BarsUiState.SignIn(error = result.message)
     }
 
-    private suspend fun openContent(): BarsUiState =
-        guardState(onError = { BarsUiState.Failed(describe(it)) }) { content(api.loadMarksPage()) }
+    private suspend fun openContent(allowOfflineFallback: Boolean): BarsUiState =
+        guardState(
+            onError = { failure ->
+                val cached = if (allowOfflineFallback) snapshotCache?.read() else null
+                if (cached != null) {
+                    offlineContent(cached, describe(failure))
+                } else {
+                    BarsUiState.Failed(describe(failure))
+                }
+            },
+        ) {
+            val fresh = content(api.loadMarksPage())
+            persistSnapshot(fresh)
+            fresh
+        }
+
+    private fun offlineContent(snapshot: BarsSnapshot, error: String): BarsUiState.Content {
+        val role = if (snapshot.activeRole in snapshot.content.availableRoles) {
+            snapshot.activeRole
+        } else {
+            snapshot.content.activeRole
+        }
+        return snapshot.content.copy(
+            activeRole = role,
+            loading = false,
+            offline = true,
+            error = error,
+        )
+    }
+
+    private fun persistSnapshot(content: BarsUiState.Content) {
+        snapshotCache?.write(BarsSnapshot(content = content, activeRole = content.activeRole))
+    }
 
     private fun content(page: BarsMarksPage) = BarsUiState.Content(
         studentName = page.studentName,
@@ -217,6 +274,7 @@ class BarsController(
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (expired: BarsSessionExpiredException) {
+        snapshotCache?.clear()
         BarsUiState.SignIn(error = "Сессия закончилась, войдите снова")
     } catch (failure: Exception) {
         onError(failure)

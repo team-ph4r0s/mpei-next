@@ -9,6 +9,7 @@ import kekmech.ru.lib_bars_parser.BarsDiscipline
 import kekmech.ru.lib_bars_parser.BarsMarksPage
 import kekmech.ru.lib_bars_parser.BarsMarksPart
 import kekmech.ru.lib_bars_parser.BarsRating
+import kekmech.ru.lib_bars_parser.BarsRole
 import kekmech.ru.lib_bars_parser.BarsSemester
 import kekmech.ru.lib_bars_parser.BarsSendCodeResult
 import kekmech.ru.lib_bars_parser.BarsSummaryPage
@@ -21,7 +22,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -381,6 +384,102 @@ class BarsControllerTest {
         assertEquals(BarsUiState.SignIn(), controller.state.value)
         assertTrue("logout" in api.calls)
     }
+
+    @Test
+    fun `selectRole switches active role and persists it to snapshot cache`() = runTest(UnconfinedTestDispatcher()) {
+        val cache = InMemoryBarsSnapshotCache()
+        cache.write(BarsSnapshot(content = multiRoleContent(activeRole = BarsRole.STUDENT)))
+        api.restored = true
+        api.marksError = RuntimeException("offline")
+        val controller = BarsController(api, this, cache)
+
+        controller.start()
+        val offlineState = assertIs<BarsUiState.Content>(controller.state.value)
+        assertTrue(offlineState.offline)
+        assertEquals(BarsRole.STUDENT, offlineState.activeRole)
+
+        controller.selectRole(BarsRole.TEACHER)
+
+        val updated = assertIs<BarsUiState.Content>(controller.state.value)
+        assertEquals(BarsRole.TEACHER, updated.activeRole)
+        assertTrue(updated.offline)
+        val cached = assertNotNull(cache.read())
+        assertEquals(BarsRole.TEACHER, cached.activeRole)
+        assertEquals(BarsRole.TEACHER, cached.content.activeRole)
+        assertFalse(cached.content.offline)
+    }
+
+    @Test
+    fun `selectRole ignores a role that is not available`() = runTest(UnconfinedTestDispatcher()) {
+        val cache = InMemoryBarsSnapshotCache()
+        cache.write(BarsSnapshot(content = multiRoleContent(activeRole = BarsRole.STUDENT)))
+        api.restored = true
+        api.marksError = RuntimeException("offline")
+        val controller = BarsController(api, this, cache)
+
+        controller.start()
+        controller.selectRole(BarsRole.DEPARTMENT_HEAD)
+
+        val state = assertIs<BarsUiState.Content>(controller.state.value)
+        assertEquals(BarsRole.STUDENT, state.activeRole)
+        assertEquals(BarsRole.STUDENT, assertNotNull(cache.read()).activeRole)
+    }
+
+    @Test
+    fun `sign out clears snapshot cache even if logout fails`() = runTest(UnconfinedTestDispatcher()) {
+        val cache = InMemoryBarsSnapshotCache()
+        api.restored = true
+        api.logoutError = RuntimeException("offline")
+        val controller = BarsController(api, this, cache)
+
+        controller.start()
+        assertNotNull(cache.read())
+
+        controller.signOut()
+
+        assertNull(cache.read())
+        assertEquals(BarsUiState.SignIn(), controller.state.value)
+    }
+
+    @Test
+    fun `session expiry clears snapshot cache and does not show offline data`() = runTest(UnconfinedTestDispatcher()) {
+        val cache = InMemoryBarsSnapshotCache()
+        cache.write(BarsSnapshot(content = multiRoleContent(activeRole = BarsRole.TEACHER)))
+        api.restored = true
+        api.marksError = BarsSessionExpiredException()
+        val controller = BarsController(api, this, cache)
+
+        controller.start()
+
+        assertNull(cache.read())
+        val state = assertIs<BarsUiState.SignIn>(controller.state.value)
+        assertEquals("Сессия закончилась, войдите снова", state.error)
+    }
+
+    @Test
+    fun `missing saved session clears snapshot cache`() = runTest(UnconfinedTestDispatcher()) {
+        val cache = InMemoryBarsSnapshotCache()
+        cache.write(BarsSnapshot(content = multiRoleContent(activeRole = BarsRole.STUDENT)))
+        api.restored = false
+        val controller = BarsController(api, this, cache)
+
+        controller.start()
+
+        assertNull(cache.read())
+        assertEquals(BarsUiState.SignIn(), controller.state.value)
+    }
+
+    private fun multiRoleContent(activeRole: BarsRole) = BarsUiState.Content(
+        studentName = "Иванов Иван",
+        group = "ТЕСТ-01",
+        meta = emptyList(),
+        semesters = listOf(BarsSemester("27", "Весна", selected = true)),
+        semesterId = "27",
+        disciplines = listOf(discipline("Химия")),
+        rating = BarsRating("27", emptyList(), emptyList()),
+        activeRole = activeRole,
+        availableRoles = setOf(BarsRole.STUDENT, BarsRole.TEACHER),
+    )
 
     private fun kotlinx.coroutines.test.TestScope.signInScreen(): BarsController =
         BarsController(api, this).also { it.start() }

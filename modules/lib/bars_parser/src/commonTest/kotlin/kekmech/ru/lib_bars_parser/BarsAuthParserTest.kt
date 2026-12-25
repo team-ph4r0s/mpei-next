@@ -158,6 +158,144 @@ class BarsAuthParserTest {
     }
 
     @Test
+    fun `ignores nested objects and arrays with duplicate field names`() {
+        val json = """
+            {
+                "data": {
+                    "success": false,
+                    "message": "nested message",
+                    "error": "nested error",
+                    "items": [{"success": false, "message": "deep"}]
+                },
+                "raw": "{\"success\":false,\"error\":\"quoted\"}",
+                "success": true,
+                "message": "top level"
+            }
+        """.trimIndent()
+
+        val result = BarsAuthParser.parseSendCodeResult(json)
+
+        assertEquals(true, result.success)
+        assertEquals("top level", result.message)
+        assertNull(result.error)
+    }
+
+    @Test
+    fun `decodes unicode cyrillic surrogate pairs and standard escapes`() {
+        val json = """{"success":true,"message":"\u041a\u043e\u0434 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\n\t\"MAX\"\\\/ok\b\f\r \uD834\uDD1E"}"""
+
+        val result = BarsAuthParser.parseSendCodeResult(json)
+
+        assertEquals(true, result.success)
+        assertEquals("Код отправлен\n\t\"MAX\"\\/ok\b\u000C\r \uD834\uDD1E", result.message)
+        assertNull(result.error)
+    }
+
+    @Test
+    fun `decodes escaped top level field names`() {
+        val json = """{"\u0073uccess":true,"\u006dessage":"ok","\u0065rror":"warn"}"""
+
+        val result = BarsAuthParser.parseSendCodeResult(json)
+
+        assertEquals(true, result.success)
+        assertEquals("ok", result.message)
+        assertEquals("warn", result.error)
+    }
+
+    @Test
+    fun `handles arbitrary whitespace and missing or non matching typed fields`() {
+        val result = BarsAuthParser.parseSendCodeResult(
+            " \t\r\n { \n \"success\" \t : true , \r\n \"count\" : -12.5e+2 , \"flag\" : null } \n ",
+        )
+        assertEquals(true, result.success)
+        assertNull(result.message)
+        assertNull(result.error)
+
+        val wrongTypes = BarsAuthParser.parseSendCodeResult(
+            """{"success":"true","message":123,"error":false}""",
+        )
+        assertNull(wrongTypes.success)
+        assertNull(wrongTypes.message)
+        assertNull(wrongTypes.error)
+
+        val nestedWrongTypes = BarsAuthParser.parseSendCodeResult(
+            """{"success":{"nested":true},"message":["a","b"],"error":null}""",
+        )
+        assertNull(nestedWrongTypes.success)
+        assertNull(nestedWrongTypes.message)
+        assertNull(nestedWrongTypes.error)
+    }
+
+    @Test
+    fun `handles empty object and duplicate top level keys`() {
+        val empty = BarsAuthParser.parseSendCodeResult("{}")
+        assertNull(empty.success)
+        assertNull(empty.message)
+        assertNull(empty.error)
+
+        val overwritten = BarsAuthParser.parseSendCodeResult("""{"success":false,"message":"old","success":true,"message":""}""")
+        assertEquals(true, overwritten.success)
+        assertEquals("", overwritten.message)
+        assertNull(overwritten.error)
+    }
+
+    @Test
+    fun `returns nulls for empty blank non object and malformed json`() {
+        val samples = listOf(
+            "",
+            "   \t\n  ",
+            """[{"success":true,"message":"array"}]""",
+            """"just a string"""",
+            "true",
+            "123",
+            "null",
+            """{"success":true""",
+            """{"success":true,}""",
+            """{"success":true} trailing""",
+            """{success:true}""",
+            """{"success":tru}""",
+            """{"success":true,"message":"unterminated}""",
+            """{"a":01,"success":true}""",
+            """{"a":1.,"success":true}""",
+            """{"a":1e,"success":true}""",
+            """{"success":true,"raw":"bad\ncontrol"}""".replace("\\n", "\n"),
+        )
+
+        samples.forEach { sample ->
+            val result = BarsAuthParser.parseSendCodeResult(sample)
+            assertNull(result.success, "Expected null success for: $sample")
+            assertNull(result.message, "Expected null message for: $sample")
+            assertNull(result.error, "Expected null error for: $sample")
+        }
+    }
+
+    @Test
+    fun `returns nulls for invalid escapes and excessive nesting depth`() {
+        val invalidEscapes = listOf(
+            """{"success":true,"message":"\x41"}""",
+            """{"success":true,"message":"\u123"}""",
+            """{"success":true,"message":"\u123Z"}""",
+            """{"success":true,"message":"\uD834"}""",
+            """{"success":true,"message":"\uD834\u0041"}""",
+            """{"success":true,"message":"\uDD1E"}""",
+        )
+
+        invalidEscapes.forEach { sample ->
+            val result = BarsAuthParser.parseSendCodeResult(sample)
+            assertNull(result.success, "Expected null success for: $sample")
+            assertNull(result.message, "Expected null message for: $sample")
+            assertNull(result.error, "Expected null error for: $sample")
+        }
+
+        val depth = 80
+        val deepJson = """{"a":""" + "[".repeat(depth) + "]".repeat(depth) + ""","success":true}"""
+        val deepResult = BarsAuthParser.parseSendCodeResult(deepJson)
+        assertNull(deepResult.success)
+        assertNull(deepResult.message)
+        assertNull(deepResult.error)
+    }
+
+    @Test
     fun `a page after the sign-in is the marks page and not the form`() {
         assertTrue(BarsHtmlParser.detectPage("""<div id="div-Student_SemesterSheet__Mark"></div>""") == BarsPageKind.MARKS)
     }

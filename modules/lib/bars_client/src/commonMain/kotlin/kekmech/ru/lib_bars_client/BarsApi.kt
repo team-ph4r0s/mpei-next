@@ -49,4 +49,7 @@ interface BarsApi {
     suspend fun loadAttendance(semesterId: String? = null, studentId: String? = null): BarsAttendance
 
     suspend fun logout()
+
+    /** Returns active `bars.mpei.ru` session cookies for secure portal WebView sync. Never log these values! */
+    fun portalCookies(): List<BarsCookie> = emptyList()
 }
