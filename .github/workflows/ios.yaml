@@ -12,11 +12,12 @@ on:
   push:
     branches:
       - main
-      - ccr-5000a5ce-bvdz0t
     paths:
       - "iosApp/**"
       - "modules/shared/**"
       - "modules/ext/**"
+      - "modules/lib/bars_parser/**"
+      - "modules/lib/bars_client/**"
       - "modules/lib/coroutines/**"
       - "modules/lib/elm/**"
       - "modules/lib/settings/**"
@@ -28,8 +29,12 @@ on:
       - "modules/lib/elm_ui/**"
       - "modules/ui/**"
       - "modules/feature/schedule/shared/**"
+      - "modules/feature/notes/shared/**"
+      - "modules/feature/map/shared/**"
+      - "modules/feature/bars/shared/**"
       - "modules/res/**"
       - "gradle/libs.versions.toml"
+      - "gradle/mpeix.versions.toml"
       - "build-logic/**"
       - ".github/workflows/ios.yaml"
 
@@ -66,13 +71,13 @@ jobs:
             'kotlin.daemon.jvm.options=-Xmx3g' \
             'kotlin.native.jvmArgs=-Xmx4g' >> ~/.gradle/gradle.properties
 
-      # The multiplatform foundation (M1) is not part of the app yet: check that it compiles for the iOS targets
+      # Check that the shared KMP modules compile for the iOS simulator target (--continue reports all errors at once)
       - name: Compile the KMP foundation for iOS
-        run: ./gradlew --continue :ext_kotlin:compileKotlinIosSimulatorArm64 :ext_koin:compileKotlinIosSimulatorArm64 :lib_coroutines:compileKotlinIosSimulatorArm64 :lib_elm:compileKotlinIosSimulatorArm64 :ext_datetime:compileKotlinIosSimulatorArm64 :lib_settings:compileKotlinIosSimulatorArm64 :lib_http:compileKotlinIosSimulatorArm64 :lib_mpei_api:compileKotlinIosSimulatorArm64 :lib_navigator:compileKotlinIosSimulatorArm64 :lib_navigator_compose:compileKotlinIosSimulatorArm64 :lib_elm_ui:compileKotlinIosSimulatorArm64 :ui_theme:compileKotlinIosSimulatorArm64 :ui_icons:compileKotlinIosSimulatorArm64 :ui_kit_buttons:compileKotlinIosSimulatorArm64 :ui_kit_dialogs:compileKotlinIosSimulatorArm64 :ui_map:compileKotlinIosSimulatorArm64 :ui_kit_lists:compileKotlinIosSimulatorArm64 :ui_kit_navigationbar:compileKotlinIosSimulatorArm64 :ui_kit_segmented:compileKotlinIosSimulatorArm64 :ui_kit_switch:compileKotlinIosSimulatorArm64 :ui_kit_topappbar:compileKotlinIosSimulatorArm64 :res_strings_cmp:compileKotlinIosSimulatorArm64 :feature_schedule_shared:compileKotlinIosSimulatorArm64
+        run: ./gradlew --continue :ext_kotlin:compileKotlinIosSimulatorArm64 :ext_koin:compileKotlinIosSimulatorArm64 :lib_coroutines:compileKotlinIosSimulatorArm64 :lib_elm:compileKotlinIosSimulatorArm64 :ext_datetime:compileKotlinIosSimulatorArm64 :lib_settings:compileKotlinIosSimulatorArm64 :lib_http:compileKotlinIosSimulatorArm64 :lib_mpei_api:compileKotlinIosSimulatorArm64 :lib_bars_parser:compileKotlinIosSimulatorArm64 :lib_bars_client:compileKotlinIosSimulatorArm64 :lib_navigator:compileKotlinIosSimulatorArm64 :lib_navigator_compose:compileKotlinIosSimulatorArm64 :lib_elm_ui:compileKotlinIosSimulatorArm64 :ui_theme:compileKotlinIosSimulatorArm64 :ui_icons:compileKotlinIosSimulatorArm64 :ui_shimmer:compileKotlinIosSimulatorArm64 :ui_kit_buttons:compileKotlinIosSimulatorArm64 :ui_kit_dialogs:compileKotlinIosSimulatorArm64 :ui_map:compileKotlinIosSimulatorArm64 :ui_kit_lists:compileKotlinIosSimulatorArm64 :ui_kit_navigationbar:compileKotlinIosSimulatorArm64 :ui_kit_segmented:compileKotlinIosSimulatorArm64 :ui_kit_switch:compileKotlinIosSimulatorArm64 :ui_kit_topappbar:compileKotlinIosSimulatorArm64 :res_strings_cmp:compileKotlinIosSimulatorArm64 :feature_schedule_shared:compileKotlinIosSimulatorArm64 :feature_notes_shared:compileKotlinIosSimulatorArm64 :feature_map_shared:compileKotlinIosSimulatorArm64 :feature_bars_shared:compileKotlinIosSimulatorArm64
 
       # The tests run in the iOS simulator: they check that Base64 behaves on Kotlin/Native as it does on the JVM
       - name: Test the KMP foundation on the iOS simulator
-        run: ./gradlew :ext_kotlin:iosSimulatorArm64Test :lib_elm:iosSimulatorArm64Test :ext_datetime:iosSimulatorArm64Test :lib_settings:iosSimulatorArm64Test :lib_http:iosSimulatorArm64Test :lib_mpei_api:iosSimulatorArm64Test :lib_navigator:iosSimulatorArm64Test :lib_elm_ui:iosSimulatorArm64Test :feature_schedule_shared:iosSimulatorArm64Test :feature_notes_shared:iosSimulatorArm64Test :feature_map_shared:iosSimulatorArm64Test
+        run: ./gradlew :ext_kotlin:iosSimulatorArm64Test :lib_elm:iosSimulatorArm64Test :ext_datetime:iosSimulatorArm64Test :lib_settings:iosSimulatorArm64Test :lib_http:iosSimulatorArm64Test :lib_mpei_api:iosSimulatorArm64Test :lib_bars_parser:iosSimulatorArm64Test :lib_bars_client:iosSimulatorArm64Test :lib_navigator:iosSimulatorArm64Test :lib_elm_ui:iosSimulatorArm64Test :feature_schedule_shared:iosSimulatorArm64Test :feature_notes_shared:iosSimulatorArm64Test :feature_map_shared:iosSimulatorArm64Test :feature_bars_shared:iosSimulatorArm64Test
 
       - name: Install XcodeGen
         run: brew install xcodegen

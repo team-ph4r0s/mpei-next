@@ -27,10 +27,39 @@ jobs:
       - name: Check the signature
         env:
           EXPECTED_SHA256: "9a101fb9d9e2cea0f0e0e1b7d1600c00fca3f006addc99561c33fa7ef115c8f2"
+          APK_PATH: ${{ inputs.apk }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
-          "$APKSIGNER" verify --verbose --print-certs "${{ inputs.apk }}" | tee signature.txt
-          ACTUAL=$(grep -m1 "certificate SHA-256 digest" signature.txt | sed 's/.*: //' | tr -d ' \r' | tr 'A-F' 'a-f')
+          set -euo pipefail
+          if [ -z "$RELEASE_TAG" ] || [[ ! "$RELEASE_TAG" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "::error::Invalid release tag format"
+            exit 1
+          fi
+          case "$RELEASE_TAG" in
+            *..*)
+              echo "::error::Invalid release tag format"
+              exit 1
+              ;;
+          esac
+          case "$APK_PATH" in
+            ""|-*|/*|..|../*|*/..|*/../*)
+              echo "::error::APK path must be a safe relative path inside the repository"
+              exit 1
+              ;;
+          esac
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error::APK file not found"
+            exit 1
+          fi
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner \( -type f -o -type l \) | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found under ANDROID_HOME/build-tools"
+            exit 1
+          fi
+          SIGNATURE_FILE=$(mktemp)
+          trap 'rm -f "$SIGNATURE_FILE"' EXIT
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH" | tee "$SIGNATURE_FILE"
+          ACTUAL=$(grep -m1 "certificate SHA-256 digest" "$SIGNATURE_FILE" | sed 's/.*: //' | tr -d ' \r' | tr 'A-F' 'a-f')
           if [ "$ACTUAL" != "$EXPECTED_SHA256" ]; then
             echo "::error::The APK is not signed with the MPEI.Hub release key"
             exit 1

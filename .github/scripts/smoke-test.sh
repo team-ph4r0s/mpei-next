@@ -55,8 +55,14 @@ explore_tabs() {
   adb logcat -c
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 20
-  for tab in navigation_map navigation_profile navigation_dashboard; do
-    tap_by_id "$tab"
+  local failed=0
+  for tab in navigation_schedule navigation_bars navigation_map navigation_profile navigation_dashboard; do
+    : > "$OUT/texts-$tab.txt"
+    if ! tap_by_id "$tab"; then
+      echo "::error::Could not tap tab $tab"
+      failed=1
+      continue
+    fi
     sleep 4
     echo "--- after tapping $tab: texts on the screen ---"
     screen_texts | tee "$OUT/texts-$tab.txt" | head -40
@@ -67,11 +73,21 @@ explore_tabs() {
   grep -E "TabSwitch|FATAL EXCEPTION" -A25 "$OUT/tabs-logcat.txt" | head -120
   grep -E " E " "$OUT/tabs-logcat.txt" | grep -v "AccessibilityNodeInfoDumper" | tail -40
 
+  if grep -q "FATAL EXCEPTION" "$OUT/tabs-logcat.txt"; then
+    echo "::error::Fatal exception detected while switching bottom tabs"
+    failed=1
+  fi
+  if grep -qE "E[/[:space:]]+TabSwitch" "$OUT/tabs-logcat.txt"; then
+    echo "::error::TabSwitch error detected in logcat"
+    failed=1
+  fi
+
   # every tab has to show its own screen
-  local failed=0
+  grep -qiE "Upcoming|Ближайшие" "$OUT/texts-navigation_dashboard.txt" || { echo "::error::The Home tab does not open"; failed=1; }
+  grep -qiE "нед\.|чётная|нечётная|Не удалось загрузить расписание|День самостоятельной работы|Занятия не найдены|(^|\| )ПН( \||$)|Academic week|Non-academic week|Failed to load schedule|Self-study day" "$OUT/texts-navigation_schedule.txt" || { echo "::error::The Schedule tab does not open"; failed=1; }
+  grep -qiE "Anonymous User|Анонимный Пользователь|not logged into BARS|не вошли в БАРС|Login to BARS|Войти в БАРС|Disciplines|Предметы|Summary|Сводка|Attendance|Посещаемость" "$OUT/texts-navigation_bars.txt" || { echo "::error::The BARS tab does not open"; failed=1; }
   grep -qiE "Scheme|Схема|Спутник|Satellite|Поиск мест" "$OUT/texts-navigation_map.txt" || { echo "::error::The Map tab does not show the map"; failed=1; }
   grep -qiE "Settings|Настройки" "$OUT/texts-navigation_profile.txt" || { echo "::error::The Profile tab does not open"; failed=1; }
-  grep -qiE "Upcoming|Ближайшие" "$OUT/texts-navigation_dashboard.txt" || { echo "::error::The Home tab does not open"; failed=1; }
   return $failed
 }
 

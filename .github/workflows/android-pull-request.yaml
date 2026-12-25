@@ -3,6 +3,9 @@ name: Pull Request
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 env:
   GRADLE_OPTS: "-Dorg.gradle.unsafe.configuration-cache=false"
 
@@ -10,6 +13,7 @@ jobs:
   test:
     name: Unit Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -27,13 +31,12 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Unit tests
-        run: ./gradlew test :lib_bars_parser:jvmTest :lib_bars_client:jvmTest :feature_bars_shared:jvmTest
-        env:
-          MAP_KEY: ${{ secrets.MAP_KEY }}
+        run: ./gradlew testDebugUnitTest :lib_bars_parser:jvmTest :lib_bars_client:jvmTest :feature_bars_shared:jvmTest --continue
 
   build:
     name: Debug Build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -52,12 +55,17 @@ jobs:
 
       - name: Build with Gradle
         run: ./gradlew :app:assembleDebug
-        env:
-          MAP_KEY: ${{ secrets.MAP_KEY }}
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: App Debug
-          path: modules/app/build/outputs/apk/debug/app-debug.apk
+          path: modules/app/build/outputs/apk/debug/MPEI-Hub-*-debug.apk
           if-no-files-found: error
+
+      - name: Android Lint
+        run: ./gradlew :app:lintDebug --continue
+
+      # Enable Detekt once the root `detekt` task is configured:
+      # - name: Detekt
+      #   run: ./gradlew detekt

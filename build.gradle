@@ -17,7 +17,8 @@ plugins {
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.gradle.android.cacheFix) apply false
-    alias(libs.plugins.detekt) apply false
+    // Applied to root project only to keep subproject configuration lightweight
+    alias(libs.plugins.detekt)
 
     // Convention plugins
     alias(mpeix.plugins.app) apply false
@@ -42,5 +43,45 @@ androidProjectConfiguration {
         add("implementation", libs.compose.ui.preview)
         add("debugImplementation", libs.compose.ui.tooling)
     }
+}
+
+detekt {
+    toolVersion = libs.versions.detekt.get()
+    buildUponDefaultConfig = true
+    allRules = false
+    parallel = true
+    // Tightened to fail-on-error in Wave 30 after legacy XML cleanup
+    ignoreFailures = true
+    config.setFrom(files("$rootDir/detekt.yaml"))
+    source.setFrom(files("$rootDir/modules"))
+    basePath = rootDir.absolutePath
+}
+
+tasks.withType(io.gitlab.arturbosch.detekt.Detekt).configureEach {
+    jvmTarget = "17"
+    include("**/*.kt")
+    exclude("**/build/**", "**/generated/**", "**/.gradle/**")
+    reports {
+        html.required.set(true)
+        html.outputLocation.set(layout.buildDirectory.file("reports/detekt/detekt.html"))
+        sarif.required.set(true)
+        sarif.outputLocation.set(layout.buildDirectory.file("reports/detekt/detekt.sarif"))
+        // detekt.yaml excludes TxtOutputReport and XmlOutputReport
+        xml.required.set(false)
+        txt.required.set(false)
+        md.required.set(false)
+    }
+}
+
+tasks.withType(io.gitlab.arturbosch.detekt.DetektCreateBaselineTask).configureEach {
+    jvmTarget = "17"
+    include("**/*.kt")
+    exclude("**/build/**", "**/generated/**", "**/.gradle/**")
+}
+
+tasks.register("detektCheck") {
+    group = "verification"
+    description = "Runs Detekt static analysis across all modules."
+    dependsOn(tasks.named("detekt"))
 }
 

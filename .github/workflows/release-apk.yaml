@@ -44,6 +44,45 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify version consistency
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish && inputs.tag != '')
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          EXPECTED="${TAG#v}"
+          if ! printf '%s\n' "$EXPECTED" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$'; then
+            echo "::error::Invalid release tag '$TAG' (expected vX.Y.Z)"
+            exit 1
+          fi
+          ANDROID_VERSION=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"v?([^"]+)".*/\1/p' modules/app/build.gradle | head -n 1)
+          IOS_VERSION=$(sed -nE 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"?([^"[:space:]]+)"?.*/\1/p' iosApp/project.yml | head -n 1)
+          SHARED_VERSION=$(sed -nE 's/^[[:space:]]*private const val APP_VERSION[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' modules/shared/src/iosMain/kotlin/kekmech/ru/shared/IosAppGraph.kt | head -n 1)
+          echo "Tag: $TAG (expected version: $EXPECTED)"
+          echo "modules/app/build.gradle versionName: ${ANDROID_VERSION:-<missing>}"
+          echo "iosApp/project.yml MARKETING_VERSION: ${IOS_VERSION:-<missing>}"
+          echo "IosAppGraph.kt APP_VERSION: ${SHARED_VERSION:-<missing>}"
+          MISMATCH=0
+          if [ "$ANDROID_VERSION" != "$EXPECTED" ]; then
+            echo "::error::modules/app/build.gradle versionName ('$ANDROID_VERSION') does not match release tag '$TAG' ('$EXPECTED')"
+            MISMATCH=1
+          fi
+          if [ "$IOS_VERSION" != "$EXPECTED" ]; then
+            echo "::error::iosApp/project.yml MARKETING_VERSION ('$IOS_VERSION') does not match release tag '$TAG' ('$EXPECTED')"
+            MISMATCH=1
+          fi
+          if [ "$SHARED_VERSION" != "$EXPECTED" ]; then
+            echo "::error::IosAppGraph.kt APP_VERSION ('$SHARED_VERSION') does not match release tag '$TAG' ('$EXPECTED')"
+            MISMATCH=1
+          fi
+          exit $MISMATCH
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
@@ -141,6 +180,13 @@ jobs:
           name: release-aab
           path: modules/app/build/outputs/bundle/release/*.aab
 
+      - name: Upload R8 mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: r8-mapping
+          path: modules/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -174,6 +220,7 @@ jobs:
       - name: Run the app
         uses: reactivecircus/android-emulator-runner@v2
         with:
+          # API 34 is kept for stability with reactivecircus/android-emulator-runner@v2
           api-level: 34
           arch: x86_64
           target: google_apis
@@ -217,18 +264,56 @@ jobs:
           name: ios-ipa-unsigned
           path: ipa
 
+      - name: Download R8 mapping
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: r8-mapping
+          path: mapping
+
       - name: Resolve tag
         id: tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "name=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
           else
-            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            TAG="$REF_NAME"
           fi
+          echo "name=$TAG" >> "$GITHUB_OUTPUT"
 
       # the name of the .ipa carries the version, as the name of the APK does: MPEI-Hub-v0.5.4-ios-unsigned.ipa
       - name: Name the .ipa
-        run: mv ipa/MPEI-Hub-ios-unsigned.ipa "dist/MPEI-Hub-${{ steps.tag.outputs.name }}-ios-unsigned.ipa"
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
+        run: mv ipa/MPEI-Hub-ios-unsigned.ipa "dist/MPEI-Hub-${TAG}-ios-unsigned.ipa"
+
+      - name: Prepare release assets and SHA-256 checksums
+        id: assets
+        run: |
+          if [ -f mapping/mapping.txt ]; then
+            cp mapping/mapping.txt dist/mapping.txt
+          else
+            echo "::warning::R8 mapping.txt not found; publishing without mapping file"
+          fi
+          (
+            cd dist
+            sha256sum *.apk *.ipa > SHA256SUMS.txt
+          )
+          cat dist/SHA256SUMS.txt
+          {
+            echo "files<<EOF"
+            echo "dist/*.apk"
+            echo "dist/*.ipa"
+            echo "dist/SHA256SUMS.txt"
+            if [ -f dist/mapping.txt ]; then
+              echo "dist/mapping.txt"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -241,6 +326,4 @@ jobs:
           prerelease: false
           make_latest: true
           fail_on_unmatched_files: true
-          files: |
-            dist/*.apk
-            dist/*.ipa
+          files: ${{ steps.assets.outputs.files }}
