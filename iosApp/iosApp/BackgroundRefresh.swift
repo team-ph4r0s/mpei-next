@@ -1,5 +1,38 @@
 import BackgroundTasks
+import Foundation
 import Shared
+import UserNotifications
+
+/// Guards `BGTask.setTaskCompleted(success:)` so it is called at most once across racing
+/// completion and expiration callbacks from different threads.
+private final class RefreshCompletionGuard {
+    private let lock = NSLock()
+    private var isCompleted = false
+
+    func complete(success: Bool, task: BGAppRefreshTask) {
+        lock.lock()
+        let shouldComplete = !isCompleted
+        if shouldComplete {
+            isCompleted = true
+        }
+        lock.unlock()
+
+        if shouldComplete {
+            task.setTaskCompleted(success: success)
+        }
+    }
+}
+
+/// Presents local notifications (class reminders and schedule change alerts) while the app is in the foreground.
+final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound, .list])
+    }
+}
 
 /// The refresh of the app in the background: iOS wakes the app up from time to time (it decides when: usually a few times a
 /// day, more often for the apps that are opened often), and the app looks for the changes in the schedule and plans the
@@ -32,11 +65,15 @@ enum BackgroundRefresh {
 
     private static func handle(_ task: BGAppRefreshTask) {
         schedule()
+        let completionGuard = RefreshCompletionGuard()
         let cancel = IosBackgroundKt.runBackgroundRefresh { success in
-            task.setTaskCompleted(success: success.boolValue)
+            completionGuard.complete(success: success.boolValue, task: task)
         }
-        task.expirationHandler = {
+        task.expirationHandler = { [weak task] in
             _ = cancel()
+            if let task = task {
+                completionGuard.complete(success: false, task: task)
+            }
         }
     }
 }

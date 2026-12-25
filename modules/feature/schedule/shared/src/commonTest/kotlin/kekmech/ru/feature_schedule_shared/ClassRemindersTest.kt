@@ -124,6 +124,59 @@ internal class ClassRemindersTest {
     }
 
     @Test
+    fun `quiet hours roll 03 15 msk reminder forward to 07 00 msk same day without dropping it`() {
+        // class at 08:15 MSK: 5h reminder falls at 03:15 MSK and rolls to 07:00 MSK (75 min before start)
+        val schedules = listOf(schedule(LocalDate(2026, 11, 3) to listOf(lesson("Практика", ClassesType.PRACTICE, LocalTime(8, 15), LocalTime(9, 50)))))
+
+        val plan = ClassReminderPlanner.plan(schedules, at(2026, 10, 30, 12), all, moscow, moscow)
+
+        assertEquals(2, plan.size)
+        assertEquals(at(2026, 11, 2, 8, 15), plan.single { it.kind == ReminderKind.DAY_BEFORE }.triggerAt)
+        assertEquals(at(2026, 11, 3, 7), plan.single { it.kind == ReminderKind.HOURS_BEFORE }.triggerAt)
+    }
+
+    @Test
+    fun `quiet hours roll 23 30 msk reminder on new years eve to 07 00 msk next morning`() {
+        // class on 2027-01-01 at 23:30 MSK: 24h reminder falls at 2026-12-31 23:30 MSK and rolls to 2027-01-01 07:00 MSK
+        val schedules = listOf(
+            Schedule(
+                name = "А-01-22",
+                id = "9",
+                type = ScheduleType.GROUP,
+                weeks = listOf(
+                    Week(
+                        weekOfYear = 53,
+                        weekOfSemester = WeekOfSemester.NonStudying,
+                        firstDayOfWeek = LocalDate(2026, 12, 28),
+                        days = listOf(
+                            Day(
+                                dayOfWeek = 5,
+                                date = LocalDate(2027, 1, 1),
+                                classes = listOf(lesson("Лаба", ClassesType.LAB, LocalTime(23, 30), LocalTime(23, 59))),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val plan = ClassReminderPlanner.plan(schedules, at(2026, 12, 30, 12), setOf(ReminderKind.DAY_BEFORE), moscow, moscow)
+
+        assertEquals(1, plan.size)
+        assertEquals(at(2027, 1, 1, 7), plan.single().triggerAt)
+    }
+
+    @Test
+    fun `shiftOutOfQuietHours handles 23 00 to 07 00 msk boundaries exactly`() {
+        assertEquals(at(2026, 11, 2, 22, 59), ClassReminderPlanner.shiftOutOfQuietHours(at(2026, 11, 2, 22, 59), moscow))
+        assertEquals(at(2026, 11, 3, 7), ClassReminderPlanner.shiftOutOfQuietHours(at(2026, 11, 2, 23, 0), moscow))
+        assertEquals(at(2026, 11, 3, 7), ClassReminderPlanner.shiftOutOfQuietHours(at(2026, 11, 2, 23, 30), moscow))
+        assertEquals(at(2026, 11, 3, 7), ClassReminderPlanner.shiftOutOfQuietHours(at(2026, 11, 3, 3, 15), moscow))
+        assertEquals(at(2026, 11, 3, 7), ClassReminderPlanner.shiftOutOfQuietHours(at(2026, 11, 3, 6, 59), moscow))
+        assertEquals(at(2026, 11, 3, 7), ClassReminderPlanner.shiftOutOfQuietHours(at(2026, 11, 3, 7, 0), moscow))
+    }
+
+    @Test
     fun `a reminder that leaves less than fifteen minutes is dropped`() {
         // the class is at 07:10: the 5 hours reminder (02:10) moves to 07:00, 10 minutes before the class, so it is dropped
         val schedules = listOf(schedule(LocalDate(2026, 11, 3) to listOf(lesson("Лаба", ClassesType.LAB, LocalTime(7, 10), LocalTime(8, 45)))))

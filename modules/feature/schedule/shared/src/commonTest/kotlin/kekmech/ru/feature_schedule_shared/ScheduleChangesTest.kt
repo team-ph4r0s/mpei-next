@@ -38,6 +38,13 @@ internal class ScheduleChangesTest {
         ),
     )
 
+    private fun scheduleOf(vararg weeks: Week) = Schedule(
+        name = "А-01-22",
+        id = "9",
+        type = ScheduleType.GROUP,
+        weeks = weeks.toList(),
+    )
+
     private fun changes(old: Schedule?, new: Schedule) = ScheduleChangeDetector.detectChanges(old, new)
 
     @Test
@@ -127,6 +134,110 @@ internal class ScheduleChangesTest {
         )
 
         assertEquals(emptyList(), changes(old, new))
+    }
+
+    @Test
+    fun `weeks across new year are matched by firstDayOfWeek even when weekOfYear differs`() {
+        val boundaryMonday = LocalDate(2026, 12, 28)
+        val wednesday = LocalDate(2026, 12, 30)
+        val saturdayNextYear = LocalDate(2027, 1, 2)
+        val previousYearWeekZero = Week(
+            weekOfYear = 0,
+            weekOfSemester = WeekOfSemester.NonStudying,
+            firstDayOfWeek = LocalDate(2025, 12, 29),
+            days = listOf(Day(dayOfWeek = 5, date = LocalDate(2026, 1, 2), classes = listOf(lesson(name = "История")))),
+        )
+        val old = scheduleOf(
+            previousYearWeekZero,
+            Week(
+                weekOfYear = 53,
+                weekOfSemester = WeekOfSemester.NonStudying,
+                firstDayOfWeek = boundaryMonday,
+                days = listOf(
+                    Day(dayOfWeek = 3, date = wednesday, classes = listOf(lesson(name = "Математика", place = "Е-101"))),
+                    Day(dayOfWeek = 6, date = saturdayNextYear, classes = listOf(lesson(name = "Физика", place = "М-201"))),
+                ),
+            ),
+        )
+        val new = scheduleOf(
+            Week(
+                weekOfYear = 0,
+                weekOfSemester = WeekOfSemester.NonStudying,
+                firstDayOfWeek = boundaryMonday,
+                days = listOf(
+                    Day(dayOfWeek = 3, date = wednesday, classes = listOf(lesson(name = "Математика", place = "Е-101"))),
+                    Day(dayOfWeek = 6, date = saturdayNextYear, classes = listOf(lesson(name = "Физика", place = "М-305"))),
+                ),
+            ),
+        )
+
+        val result = changes(old, new)
+
+        assertEquals(1, result.size)
+        val change = result.single()
+        assertEquals(ScheduleChange.ChangeType.MODIFIED, change.type)
+        assertEquals(saturdayNextYear, change.date)
+        assertEquals("М-305", change.newClass?.place)
+    }
+
+    @Test
+    fun `sunday to monday rollover compares week offset zero by firstDayOfWeek and detects all changes`() {
+        val endingWeekMonday = LocalDate(2026, 11, 2)
+        val rolloverMonday = LocalDate(2026, 11, 9)
+        val rolloverTuesday = LocalDate(2026, 11, 10)
+        val rolloverWednesday = LocalDate(2026, 11, 11)
+        val rolloverThursday = LocalDate(2026, 11, 12)
+
+        val old = scheduleOf(
+            Week(
+                weekOfYear = 45,
+                weekOfSemester = WeekOfSemester.Studying(10),
+                firstDayOfWeek = endingWeekMonday,
+                days = listOf(
+                    Day(dayOfWeek = 1, date = endingWeekMonday, classes = listOf(lesson(name = "Английский", place = "А-100"))),
+                ),
+            ),
+            Week(
+                weekOfYear = 46,
+                weekOfSemester = WeekOfSemester.Studying(11),
+                firstDayOfWeek = rolloverMonday,
+                days = listOf(
+                    Day(dayOfWeek = 1, date = rolloverMonday, classes = listOf(lesson(number = 1, name = "Математика", place = "Е-101"))),
+                    Day(dayOfWeek = 2, date = rolloverTuesday, classes = listOf(lesson(number = 1, name = "Физика", place = "Ф-102"))),
+                    Day(dayOfWeek = 3, date = rolloverWednesday, classes = emptyList()),
+                    Day(dayOfWeek = 4, date = rolloverThursday, classes = listOf(lesson(number = 1, name = "История", place = "Г-103"))),
+                ),
+            ),
+        )
+        val newWeekOffsetZero = scheduleOf(
+            Week(
+                weekOfYear = 46,
+                weekOfSemester = WeekOfSemester.Studying(11),
+                firstDayOfWeek = rolloverMonday,
+                days = listOf(
+                    Day(dayOfWeek = 1, date = rolloverMonday, classes = listOf(lesson(number = 1, name = "Математика", place = "Е-205"))),
+                    Day(dayOfWeek = 2, date = rolloverTuesday, classes = emptyList()),
+                    Day(dayOfWeek = 3, date = rolloverWednesday, classes = listOf(lesson(number = 2, name = "Химия", place = "Х-201", start = LocalTime(11, 10)))),
+                    Day(dayOfWeek = 4, date = rolloverThursday, classes = listOf(lesson(number = 1, name = "История", place = "Г-103"))),
+                ),
+            ),
+        )
+
+        val result = changes(old, newWeekOffsetZero)
+
+        assertEquals(3, result.size)
+        val modified = result.single { it.date == rolloverMonday }
+        assertEquals(ScheduleChange.ChangeType.MODIFIED, modified.type)
+        assertEquals("Математика", modified.newClass?.name)
+        assertEquals("Е-205", modified.newClass?.place)
+
+        val removed = result.single { it.date == rolloverTuesday }
+        assertEquals(ScheduleChange.ChangeType.REMOVED, removed.type)
+        assertEquals("Физика", removed.oldClass?.name)
+
+        val added = result.single { it.date == rolloverWednesday }
+        assertEquals(ScheduleChange.ChangeType.ADDED, added.type)
+        assertEquals("Химия", added.newClass?.name)
     }
 
     // the words

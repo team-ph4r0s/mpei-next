@@ -1,11 +1,14 @@
 import SwiftUI
+import UserNotifications
 import Shared
 
 @main
 struct iOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    private let notificationDelegate = NotificationDelegate()
 
     init() {
+        UNUserNotificationCenter.current().delegate = notificationDelegate
         BackgroundRefresh.register()
     }
 

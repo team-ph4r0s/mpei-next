@@ -48,7 +48,8 @@ import kekmech.ru.feature_schedule_api.domain.model.ClassesType
 import kekmech.ru.feature_schedule_impl.domain.ClassTimeline
 import org.koin.java.KoinJavaComponent.getKoin
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kekmech.ru.res_strings.R.string as Strings
@@ -67,7 +68,7 @@ public class ScheduleGlanceWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val today = LocalDate.now()
+        val today = LocalDate.now(MoscowZone)
         val offset = WidgetDayPrefs.offset(context, appWidgetId, today)
         val data = loadDay(today.plusDays(offset.toLong()), today)
 
@@ -100,7 +101,7 @@ public class ScheduleGlanceWidget : GlanceAppWidget() {
                 date = date,
                 classes = classes,
                 // the "now / next" view only makes sense for the current day
-                timeline = if (date == today) ClassTimeline.of(classes, LocalDateTime.now().toLocalTime()) else null,
+                timeline = if (date == today) ClassTimeline.of(classes, LocalTime.now(MoscowZone)) else null,
                 isLoaded = schedule != null,
             )
         }.getOrElse {
@@ -130,13 +131,13 @@ internal data class WidgetDay(
     val isLoaded: Boolean,
 )
 
-private val BackgroundColor = ColorProvider(day = Color(0xFFF7F8FA), night = Color(0xFF1E1E1E))
-private val CardColor = ColorProvider(day = Color.White, night = Color(0xFF2C2C2C))
-private val CurrentCardColor = ColorProvider(day = Color(0xFFE3F2FD), night = Color(0xFF263B52))
-private val AccentColor = ColorProvider(day = Color(0xFF1976D2), night = Color(0xFF90CAF9))
-private val PrimaryText = ColorProvider(day = Color(0xFF212121), night = Color.White)
-private val SecondaryText = ColorProvider(day = Color(0xFF757575), night = Color(0xFF9E9E9E))
-private val RestColor = ColorProvider(day = Color(0xFF4CAF50), night = Color(0xFF81C784))
+private val BackgroundColor = ColorProvider(day = Color(0xFFF6F7F9), night = Color(0xFF121418))
+private val CardColor = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF1B1F27))
+private val CurrentCardColor = ColorProvider(day = Color(0xFFE6F0FA), night = Color(0xFF1E2E42))
+private val AccentColor = ColorProvider(day = Color(0xFF0066CC), night = Color(0xFF60A5FA))
+private val PrimaryText = ColorProvider(day = Color(0xFF111827), night = Color(0xFFF3F4F6))
+private val SecondaryText = ColorProvider(day = Color(0xFF4B5563), night = Color(0xFF9CA3AF))
+private val RestColor = ColorProvider(day = Color(0xFF15803D), night = Color(0xFF4ADE80))
 
 @Composable
 private fun ScheduleWidgetRoot(
@@ -300,7 +301,7 @@ private fun DayHeader(context: Context, locale: Locale, data: WidgetDay, isToday
         .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         NavButton(
-            symbol = "‹",
+            symbol = "<",
             description = context.getString(Strings.widget_prev_day),
             delta = -1,
         )
@@ -335,7 +336,7 @@ private fun DayHeader(context: Context, locale: Locale, data: WidgetDay, isToday
             Spacer(modifier = GlanceModifier.width(4.dp))
         }
         NavButton(
-            symbol = "›",
+            symbol = ">",
             description = context.getString(Strings.widget_next_day),
             delta = 1,
         )
@@ -409,7 +410,7 @@ private fun WidgetClassRow(context: Context, classes: Classes, isCurrent: Boolea
     }
 }
 
-private fun Classes.timeRange(): String = "${time.start.format(TIME)}–${time.end.format(TIME)}"
+private fun Classes.timeRange(): String = "${time.start.format(TIME)}\u2013${time.end.format(TIME)}"
 
 private fun Context.emptyDayText(data: WidgetDay): String =
     getString(if (data.isLoaded) Strings.widget_no_classes else Strings.widget_classes_unavailable)
@@ -428,3 +429,4 @@ private fun Context.typeName(classes: Classes): String =
 private const val MEDIUM_LIMIT = 2
 private val NAV_SIZE = 32.dp
 private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+private val MoscowZone: ZoneId = ZoneId.of("Europe/Moscow")

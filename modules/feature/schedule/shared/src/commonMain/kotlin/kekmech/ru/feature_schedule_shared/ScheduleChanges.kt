@@ -2,6 +2,7 @@ package kekmech.ru.feature_schedule_shared
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
 /** A change in the schedule between the version the app knew and the version that came now. */
@@ -66,13 +67,23 @@ public object ScheduleChangeDetector {
         if (oldSchedule == null) return emptyList()
         val changes = mutableListOf<ScheduleChange>()
         for (newWeek in newSchedule.weeks) {
-            val oldWeek = oldSchedule.weeks.firstOrNull { it.weekOfYear == newWeek.weekOfYear } ?: continue
+            val oldWeek = findMatchingWeek(oldSchedule.weeks, newWeek) ?: continue
             for (newDay in newWeek.days) {
                 val oldDay = oldWeek.days.firstOrNull { it.date == newDay.date } ?: continue
                 changes += detectDayChanges(newDay.date, oldDay.classes, newDay.classes)
             }
         }
         return changes
+    }
+
+    private fun findMatchingWeek(oldWeeks: List<Week>, newWeek: Week): Week? {
+        oldWeeks.firstOrNull { it.firstDayOfWeek == newWeek.firstDayOfWeek }?.let { return it }
+        val newDates = newWeek.days.mapTo(mutableSetOf()) { it.date }
+        if (newDates.isEmpty()) return null
+        return oldWeeks.firstOrNull { candidate ->
+            candidate.weekOfYear == newWeek.weekOfYear &&
+                candidate.days.any { it.date in newDates }
+        }
     }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod")
@@ -179,6 +190,6 @@ public object ScheduleChangeText {
     public fun formatDate(date: LocalDate, today: LocalDate): String = when (date) {
         today -> "Сегодня"
         today.plus(1, DateTimeUnit.DAY) -> "Завтра"
-        else -> "${date.dayOfMonth} ${MONTHS[date.monthNumber - 1]} (${DAYS[date.dayOfWeek.ordinal]})"
+        else -> "${date.day} ${MONTHS[date.month.number - 1]} (${DAYS[date.dayOfWeek.ordinal]})"
     }
 }

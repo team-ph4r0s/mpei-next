@@ -47,7 +47,6 @@ import kekmech.ru.feature_schedule_shared.ScheduleUiState
 import kekmech.ru.feature_schedule_shared.SelectedSchedule
 import kekmech.ru.feature_schedule_shared.WeekLoader
 import kekmech.ru.lib_settings.AppLanguage
-import kekmech.ru.lib_settings.KeyValueStore
 import kekmech.ru.lib_settings.ThemeMode
 import kekmech.ru.lib_settings.UserRole
 import kekmech.ru.lib_settings.UserSettings
@@ -86,8 +85,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val ROUTE_CROSSFADE_DURATION_MS = 160
 private const val ICS_MIME_TYPE = "text/calendar"
-private const val SCHEDULE_CACHE_INDEX_KEY = "mpeix_schedule_weeks_index"
-private const val SCHEDULE_CACHE_INDEX_SEPARATOR = "\n"
 
 /** Unified v1.0 Compose Multiplatform entry point for MPEI.Hub. */
 @Composable
@@ -264,11 +261,18 @@ public fun App(dependencies: AppDependencies) {
                                     }
                                 },
                                 onClearCache = {
-                                    val cleared = runCatching { clearScheduleCache(dependencies.settings) }.isSuccess
+                                    val cleared = runCatching { scheduleCache.clearWeeks() }.isSuccess
                                     profileStatusMessage = if (cleared) {
                                         "Кэш очищен"
                                     } else {
                                         "Не удалось очистить кэш"
+                                    }
+                                    scope.launch {
+                                        runCatching { campusDirectory.clearCache() }
+                                            .onFailure { error ->
+                                                if (error is CancellationException) throw error
+                                                profileStatusMessage = "Не удалось очистить кэш"
+                                            }
                                     }
                                 },
                                 onOpenAboutPrivacy = { navigator.push(AppRoute.AboutPrivacy) },
@@ -582,15 +586,6 @@ private fun RootTabContent(
             showBackButton = false,
         )
     }
-}
-
-private fun clearScheduleCache(store: KeyValueStore) {
-    val index = store.getString(SCHEDULE_CACHE_INDEX_KEY)
-        ?.split(SCHEDULE_CACHE_INDEX_SEPARATOR)
-        ?.filter { it.isNotEmpty() }
-        .orEmpty()
-    index.forEach(store::remove)
-    store.remove(SCHEDULE_CACHE_INDEX_KEY)
 }
 
 @Composable
