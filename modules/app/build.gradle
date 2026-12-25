@@ -134,7 +134,6 @@ dependencies {
     implementation(project(":lib_navigation"))
     implementation(project(":lib_network"))
     implementation(project(":lib_persistent_cache"))
-    implementation(project(":ui_splash"))
 
     implementation(project(":coreui"))
     implementation(project(":res_icons"))

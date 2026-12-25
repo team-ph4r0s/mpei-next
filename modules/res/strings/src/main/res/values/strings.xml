@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MPEI.Hub</string>
+    <string name="app_name">МЭИ.Хаб</string>
     <!-- НУМЕРАЦИЯ ПАР-->
     <string-array name="classes_numbers">
         <item>Очередная пара</item>
@@ -111,15 +111,15 @@
     <string name="common_error_bad_response_title">Ошибка на сервере</string>
     <string name="common_error_bad_response_description">Сервер не смог нормально ответить на запрос и прислал ошибку с кодом %1$s. Если проблема сохраняется в течение нескольких минут, сообщите о ней разработчикам.</string>
     <string name="common_error_handshake_title">Проблемы с шифрованием</string>
-    <string name="common_error_handshake_description">Убедитесь в том, что время и дата на телефоне выставлены верно. Это нужно для установки шифрованного соединения. Если это не помогло, срочно сообщите о проблеме разработчикам.</string>
+    <string name="common_error_handshake_description">Убедитесь, что время и дата на телефоне выставлены верно. Это нужно для установки шифрованного соединения. Если это не помогло, сообщите о проблеме разработчикам.</string>
     <string name="common_error_view_title">Ошибка отображения</string>
     <string name="common_error_view_description">Сервер прислал данные, но мы не смогли их обработать. Так может быть, если вы давно не обновляли приложение. Если это не так, сообщите о проблеме разработчикам.</string>
 
-    <string name="onboarding_welcome_start_using">Погнали!</string>
+    <string name="onboarding_welcome_start_using">Начать</string>
     <string name="onboarding_welcome_title_schedule">Смотрите расписания</string>
     <string name="onboarding_welcome_subtitle_schedule">К просмотренным ранее расписаниям вы имеете доступ даже без интернета</string>
     <string name="onboarding_welcome_title_notes">Создавайте заметки</string>
-    <string name="onboarding_welcome_subtitle_notes">Заметки стали еще удобнее! Самые актуальные заметки всегда отображаются на главном экране</string>
+    <string name="onboarding_welcome_subtitle_notes">Актуальные заметки отображаются на главном экране</string>
     <string name="onboarding_welcome_title_map">Пользуйтесь картой</string>
     <string name="onboarding_welcome_subtitle_map">На карте можно найти корпуса, столовые, общежития и много других важных мест</string>
     <string name="onboarding_welcome_title_bars">Смотрите оценки</string>
@@ -142,8 +142,8 @@
     <string name="schedule_item_lunch_time_end">13:45</string>
     <string name="schedule_item_self_study_header">День самостоятельных занятий</string>
     <string name="schedule_item_self_study_description">Потратьте этот день с пользой, начните проходить курсы по программированию или начните читать книгу</string>
-    <string name="schedule_empty_state_title">Упс! Не удалось загрузить расписание</string>
-    <string name="schedule_empty_state_subtitle">Возможно это произошло из-за проблем с интернет соединением.\nЛибо сервер MPEI.Hub упал :)</string>
+    <string name="schedule_empty_state_title">Не удалось загрузить расписание</string>
+    <string name="schedule_empty_state_subtitle">Проверьте подключение к интернету или повторите попытку позже.</string>
     <string name="schedule_fab_tooltip">Кнопка быстрой навигации. Убрать кнопку можно в настройках</string>
     <string name="schedule_fab_next">К следующей неделе</string>
     <string name="schedule_fab_prev">К текущей неделе</string>
@@ -156,13 +156,13 @@
     <string name="dashboard_events_empty_state_subtitle">На ближайшую неделю не запланировано никаких событий</string>
     <string name="dashboard_section_header_favorites">Избранные расписания</string>
     <string name="dashboard_section_header_favorites_subtitle">Нажмите для переключения</string>
-    <string name="dashboard_section_header_favorites_action">НАСТРОИТЬ</string>
+    <string name="dashboard_section_header_favorites_action">Настроить</string>
     <string name="dashboard_section_header_session">Расписание сессии</string>
-    <string name="dashboard_section_header_session_subtitle">Таков путь</string>
+    <string name="dashboard_section_header_session_subtitle">Ближайшие экзамены и консультации</string>
     <string name="dashboard_session_item_exam">ЭКЗАМЕН</string>
     <string name="dashboard_session_item_consultation">КОНСУЛЬТАЦИЯ</string>
     <string name="dashboard_section_header_notes">Заметки</string>
-    <string name="dashboard_section_header_notes_action">ПОКАЗАТЬ ВСЕ</string>
+    <string name="dashboard_section_header_notes_action">Показать все</string>
     <string name="dashboard_actual_notes_empty_state_title">Нет ни одной актуальной заметки</string>
     <string name="dashboard_events_today">Сегодняшние пары</string>
     <string name="dashboard_events_tomorrow">Завтрашние пары</string>
@@ -170,8 +170,8 @@
     <string name="dashboard_events_n_days">Пары через %1$s</string>
     <string name="dashboard_banner_lunch_header">Судя по всему, сейчас обеденный перерыв</string>
     <string name="dashboard_banner_lunch_description">Найти столовые на карте</string>
-    <string name="dashboard_banner_eol">MPEI.Hub: О проекте и обновлениях</string>
-    <string name="dashboard_banner_eol_desc">Прямое расписание, офлайн-карты МЭИ и новый дизайн</string>
+    <string name="dashboard_banner_eol">МЭИ.Хаб: О проекте и обновлениях</string>
+    <string name="dashboard_banner_eol_desc">Прямое расписание и офлайн-карты МЭИ</string>
     <string name="dashboard_search_field_text">Искать в МЭИ…</string>
     <string name="dashboard_day_status_semester">Идет %1$d учебная неделя</string>
     <string name="dashboard_day_status_not_semester">Неучебная неделя</string>
@@ -190,7 +190,7 @@
     <string name="map_section_tag_others">Остальные места</string>
     <string name="map_loading_error_message">При загрузке списка мест для карты произошла ошибка</string>
 
-    <string name="note_list_section_add">СОЗДАТЬ ЗАМЕТКУ</string>
+    <string name="note_list_section_add">Создать заметку</string>
     <string name="note_list_section_header">Прикрепленные заметки</string>
     <string name="note_list_section_subtitle_empty">У этой пары нет заметок</string>
     <plurals name="note_list_section_subtitle">
@@ -246,23 +246,23 @@
     <string name="app_settings_bars_logout_dialog_text">Сессия будет завершена, а данные БАРС, сохранённые на устройстве, удалены. Чтобы снова увидеть оценки, нужно будет войти заново.</string>
     <string name="app_settings_bars_logout_confirm">Выйти</string>
     <string name="app_settings_bars_logout_cancel">Отмена</string>
-    <string name="support_coffee_title">Угостите разработчиков кофе ☕</string>
-    <string name="support_coffee_text">MPEI.Hub делают студенты МЭИ между парами, лабами и дедлайнами. Чашка кофе — и в приложении станет ещё больше полезного.</string>
+    <string name="support_coffee_title">Поддержать проект</string>
+    <string name="support_coffee_text">МЭИ.Хаб развивается силами студентов и выпускников МЭИ. Поддержка помогает оплачивать инфраструктуру и обновления.</string>
     <string name="support_coffee_action">Поддержать на Lava.top</string>
     <string name="app_settings_section_ask">Задать вопрос в группу</string>
     <string name="app_settings_section_github">Завести Issue или Pull Request</string>
     <string name="app_settings_header_developers">Разработчики</string>
     <string name="app_settings_section_lang">Язык приложения</string>
     <string name="app_settings_section_lang_description">Иногда после смены языка требуется перезапустить приложение</string>
-    <string name="app_settings_app_version">MPEI.Hub для Android v %1$s</string>
-    <string name="app_settings_repo_title">Репозиторий MPEI.Hub</string>
+    <string name="app_settings_app_version">МЭИ.Хаб для Android v %1$s</string>
+    <string name="app_settings_repo_title">Репозиторий МЭИ.Хаб</string>
     <string name="app_settings_original_repo_title">Оригинальный проект (MpeiX)</string>
-    <string name="about_project_title">О проекте MPEI.Hub</string>
-    <string name="about_project_subtitle">MPEI.Hub — Новое поколение</string>
+    <string name="about_project_title">О проекте МЭИ.Хаб</string>
+    <string name="about_project_subtitle">Студенческое приложение для МЭИ</string>
 
     <string name="favorites_screen_title">Избранные расписания</string>
     <string name="favorites_empty_state_title">Ни одно расписание не добавлено в избранные</string>
-    <string name="favorites_empty_state_add">ДОБАВИТЬ РАСПИСАНИЕ</string>
+    <string name="favorites_empty_state_add">Добавить расписание</string>
     <string name="favorites_help_title">Как это работает?</string>
     <string name="favorites_help_text">Внесенные в этот список группы и преподаватели будут отображаться на главной странице. Вы сможете одним нажатием переключаться между их расписаниями, не набирая имен в поиске.</string>
 
@@ -312,7 +312,7 @@
     <string name="image_picker_attach_button">Прикрепить</string>
 
     <string name="blocking_update_title">Пришло время\nобновить приложение</string>
-    <string name="blocking_update_description">Над приложением работает всего один человек, поэтому нет возможности поддерживать старые версии вечно.\n\nВы не обновляли MPEI.Hub уже более полугода, с тех пор мы внесли очень много улучшений как в клиентскую часть приложения, так и в серверную. Вам действительно стоит обновиться.\n\nЕсли у вас есть веские причины не обновляться, сообщите о них нам на GitHub в разделе Issues:</string>
+    <string name="blocking_update_description">Эта версия МЭИ.Хаб устарела и больше не поддерживается. Обновите приложение, чтобы продолжить работу.\n\nЕсли возникли проблемы с обновлением, напишите в GitHub Issues:</string>
     <string name="blocking_update_exit">Выйти</string>
     <string name="blocking_update_update">Обновить</string>
     <string name="schedule_widget_name">Расписание на сегодня</string>
@@ -377,7 +377,7 @@
     <string name="class_reminder_toggle_description">Практические и лабораторные занятия. Ночью (с 23:00 до 07:00) уведомления не приходят</string>
     <string name="class_reminder_kind_day_before">За 24 часа до начала</string>
     <string name="class_reminder_kind_hours_before">За 5 часов до начала</string>
-    <string name="class_reminder_permission_hint">Уведомления для MPEI.Hub отключены, напоминания не будут показываться</string>
+    <string name="class_reminder_permission_hint">Уведомления для МЭИ.Хаб отключены, напоминания не будут показываться</string>
     <string name="class_reminder_permission_button">Разрешить уведомления</string>
     <string name="class_reminder_permission_denied">Без разрешения на уведомления напоминания о занятиях показываться не будут</string>
     <string name="class_reminder_channel_name">Напоминания о занятиях</string>
@@ -386,7 +386,7 @@
     <string name="class_reminder_type_lab">Лабораторная</string>
     <string name="class_reminder_title_day_before">%1$s — завтра</string>
     <string name="class_reminder_title_hours_before">%1$s — через 5 часов</string>
-    <string name="brand_name">MPEI.Hub</string>
+    <string name="brand_name">МЭИ.Хаб</string>
     <string name="schedule_widget_select_group">Откройте %1$s, чтобы выбрать группу</string>
 
     <string name="app_settings_theme_title">Тема оформления</string>
@@ -395,13 +395,13 @@
     <string name="app_settings_theme_dark">Тёмная</string>
     <string name="app_settings_theme_system">Системная</string>
 
-    <string name="about_project_intro">Проект получил второе дыхание: автономная работа, прямое подключение к порталу МЭИ, современные офлайн-карты и обновлённый дизайн.</string>
-    <string name="about_features_title">Ключевые возможности:</string>
+    <string name="about_project_intro">Автономная работа, прямое подключение к порталу МЭИ и офлайн-карты кампуса.</string>
+    <string name="about_features_title">Возможности:</string>
     <string name="about_feature_parser_title">Прямой парсер расписания МЭИ</string>
     <string name="about_feature_parser_desc">Больше нет зависимости от сторонних серверов. Расписание парсится напрямую с официального портала mpei.ru.</string>
     <string name="about_feature_maps_title">Офлайн-карты OpenStreetMap</string>
     <string name="about_feature_maps_desc">Все корпуса (А, Б, В, Г, Д, Е, Ж, З, И, К, М, Р, С, Т, Ч, Э), кафедры, столовые и общежития кампуса Лефортово работают полностью автономно.</string>
-    <string name="about_feature_ui_title">Современный интерфейс</string>
+    <string name="about_feature_ui_title">Интерфейс</string>
     <string name="about_feature_ui_desc">Интерфейс на Jetpack Compose, карточки занятий с типами пар, виджеты и полная поддержка Android 14+.</string>
     <string name="about_feature_opensource_title">Открытый исходный код</string>
     <string name="about_feature_opensource_desc">Разработка ведётся открыто сообществом студентов МЭИ на GitHub.</string>

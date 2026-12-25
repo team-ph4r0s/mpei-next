@@ -111,15 +111,15 @@
     <string name="common_error_bad_response_title">Error on the server</string>
     <string name="common_error_bad_response_description">The server was unable to properly respond to the request and returned an error with code %1$s. If the problem persists for several minutes, report it to the developers.</string>
     <string name="common_error_handshake_title">Encryption error</string>
-    <string name="common_error_handshake_description">Make sure the time and date on your phone are correct. This is necessary to establish an encrypted connection. If this does not help, please report the problem to the developers immediately.</string>
+    <string name="common_error_handshake_description">Make sure the time and date on your phone are correct. This is necessary to establish an encrypted connection. If this does not help, please report the problem to the developers.</string>
     <string name="common_error_view_title">Display error</string>
     <string name="common_error_view_description">The server sent data, but we could not process it. So maybe if you haven\'t updated the app for a long time. If this is not the case, please report the problem to the developers.</string>
 
-    <string name="onboarding_welcome_start_using">Let\'s go!</string>
+    <string name="onboarding_welcome_start_using">Get started</string>
     <string name="onboarding_welcome_title_schedule">Check your schedule</string>
     <string name="onboarding_welcome_subtitle_schedule">You can access the previously viewed schedules even without the Internet</string>
     <string name="onboarding_welcome_title_notes">Create notes</string>
-    <string name="onboarding_welcome_subtitle_notes">Notes just got better! The most relevant notes are always displayed on the home screen </string>
+    <string name="onboarding_welcome_subtitle_notes">Relevant notes are displayed on the home screen</string>
     <string name="onboarding_welcome_title_map">Use the map</string>
     <string name="onboarding_welcome_subtitle_map">On the map you can find buildings, canteens, hostels and many other important places</string>
     <string name="onboarding_welcome_title_bars">View your BARS</string>
@@ -142,8 +142,8 @@
     <string name="schedule_item_lunch_time_end">13:45</string>
     <string name="schedule_item_self_study_header">Self-study day</string>
     <string name="schedule_item_self_study_description">Spend your day to good use, start taking programming courses or start reading a book</string>
-    <string name="schedule_empty_state_title">Oops! Failed to load schedule</string>
-    <string name="schedule_empty_state_subtitle">Perhaps this happened due to problems with the Internet connection.\nOr the MPEI.Hub server crashed :)</string>
+    <string name="schedule_empty_state_title">Failed to load schedule</string>
+    <string name="schedule_empty_state_subtitle">Check your internet connection or try again later.</string>
     <string name="schedule_fab_tooltip">Quick navigation button. You can disable this button in the settings</string>
     <string name="schedule_fab_next">Go to next week</string>
     <string name="schedule_fab_prev">Go to current week</string>
@@ -156,13 +156,13 @@
     <string name="dashboard_events_empty_state_subtitle">No events scheduled for the next 7 days</string>
     <string name="dashboard_section_header_favorites">Favorite schedules</string>
     <string name="dashboard_section_header_favorites_subtitle">Click to switch group number</string>
-    <string name="dashboard_section_header_favorites_action">SETTINGS</string>
+    <string name="dashboard_section_header_favorites_action">Settings</string>
     <string name="dashboard_section_header_session">Session schedule</string>
-    <string name="dashboard_section_header_session_subtitle">This is the way</string>
+    <string name="dashboard_section_header_session_subtitle">Upcoming exams and consultations</string>
     <string name="dashboard_session_item_exam">EXAM</string>
     <string name="dashboard_session_item_consultation">CONSULTATION</string>
     <string name="dashboard_section_header_notes">Notes</string>
-    <string name="dashboard_section_header_notes_action">SHOW ALL</string>
+    <string name="dashboard_section_header_notes_action">Show all</string>
     <string name="dashboard_actual_notes_empty_state_title">There are no relevant notes for you</string>
     <string name="dashboard_events_today">Today`s classes</string>
     <string name="dashboard_events_tomorrow">Tomorrow`s classes</string>
@@ -188,7 +188,7 @@
     <string name="map_section_tag_others">Remaining places</string>
     <string name="map_loading_error_message">An error occurred while loading the list of places for the map</string>
 
-    <string name="note_list_section_add">CREATE NOTE</string>
+    <string name="note_list_section_add">Create note</string>
     <string name="note_list_section_header">Attached notes</string>
     <string name="note_list_section_subtitle_empty">This class has no notes</string>
     <plurals name="note_list_section_subtitle" tools:ignore="UnusedQuantity">
@@ -243,8 +243,8 @@
     <string name="app_settings_bars_logout_dialog_text">The session will be ended and the BARS data saved on this device will be deleted. You will need to sign in again to see your marks.</string>
     <string name="app_settings_bars_logout_confirm">Sign out</string>
     <string name="app_settings_bars_logout_cancel">Cancel</string>
-    <string name="support_coffee_title">Buy the developers a coffee ☕</string>
-    <string name="support_coffee_text">MPEI.Hub is built by MPEI students between classes, labs and deadlines. One cup of coffee and the app gets even more useful.</string>
+    <string name="support_coffee_title">Support the project</string>
+    <string name="support_coffee_text">MPEI.Hub is built independently by MPEI students and alumni. Your support helps cover infrastructure and ongoing updates.</string>
     <string name="support_coffee_action">Support on Lava.top</string>
     <string name="app_settings_section_ask">Ask us a question</string>
     <string name="app_settings_section_github">Create an Issue or Pull Request</string>
@@ -255,13 +255,13 @@
     <string name="app_settings_repo_title">MPEI.Hub Repository</string>
     <string name="app_settings_original_repo_title">Original project (MpeiX)</string>
     <string name="about_project_title">About MPEI.Hub</string>
-    <string name="about_project_subtitle">MPEI.Hub — New Generation</string>
+    <string name="about_project_subtitle">Student app for MPEI</string>
     <string name="dashboard_banner_eol">MPEI.Hub: About &amp; Updates</string>
-    <string name="dashboard_banner_eol_desc">Direct schedule, offline MPEI maps and modern design</string>
+    <string name="dashboard_banner_eol_desc">Direct schedule and offline MPEI maps</string>
 
     <string name="favorites_screen_title">Favorite schedules</string>
     <string name="favorites_empty_state_title">No schedule has been added to favorites</string>
-    <string name="favorites_empty_state_add">ADD SCHEDULE</string>
+    <string name="favorites_empty_state_add">Add schedule</string>
     <string name="favorites_help_title">How it works?</string>
     <string name="favorites_help_text">The groups and persons included in this list will be displayed on the main page. You can switch between groups with one click without typing their name in the search.</string>
 
@@ -311,7 +311,7 @@
     <string name="image_picker_attach_button">Attach</string>
 
     <string name="blocking_update_title">It`s time to\nupdate the application</string>
-    <string name="blocking_update_description">There is only one person working on the application and it is impossible support old versions forever.\n\nYou have not updated MPEI.Hub for over half a year, since then we have made a lot of improvements both in the client side of the application and in the server side. You should really upgrade.\n\n If you have a compelling reason not to upgrade, please let us know in GitHub Issues:</string>
+    <string name="blocking_update_description">This version of MPEI.Hub is outdated and no longer supported. Update the app to continue.\n\nIf you run into issues updating, report them in GitHub Issues:</string>
     <string name="blocking_update_exit">Exit</string>
     <string name="blocking_update_update">Update</string>
     <string name="schedule_widget_name">Today\'s Schedule</string>
@@ -394,13 +394,13 @@
     <string name="app_settings_theme_dark">Dark</string>
     <string name="app_settings_theme_system">System</string>
 
-    <string name="about_project_intro">The project got a second wind: standalone operation, a direct connection to the MPEI portal, modern offline maps and a refreshed design.</string>
-    <string name="about_features_title">Key features:</string>
+    <string name="about_project_intro">Offline support, direct connection to the MPEI portal, and offline campus maps.</string>
+    <string name="about_features_title">Features:</string>
     <string name="about_feature_parser_title">Direct MPEI schedule parser</string>
     <string name="about_feature_parser_desc">No more dependence on third-party servers. The schedule is parsed straight from the official mpei.ru portal.</string>
     <string name="about_feature_maps_title">Offline OpenStreetMap maps</string>
     <string name="about_feature_maps_desc">All buildings (A, B, V, G, D, E, Zh, Z, I, K, M, R, S, T, Ch, E), departments, canteens and dormitories of the Lefortovo campus work completely offline.</string>
-    <string name="about_feature_ui_title">Modern interface</string>
+    <string name="about_feature_ui_title">Interface</string>
     <string name="about_feature_ui_desc">Jetpack Compose interface, class cards with lesson types, widgets and full Android 14+ support.</string>
     <string name="about_feature_opensource_title">Open source</string>
     <string name="about_feature_opensource_desc">The development is open and driven by the community of MPEI students on GitHub.</string>
@@ -490,4 +490,5 @@
     <string name="attendance_notification_critical_share">Missed %1$d of %2$d classes (%3$d%%). There is a risk of being refused.</string>
     <string name="attendance_notification_critical_streak">Missed in a row: %1$d. There is a risk of being refused.</string>
     <string name="attendance_pairs">Classes %1$s</string>
+    <string name="app_settings_header_bars">BARS</string>
 </resources>

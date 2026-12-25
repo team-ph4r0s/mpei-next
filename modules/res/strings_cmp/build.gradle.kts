@@ -1,6 +1,5 @@
-// The strings of the app as Compose resources (Res.string, Res.plurals, Res.array) for the shared screens.
-// The source is the same as of the Android Views: res_strings/src/main/res/values, values-en, values-ru. Nothing is
-// copied, so a string is changed in one place and R.string and Res.string always agree.
+// Localized Compose Multiplatform string resources (Res.string, Res.plurals) for shared screens.
+// Default values/ contains Russian copy; values-en/ contains English copy with full key parity.
 plugins {
     alias(mpeix.plugins.lib.kmp.android)
     alias(libs.plugins.kotlin.compose.compiler)
@@ -8,12 +7,9 @@ plugins {
 }
 
 compose.resources {
-    packageOfResClass = "kekmech.ru.res_strings_cmp.resources"
+    packageOfResClass = "kekmech.ru.res_strings_cmp"
     generateResClass = always
-    customDirectory(
-        sourceSetName = "commonMain",
-        directoryProvider = provider { layout.projectDirectory.dir("../strings/src/main/res") },
-    )
+    publicResClass = true
 }
 
 kotlin {

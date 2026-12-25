@@ -124,7 +124,7 @@ private fun UserHeaderPreviewEmpty() {
 private fun UserHeaderPreviewFilled() {
     MpeixTheme {
         UserHeader(
-            name = "Антон Коломейцев",
+            name = "Иванов Иван",
             group = "С-12-16",
             onSettingsClick = { /* no-op */ },
         )
@@ -136,7 +136,7 @@ private fun UserHeaderPreviewFilled() {
 private fun UserHeaderPreviewShimmered() {
     MpeixTheme {
         UserHeader(
-            name = "Антон Коломейцев",
+            name = "Иванов Иван",
             group = "С-12-16",
             isLoading = true,
             onSettingsClick = { /* no-op */ },

@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App & Navigation -->
+    <string name="app_name">MPEI.Hub</string>
+    <string name="app_tagline">Расписание, БАРС и карта кампуса МЭИ</string>
+    <string name="tab_home">Главная</string>
+    <string name="tab_schedule">Расписание</string>
+    <string name="tab_bars">БАРС</string>
+    <string name="tab_map">Карта</string>
+    <string name="tab_profile">Профиль</string>
+    <string name="nav_back_to_top">Наверх</string>
+
+    <!-- Common Actions -->
+    <string name="action_search">Поиск</string>
+    <string name="action_back">Назад</string>
+    <string name="action_close">Закрыть</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_share">Поделиться</string>
+    <string name="action_refresh">Обновить</string>
+    <string name="action_download">Скачать</string>
+    <string name="action_open">Открыть</string>
+    <string name="action_copy">Копировать</string>
+    <string name="action_done">Готово</string>
+    <string name="action_skip">Пропустить</string>
+    <string name="action_next">Далее</string>
+    <string name="action_get_started">Начать</string>
+
+    <!-- Theme -->
+    <string name="theme_title">Тема оформления</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_oled">OLED</string>
+    <string name="theme_system">Системная</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_schedule_title">Расписание и аудитории</string>
+    <string name="onboarding_schedule_subtitle">Занятия групп и преподавателей, свободные аудитории и сохранённые расписания без интернета.</string>
+    <string name="onboarding_map_title">Офлайн-карта кампуса</string>
+    <string name="onboarding_map_subtitle">Корпуса, общежития, столовые и кафедры МЭИ доступны даже без подключения к сети.</string>
+    <string name="onboarding_bars_title">БАРС для студентов и сотрудников</string>
+    <string name="onboarding_bars_subtitle">Успеваемость, личные кабинеты, расписания сотрудников, справочник и отметка посещаемости.</string>
+    <string name="onboarding_notes_title">Заметки к занятиям</string>
+    <string name="onboarding_notes_subtitle">Добавляйте домашние задания и напоминания прямо к парам. Ближайшие видны на главном экране.</string>
+
+    <!-- Schedule, Free Auditoriums & Teacher Mode -->
+    <string name="schedule_today">Сегодня</string>
+    <string name="schedule_tomorrow">Завтра</string>
+    <string name="schedule_even_week">Чётная неделя</string>
+    <string name="schedule_odd_week">Нечётная неделя</string>
+    <string name="schedule_week_number">Неделя №%1$d</string>
+    <string name="schedule_search_hint">Номер группы, ФИО или аудитория</string>
+    <string name="schedule_no_classes">В этот день занятий нет</string>
+    <string name="schedule_window_title">Перерыв между парами</string>
+    <string name="schedule_lunch_title">Обеденный перерыв</string>
+    <string name="schedule_offline_banner">Показано сохранённое расписание</string>
+    <string name="free_rooms_title">Свободные аудитории</string>
+    <string name="free_rooms_empty">По выбранным фильтрам свободных аудиторий не найдено</string>
+    <string name="free_rooms_building_filter">Корпус</string>
+    <string name="free_rooms_time_slot">Пара</string>
+    <string name="auditorium_schedule_title">Расписание аудитории</string>
+    <string name="teacher_workload_title">Нагрузка преподавателя</string>
+    <string name="teacher_schedule_title">Расписание преподавателя</string>
+    <string name="online_lesson_link">Ссылка на онлайн-занятие</string>
+
+    <!-- BARS Ecosystem -->
+    <string name="bars_title">БАРС</string>
+    <string name="bars_login_title">Вход в БАРС</string>
+    <string name="bars_login_hint">Логин или электронная почта МЭИ</string>
+    <string name="bars_password_hint">Пароль</string>
+    <string name="bars_sign_in">Войти</string>
+    <string name="bars_2fa_title">Подтверждение входа</string>
+    <string name="bars_2fa_hint">Код подтверждения</string>
+    <string name="bars_2fa_submit">Подтвердить</string>
+    <string name="bars_role_lks">ЛКС — личный кабинет студента</string>
+    <string name="bars_role_lkp">ЛКП — личный кабинет преподавателя</string>
+    <string name="bars_role_lkg">ЛКГ — личный кабинет группы</string>
+    <string name="bars_role_lkpod">ЛКПОД — кабинет подразделения</string>
+    <string name="bars_role_gek">ГЭК — государственная экзаменационная комиссия</string>
+    <string name="bars_employee_schedules">Расписания сотрудников</string>
+    <string name="bars_directory">Справочник МЭИ</string>
+    <string name="bars_qr_attendance">Отметка по QR-коду</string>
+    <string name="bars_portal_open">Открыть портал</string>
+    <string name="bars_logout">Выйти из аккаунта</string>
+    <string name="bars_logout_confirm_title">Выйти из БАРС?</string>
+    <string name="bars_logout_confirm_body">Сохранённая сессия и данные входа на этом устройстве будут удалены.</string>
+
+    <!-- Offline Map -->
+    <string name="map_title">Карта кампуса</string>
+    <string name="map_search_hint">Поиск корпуса, аудитории или места</string>
+    <string name="map_category_buildings">Корпуса</string>
+    <string name="map_category_dormitories">Общежития</string>
+    <string name="map_category_food">Столовые</string>
+    <string name="map_category_departments">Кафедры</string>
+    <string name="map_offline_download">Скачать офлайн-карту</string>
+    <string name="map_offline_clear">Очистить кэш карты</string>
+    <string name="map_cache_size">Размер кэша: %1$s</string>
+    <string name="map_find_free_rooms">Найти свободные аудитории</string>
+    <string name="map_open_navigator">Открыть в навигаторе</string>
+
+    <!-- Notes, Favorites, Settings, Privacy & States -->
+    <string name="notes_title">Заметки</string>
+    <string name="notes_empty">Заметок пока нет. Добавьте первую к нужному занятию.</string>
+    <string name="notes_add">Добавить заметку</string>
+    <string name="notes_delete_confirm">Удалить заметку? Это действие нельзя отменить.</string>
+    <string name="favorites_title">Избранное</string>
+    <string name="favorites_empty">Сохраняйте группы, преподавателей и аудитории для быстрого доступа.</string>
+    <string name="settings_title">Настройки</string>
+    <string name="language_title">Язык интерфейса</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_english">Английский</string>
+    <string name="empty_generic">Здесь пока ничего нет</string>
+    <string name="error_network">Нет подключения к сети. Проверьте интернет и повторите попытку.</string>
+    <string name="error_generic">Не удалось выполнить действие. Попробуйте ещё раз.</string>
+    <string name="error_timeout">Превышено время ожидания ответа. Повторите попытку позже.</string>
+    <string name="loading">Загрузка…</string>
+    <string name="copied_to_clipboard">Скопировано в буфер обмена</string>
+    <string name="privacy_policy">Политика конфиденциальности</string>
+    <string name="export_ics">Экспорт в календарь (.ics)</string>
+    <string name="export_ics_success">Файл календаря сохранён</string>
+    <string name="about_title">О приложении</string>
+    <string name="app_version">Версия %1$s</string>
+    <string name="support_project">Поддержать проект</string>
+
+    <!-- Plurals -->
+    <plurals name="classes_count">
+        <item quantity="one">%1$d пара</item>
+        <item quantity="few">%1$d пары</item>
+        <item quantity="many">%1$d пар</item>
+        <item quantity="other">%1$d пары</item>
+    </plurals>
+    <plurals name="days_count">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <plurals name="minutes_count">
+        <item quantity="one">%1$d минута</item>
+        <item quantity="few">%1$d минуты</item>
+        <item quantity="many">%1$d минут</item>
+        <item quantity="other">%1$d минуты</item>
+    </plurals>
+    <plurals name="free_rooms_count">
+        <item quantity="one">%1$d свободная аудитория</item>
+        <item quantity="few">%1$d свободные аудитории</item>
+        <item quantity="many">%1$d свободных аудиторий</item>
+        <item quantity="other">%1$d свободной аудитории</item>
+    </plurals>
+</resources>

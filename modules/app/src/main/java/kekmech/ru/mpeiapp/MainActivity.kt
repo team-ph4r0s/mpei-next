@@ -5,11 +5,11 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import kekmech.ru.ext_android.AppLocales
 import kekmech.ru.feature_app_settings_api.data.AppSettingsRepository
 import kekmech.ru.feature_app_settings_api.domain.model.isDarkTheme
 import kekmech.ru.feature_app_settings_api.domain.model.isOledTheme
@@ -20,7 +20,6 @@ import kekmech.ru.lib_navigation.NavigationHolder
 import kekmech.ru.lib_navigation.NewRoot
 import kekmech.ru.lib_navigation.Router
 import kekmech.ru.mpeiapp.deeplink.DeeplinkHandlersProcessor
-import kekmech.ru.ui_splash.SplashOverlay
 import org.koin.android.ext.android.getKoin
 import org.koin.android.ext.android.inject
 import kekmech.ru.coreui.R as coreui_R
@@ -43,11 +42,17 @@ class MainActivity : AppCompatActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        // The system splash is a plain black screen: the animated splash is drawn by SplashOverlay
-        // right below, so the system one is dismissed without its own exit animation
+        // Native AndroidX splash: dismiss with a fast alpha fade once the first frame is ready
         splashScreen.setKeepOnScreenCondition { !isReady }
         splashScreen.setOnExitAnimationListener { splashScreenViewProvider ->
-            splashScreenViewProvider.remove()
+            splashScreenViewProvider.view.animate()
+                .alpha(0f)
+                .setDuration(SPLASH_EXIT_DURATION_MS)
+                .setInterpolator(AccelerateDecelerateInterpolator())
+                .withEndAction {
+                    splashScreenViewProvider.remove()
+                }
+                .start()
         }
 
         mainActivityLifecycleObservers.forEach { it.onCreate(this) }
@@ -65,19 +70,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         deeplinkHandlersProcessor.processDeeplink(intent.data)
-        showSplashOverlayOnColdStart(savedInstanceState)
         isReady = true
-    }
-
-    private fun showSplashOverlayOnColdStart(savedInstanceState: Bundle?) {
-        if (savedInstanceState != null || isSplashShown) return
-        isSplashShown = true
-        SplashOverlay.attach(
-            activity = this,
-            logoRes = R.drawable.ic_mpei_hub_logo,
-            // read in the chosen language, not in the language of the system
-            brandName = AppLocales.localized(this).getString(R.string.splash_brand_name),
-        )
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -130,8 +123,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private companion object {
-
-        /** The animated splash is played once per process, not on every activity recreation */
-        var isSplashShown = false
+        const val SPLASH_EXIT_DURATION_MS = 200L
     }
 }

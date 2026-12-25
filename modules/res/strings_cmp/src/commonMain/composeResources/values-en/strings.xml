@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App & Navigation -->
+    <string name="app_name">MPEI.Hub</string>
+    <string name="app_tagline">MPEI schedule, BARS, and campus map</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_schedule">Schedule</string>
+    <string name="tab_bars">BARS</string>
+    <string name="tab_map">Map</string>
+    <string name="tab_profile">Profile</string>
+    <string name="nav_back_to_top">Back to top</string>
+
+    <!-- Common Actions -->
+    <string name="action_search">Search</string>
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_share">Share</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_download">Download</string>
+    <string name="action_open">Open</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_done">Done</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_next">Next</string>
+    <string name="action_get_started">Get started</string>
+
+    <!-- Theme -->
+    <string name="theme_title">Appearance</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_oled">OLED</string>
+    <string name="theme_system">System</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_schedule_title">Schedule and rooms</string>
+    <string name="onboarding_schedule_subtitle">Group and teacher schedules, free rooms, and saved timetables available offline.</string>
+    <string name="onboarding_map_title">Offline campus map</string>
+    <string name="onboarding_map_subtitle">MPEI buildings, dormitories, canteens, and departments work even without a network connection.</string>
+    <string name="onboarding_bars_title">BARS for students and staff</string>
+    <string name="onboarding_bars_subtitle">Grades, personal portals, staff schedules, directory, and attendance check-in in one place.</string>
+    <string name="onboarding_notes_title">Class notes</string>
+    <string name="onboarding_notes_subtitle">Attach assignments and reminders directly to classes. Upcoming notes appear on the home screen.</string>
+
+    <!-- Schedule, Free Auditoriums & Teacher Mode -->
+    <string name="schedule_today">Today</string>
+    <string name="schedule_tomorrow">Tomorrow</string>
+    <string name="schedule_even_week">Even week</string>
+    <string name="schedule_odd_week">Odd week</string>
+    <string name="schedule_week_number">Week %1$d</string>
+    <string name="schedule_search_hint">Group number, teacher name, or room</string>
+    <string name="schedule_no_classes">No classes scheduled for this day</string>
+    <string name="schedule_window_title">Break between classes</string>
+    <string name="schedule_lunch_title">Lunch break</string>
+    <string name="schedule_offline_banner">Showing saved schedule</string>
+    <string name="free_rooms_title">Free rooms</string>
+    <string name="free_rooms_empty">No free rooms match the selected filters</string>
+    <string name="free_rooms_building_filter">Building</string>
+    <string name="free_rooms_time_slot">Class slot</string>
+    <string name="auditorium_schedule_title">Room schedule</string>
+    <string name="teacher_workload_title">Teacher workload</string>
+    <string name="teacher_schedule_title">Teacher schedule</string>
+    <string name="online_lesson_link">Online class link</string>
+
+    <!-- BARS Ecosystem -->
+    <string name="bars_title">BARS</string>
+    <string name="bars_login_title">Sign in to BARS</string>
+    <string name="bars_login_hint">MPEI login or email</string>
+    <string name="bars_password_hint">Password</string>
+    <string name="bars_sign_in">Sign in</string>
+    <string name="bars_2fa_title">Two-factor verification</string>
+    <string name="bars_2fa_hint">Verification code</string>
+    <string name="bars_2fa_submit">Verify</string>
+    <string name="bars_role_lks">LKS — Student portal</string>
+    <string name="bars_role_lkp">LKP — Faculty portal</string>
+    <string name="bars_role_lkg">LKG — Group portal</string>
+    <string name="bars_role_lkpod">LKPOD — Department portal</string>
+    <string name="bars_role_gek">GEK — Examination board</string>
+    <string name="bars_employee_schedules">Staff schedules</string>
+    <string name="bars_directory">MPEI directory</string>
+    <string name="bars_qr_attendance">QR attendance</string>
+    <string name="bars_portal_open">Open portal</string>
+    <string name="bars_logout">Sign out</string>
+    <string name="bars_logout_confirm_title">Sign out of BARS?</string>
+    <string name="bars_logout_confirm_body">Your saved session and sign-in data on this device will be removed.</string>
+
+    <!-- Offline Map -->
+    <string name="map_title">Campus map</string>
+    <string name="map_search_hint">Search building, room, or place</string>
+    <string name="map_category_buildings">Buildings</string>
+    <string name="map_category_dormitories">Dormitories</string>
+    <string name="map_category_food">Dining</string>
+    <string name="map_category_departments">Departments</string>
+    <string name="map_offline_download">Download offline map</string>
+    <string name="map_offline_clear">Clear map cache</string>
+    <string name="map_cache_size">Cache size: %1$s</string>
+    <string name="map_find_free_rooms">Find free rooms</string>
+    <string name="map_open_navigator">Open in maps</string>
+
+    <!-- Notes, Favorites, Settings, Privacy & States -->
+    <string name="notes_title">Notes</string>
+    <string name="notes_empty">No notes yet. Add one to any class in your schedule.</string>
+    <string name="notes_add">Add note</string>
+    <string name="notes_delete_confirm">Delete this note? This action cannot be undone.</string>
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_empty">Save groups, teachers, and rooms here for quick access.</string>
+    <string name="settings_title">Settings</string>
+    <string name="language_title">Language</string>
+    <string name="language_russian">Russian</string>
+    <string name="language_english">English</string>
+    <string name="empty_generic">Nothing here yet</string>
+    <string name="error_network">No network connection. Check your connection and try again.</string>
+    <string name="error_generic">Could not complete the action. Please try again.</string>
+    <string name="error_timeout">The request timed out. Please try again later.</string>
+    <string name="loading">Loading…</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="export_ics">Export to calendar (.ics)</string>
+    <string name="export_ics_success">Calendar file saved</string>
+    <string name="about_title">About</string>
+    <string name="app_version">Version %1$s</string>
+    <string name="support_project">Support the project</string>
+
+    <!-- Plurals -->
+    <plurals name="classes_count">
+        <item quantity="one">%1$d class</item>
+        <item quantity="other">%1$d classes</item>
+    </plurals>
+    <plurals name="days_count">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="minutes_count">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="free_rooms_count">
+        <item quantity="one">%1$d free room</item>
+        <item quantity="other">%1$d free rooms</item>
+    </plurals>
+</resources>
