@@ -1,9 +1,17 @@
 package kekmech.ru.ui_map
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateCentroidSize
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -14,6 +22,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,44 +33,114 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kekmech.ru.feature_map_shared.Location
+import kekmech.ru.feature_map_shared.MAX_ZOOM
+import kekmech.ru.feature_map_shared.MIN_ZOOM
 import kekmech.ru.feature_map_shared.MapCamera
+import kekmech.ru.feature_map_shared.MapItem
 import kekmech.ru.feature_map_shared.MapMarker
 import kekmech.ru.feature_map_shared.MarkerType
 import kekmech.ru.feature_map_shared.PlacedTile
 import kekmech.ru.feature_map_shared.TileId
 import kekmech.ru.feature_map_shared.WebMercator
-import kekmech.ru.feature_map_shared.markerAt
+import kekmech.ru.feature_map_shared.clusterMarkers
 import kekmech.ru.feature_map_shared.offsetByMeters
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** The camera of a map. The screen changes it with the fingers; the code changes it to show a place. */
 @Stable
 public class MapState(initial: MapCamera = MapCamera()) {
 
     public var camera: MapCamera by mutableStateOf(initial)
+
+    /** Zooms the camera by [delta] levels, clamped to `[MIN_ZOOM, MAX_ZOOM]`. */
+    public fun zoomBy(delta: Double) {
+        camera = camera.copy(zoom = (camera.zoom + delta).coerceIn(MIN_ZOOM, MAX_ZOOM))
+    }
+
+    /** Resets the camera to the default campus view. */
+    public fun recenterCampus() {
+        camera = MapCamera()
+    }
+
+    /** Moves the camera to look at [location] with [zoom] (clamped to `[MIN_ZOOM, MAX_ZOOM]`). */
+    public fun focusAt(location: Location, zoom: Double = camera.zoom) {
+        camera = camera.lookingAt(location, zoom)
+    }
 }
 
+private class FlingHolder {
+    var job: Job? = null
+
+    fun cancel() {
+        job?.cancel()
+        job = null
+    }
+}
+
+private data class CalloutColors(
+    val background: Color,
+    val border: Color,
+    val title: Color,
+    val subtitle: Color,
+)
+
 private const val TAP_RADIUS_DP = 28
+private const val CLUSTER_TAP_RADIUS_DP = 28f
+private const val CLUSTER_ZOOM_STEP = 1.5
 private const val MAX_PARENT_LEVELS = 4
 private const val LN_2 = 0.6931471805599453
+private const val FLING_FRICTION_MULTIPLIER = 1.0f
+private const val MIN_FLING_VELOCITY_DP = 50f
+private const val MAX_FLING_VELOCITY_DP = 2400f
 private val BACKGROUND = Color(0xFFE5E3DF)
 private val DARK_BACKGROUND = Color(0xFF1E1F22)
+private val CLUSTER_DARK_PRIMARY = Color(0xFF1A56C4)
+private val USER_LOCATION_COLOR = Color(0xFF2B7BFF)
+
+// Callout palette aligned with MpeixPalette (Light, Dark, OLED) without adding a :ui_theme dependency.
+private val CALLOUT_LIGHT = CalloutColors(
+    background = Color(0xFFFFFFFF),
+    border = Color(0xFFD8DEE6),
+    title = Color(0xFF141923),
+    subtitle = Color(0xFF526075),
+)
+private val CALLOUT_DARK = CalloutColors(
+    background = Color(0xFF1A1E25),
+    border = Color(0xFF2C3442),
+    title = Color(0xFFF0F3F8),
+    subtitle = Color(0xFF9AA6B8),
+)
+private val CALLOUT_OLED = CalloutColors(
+    background = Color(0xFF13171D),
+    border = Color(0xFF262C36),
+    title = Color(0xFFF5F7FA),
+    subtitle = Color(0xFF9BA7B8),
+)
 
 // the scheme at night: the colours are inverted and the hue is turned by 180°, so the light streets go dark while the
 // water stays blue and the parks stay green; then it is a bit dimmed, so the white of the labels does not glare
@@ -79,12 +158,13 @@ private val DARK_TILES = ColorFilter.colorMatrix(
 )
 
 /**
- * The map of the campus: the tiles of [appearance] and the [markers] on them. One finger drags the map, two fingers
- * zoom it, a double tap zooms it in by one level, a tap on a marker calls [onMarkerClick] with it (a tap on the empty
- * place calls it with `null`).
+ * The map of the campus: the tiles of [appearance] and the [markers] on them. One finger drags the map with inertia,
+ * two fingers zoom it, a double tap zooms it in by one level, a tap on a cluster zooms in on it, and a tap on a marker
+ * calls [onMarkerClick] with it (a tap on the empty place calls it with `null`).
  *
  * @param selected the marker that is drawn bigger and with its name
  * @param dark the dark theme: the street scheme is drawn in the night colours (the satellite is left as it is)
+ * @param userLocation optional location of the user drawn as a subtle blue dot with a soft outer ring
  */
 @Composable
 public fun MpeiMap(
@@ -96,30 +176,131 @@ public fun MpeiMap(
     onMarkerClick: (MapMarker?) -> Unit,
     modifier: Modifier = Modifier,
     dark: Boolean = false,
+    userLocation: Location? = null,
 ) {
     val tileFilter = if (dark && appearance == MapAppearance.SCHEME) DARK_TILES else null
+    val colorScheme = MaterialTheme.colorScheme
+    val calloutColors = when {
+        !dark -> CALLOUT_LIGHT
+        colorScheme.background == Color.Black -> CALLOUT_OLED
+        else -> CALLOUT_DARK
+    }
+    val clusterColor = if (dark) CLUSTER_DARK_PRIMARY else colorScheme.primary
     var size by remember { mutableStateOf(IntSize.Zero) }
     val textMeasurer = rememberTextMeasurer()
     val icons = rememberMarkerIcons()
+    val scope = rememberCoroutineScope()
+    val flingHolder = remember { FlingHolder() }
+
     Box(modifier.clipToBounds().background(if (dark) DARK_BACKGROUND else BACKGROUND).onSizeChanged { size = it }) {
         Canvas(
             Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
-                    detectTransformGestures { centroid, pan, zoomChange, _ ->
-                        val width = size.width.toFloat()
-                        val height = size.height.toFloat()
-                        var camera = state.camera.panned(pan.x, pan.y, width, height)
-                        if (zoomChange != 1f) {
-                            val newZoom = camera.zoom + ln(zoomChange.toDouble()) / LN_2
-                            camera = camera.zoomedAround(newZoom, centroid.x, centroid.y, width, height)
+                    val minFlingVelocity = MIN_FLING_VELOCITY_DP * density
+                    val maxFlingVelocity = MAX_FLING_VELOCITY_DP * density
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        flingHolder.cancel()
+
+                        val touchSlop = viewConfiguration.touchSlop
+                        var pastTouchSlop = false
+                        var zoom = 1f
+                        var pan = Offset.Zero
+                        var didZoom = false
+                        val velocityTracker = VelocityTracker()
+                        var accumulatedPan = Offset.Zero
+                        var canceled = false
+
+                        do {
+                            val event = awaitPointerEvent()
+                            canceled = event.changes.any { it.isConsumed }
+                            if (!canceled) {
+                                val zoomChange = event.calculateZoom()
+                                val panChange = event.calculatePan()
+                                val centroid = event.calculateCentroid(useCurrent = false)
+                                val pressedCount = event.changes.count { it.pressed }
+
+                                if (!pastTouchSlop) {
+                                    zoom *= zoomChange
+                                    pan += panChange
+                                    val centroidSize = event.calculateCentroidSize(useCurrent = false)
+                                    val zoomMotion = abs(1f - zoom) * centroidSize
+                                    val panMotion = pan.getDistance()
+                                    if (zoomMotion > touchSlop || panMotion > touchSlop) {
+                                        pastTouchSlop = true
+                                    }
+                                }
+
+                                if (pastTouchSlop) {
+                                    if (zoomChange != 1f || pressedCount > 1) {
+                                        if (zoomChange != 1f) didZoom = true
+                                        velocityTracker.resetTracking()
+                                        accumulatedPan = Offset.Zero
+                                    } else if (pressedCount == 1 && panChange != Offset.Zero) {
+                                        val pressed = event.changes.firstOrNull { it.pressed }
+                                        if (pressed != null) {
+                                            accumulatedPan += panChange
+                                            velocityTracker.addPosition(pressed.uptimeMillis, accumulatedPan)
+                                        }
+                                    }
+
+                                    if (zoomChange != 1f || panChange != Offset.Zero) {
+                                        val width = size.width.toFloat()
+                                        val height = size.height.toFloat()
+                                        if (width > 0f && height > 0f) {
+                                            var camera = state.camera.panned(panChange.x, panChange.y, width, height)
+                                            if (zoomChange != 1f && centroid != Offset.Unspecified) {
+                                                val newZoom = camera.zoom + ln(zoomChange.toDouble()) / LN_2
+                                                camera = camera.zoomedAround(newZoom, centroid.x, centroid.y, width, height)
+                                            }
+                                            state.camera = camera
+                                        }
+                                    }
+
+                                    event.changes.forEach { change ->
+                                        if (change.positionChanged()) {
+                                            change.consume()
+                                        }
+                                    }
+                                }
+                            }
+                        } while (!canceled && event.changes.any { it.pressed })
+
+                        if (pastTouchSlop && !canceled && !didZoom) {
+                            val velocity = velocityTracker.calculateVelocity()
+                            val speed = hypot(velocity.x, velocity.y)
+                            if (size.width > 0 && size.height > 0 && speed > minFlingVelocity) {
+                                val startVelocity = Offset(
+                                    x = velocity.x.coerceIn(-maxFlingVelocity, maxFlingVelocity),
+                                    y = velocity.y.coerceIn(-maxFlingVelocity, maxFlingVelocity),
+                                )
+                                flingHolder.job = scope.launch {
+                                    val animatable = Animatable(Offset.Zero, Offset.VectorConverter)
+                                    var previous = Offset.Zero
+                                    animatable.animateDecay(
+                                        initialVelocity = startVelocity,
+                                        animationSpec = exponentialDecay(frictionMultiplier = FLING_FRICTION_MULTIPLIER),
+                                    ) {
+                                        val current = value
+                                        val dx = current.x - previous.x
+                                        val dy = current.y - previous.y
+                                        previous = current
+                                        val width = size.width.toFloat()
+                                        val height = size.height.toFloat()
+                                        if (width > 0f && height > 0f && (dx != 0f || dy != 0f)) {
+                                            state.camera = state.camera.panned(dx, dy, width, height)
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        state.camera = camera
                     }
                 }
                 .pointerInput(markers) {
                     detectTapGestures(
                         onDoubleTap = { point ->
+                            flingHolder.cancel()
                             val camera = state.camera
                             state.camera = camera.zoomedAround(
                                 newZoom = camera.zoom + 1,
@@ -130,17 +311,18 @@ public fun MpeiMap(
                             )
                         },
                         onTap = { point ->
-                            onMarkerClick(
-                                markerAt(
-                                    markers = markers,
-                                    x = point.x,
-                                    y = point.y + PIN_SIZE_DP / 2 * density,
-                                    camera = state.camera,
-                                    widthPx = size.width.toFloat(),
-                                    heightPx = size.height.toFloat(),
-                                    radiusPx = TAP_RADIUS_DP * density,
-                                ),
-                            )
+                            val camera = state.camera
+                            val width = size.width.toFloat()
+                            val height = size.height.toFloat()
+                            val items = clusterMarkers(markers, camera.zoom)
+                            when (val target = findTapTarget(items, point, camera, width, height, density)) {
+                                is MapItem.Cluster -> {
+                                    flingHolder.cancel()
+                                    state.camera = camera.lookingAt(target.location, camera.zoom + CLUSTER_ZOOM_STEP)
+                                }
+                                is MapItem.Single -> onMarkerClick(target.marker)
+                                null -> onMarkerClick(null)
+                            }
                         },
                     )
                 },
@@ -149,7 +331,11 @@ public fun MpeiMap(
             for (layer in appearance.layers) {
                 drawLayer(layer, camera, tileLoader, tileFilter)
             }
-            drawMarkers(markers, selected, camera, icons, textMeasurer)
+            if (userLocation != null) {
+                drawUserLocation(userLocation, camera)
+            }
+            val items = clusterMarkers(markers, camera.zoom)
+            drawMapItems(items, selected, camera, icons, textMeasurer, clusterColor, calloutColors)
         }
         Text(
             text = appearance.attribution,
@@ -179,7 +365,7 @@ private fun DrawScope.drawLayer(layer: TileLayer, camera: MapCamera, loader: Til
 }
 
 /** The tile is drawn on whole pixels: the neighbours touch each other and there is no seam between them. */
-private fun DrawScope.drawTile(bitmap: androidx.compose.ui.graphics.ImageBitmap, tile: PlacedTile, filter: ColorFilter?) {
+private fun DrawScope.drawTile(bitmap: ImageBitmap, tile: PlacedTile, filter: ColorFilter?) {
     val left = tile.left.roundToInt()
     val top = tile.top.roundToInt()
     drawImage(
@@ -219,32 +405,145 @@ private const val DECOR_SIZE_DP = 16f
 private const val LETTER_SIZE_SP = 12
 private const val LABEL_TEXT_SP = 13
 private const val LABEL_ADDRESS_SP = 11
+private const val CLUSTER_RADIUS_SMALL_DP = 18f
+private const val CLUSTER_RADIUS_MEDIUM_DP = 20f
+private const val CLUSTER_RADIUS_LARGE_DP = 22f
+private const val CLUSTER_HALO_EXTRA_DP = 5f
+private const val CLUSTER_BORDER_DP = 2f
+private const val CLUSTER_TEXT_SP = 13
+private const val USER_DOT_RING_RADIUS_DP = 16f
+private const val USER_DOT_BORDER_RADIUS_DP = 7.5f
+private const val USER_DOT_RADIUS_DP = 5.5f
 
-private fun DrawScope.drawMarkers(
-    markers: List<MapMarker>,
+private fun findTapTarget(
+    items: List<MapItem>,
+    tapPoint: Offset,
+    camera: MapCamera,
+    widthPx: Float,
+    heightPx: Float,
+    density: Float,
+): MapItem? {
+    val tapRadiusSq = (TAP_RADIUS_DP * density).let { it * it }
+    val clusterRadiusSq = (CLUSTER_TAP_RADIUS_DP * density).let { it * it }
+    val pinAdjustedY = tapPoint.y + PIN_SIZE_DP / 2 * density
+
+    var bestItem: MapItem? = null
+    var bestDistSq = Float.MAX_VALUE
+
+    for (item in items) {
+        when (item) {
+            is MapItem.Cluster -> {
+                val (cx, cy) = WebMercator.toScreen(item.location, camera.center, camera.zoom, widthPx, heightPx)
+                val dx = cx - tapPoint.x
+                val dy = cy - tapPoint.y
+                val distSq = dx * dx + dy * dy
+                if (distSq <= clusterRadiusSq && distSq < bestDistSq) {
+                    bestDistSq = distSq
+                    bestItem = item
+                }
+            }
+            is MapItem.Single -> {
+                val (mx, my) = WebMercator.toScreen(item.marker.location, camera.center, camera.zoom, widthPx, heightPx)
+                val dx = mx - tapPoint.x
+                val dy = my - pinAdjustedY
+                val distSq = dx * dx + dy * dy
+                if (distSq <= tapRadiusSq && distSq < bestDistSq) {
+                    bestDistSq = distSq
+                    bestItem = item
+                }
+            }
+        }
+    }
+    return bestItem
+}
+
+private fun DrawScope.drawUserLocation(location: Location, camera: MapCamera) {
+    val (x, y) = WebMercator.toScreen(location, camera.center, camera.zoom, size.width, size.height)
+    val margin = USER_DOT_RING_RADIUS_DP * density
+    if (x < -margin || x > size.width + margin || y < -margin || y > size.height + margin) return
+    val center = Offset(x, y)
+    drawCircle(color = USER_LOCATION_COLOR.copy(alpha = 0.18f), radius = margin, center = center)
+    drawCircle(color = Color.White, radius = USER_DOT_BORDER_RADIUS_DP * density, center = center)
+    drawCircle(color = USER_LOCATION_COLOR, radius = USER_DOT_RADIUS_DP * density, center = center)
+}
+
+private fun DrawScope.drawMapItems(
+    items: List<MapItem>,
     selected: MapMarker?,
     camera: MapCamera,
     icons: MarkerIcons,
     textMeasurer: TextMeasurer,
+    clusterColor: Color,
+    calloutColors: CalloutColors,
 ) {
     val margin = PIN_SIZE_DP * SELECTED_PIN_SCALE * density
-    // the markers that are lower on the screen are drawn later, so they lie over the ones above them
-    val onScreen = markers
-        .filter { it.uid != selected?.uid }
-        .map { it to WebMercator.toScreen(it.location, camera.center, camera.zoom, size.width, size.height) }
-        .filter { (_, point) ->
-            point.first > -margin && point.first < size.width + margin &&
-                point.second > -margin && point.second < size.height + 2 * margin
+    var selectedItem: Pair<MapMarker, Offset>? = null
+    // Items lower on the screen are drawn later so they lie over the ones above them.
+    val onScreen = items
+        .mapNotNull { item ->
+            val location = when (item) {
+                is MapItem.Single -> item.marker.location
+                is MapItem.Cluster -> item.location
+            }
+            val (x, y) = WebMercator.toScreen(location, camera.center, camera.zoom, size.width, size.height)
+            if (item is MapItem.Single && item.marker.uid == selected?.uid) {
+                selectedItem = item.marker to Offset(x, y)
+                return@mapNotNull null
+            }
+            if (x > -margin && x < size.width + margin && y > -margin && y < size.height + 2 * margin) {
+                item to Offset(x, y)
+            } else {
+                null
+            }
         }
-        .sortedBy { (_, point) -> point.second }
-    for ((marker, point) in onScreen) {
-        drawPin(marker, Offset(point.first, point.second), 1f, icons, textMeasurer)
+        .sortedBy { (_, point) -> point.y }
+
+    for ((item, point) in onScreen) {
+        when (item) {
+            is MapItem.Single -> drawPin(item.marker, point, 1f, icons, textMeasurer)
+            is MapItem.Cluster -> drawCluster(item.markers.size, point, clusterColor, textMeasurer)
+        }
     }
-    if (selected != null) {
-        val (x, y) = WebMercator.toScreen(selected.location, camera.center, camera.zoom, size.width, size.height)
-        drawPin(selected, Offset(x, y), SELECTED_PIN_SCALE, icons, textMeasurer)
-        drawLabel(selected, Offset(x, y - PIN_SIZE_DP * SELECTED_PIN_SCALE * density), textMeasurer)
+    selectedItem?.let { (marker, point) ->
+        drawPin(marker, point, SELECTED_PIN_SCALE, icons, textMeasurer)
+        drawLabel(marker, Offset(point.x, point.y - PIN_SIZE_DP * SELECTED_PIN_SCALE * density), textMeasurer, calloutColors)
     }
+}
+
+/** A crisp filled primary circle with a white border and bold tabular count. */
+private fun DrawScope.drawCluster(
+    count: Int,
+    center: Offset,
+    fillColor: Color,
+    textMeasurer: TextMeasurer,
+) {
+    val baseRadiusDp = when {
+        count >= 100 -> CLUSTER_RADIUS_LARGE_DP
+        count >= 10 -> CLUSTER_RADIUS_MEDIUM_DP
+        else -> CLUSTER_RADIUS_SMALL_DP
+    }
+    val radius = baseRadiusDp * density
+    drawCircle(color = fillColor.copy(alpha = 0.22f), radius = radius + CLUSTER_HALO_EXTRA_DP * density, center = center)
+    drawCircle(color = fillColor, radius = radius, center = center)
+    drawCircle(
+        color = Color.White,
+        radius = radius,
+        center = center,
+        style = Stroke(width = CLUSTER_BORDER_DP * density),
+    )
+    val layout = textMeasurer.measure(
+        text = count.toString(),
+        style = TextStyle(
+            color = Color.White,
+            fontSize = CLUSTER_TEXT_SP.sp,
+            fontWeight = FontWeight.Bold,
+            fontFeatureSettings = "tnum",
+        ),
+    )
+    drawText(
+        layout,
+        topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f),
+    )
 }
 
 /** The marker is a 32 dp picture whose bottom middle is the place. */
@@ -292,22 +591,38 @@ private fun DrawScope.drawPin(
     }
 }
 
-/** The name of the chosen place and its address, above the marker. */
-private fun DrawScope.drawLabel(marker: MapMarker, above: Offset, textMeasurer: TextMeasurer) {
-    val name = textMeasurer.measure(marker.name, TextStyle(color = Color.Black, fontSize = LABEL_TEXT_SP.sp, fontWeight = FontWeight.Medium))
+/** The name of the chosen place and its address, above the marker, styled for Light, Dark, and OLED themes. */
+private fun DrawScope.drawLabel(
+    marker: MapMarker,
+    above: Offset,
+    textMeasurer: TextMeasurer,
+    colors: CalloutColors,
+) {
+    val name = textMeasurer.measure(
+        marker.name,
+        TextStyle(color = colors.title, fontSize = LABEL_TEXT_SP.sp, fontWeight = FontWeight.Medium),
+    )
     val address = marker.address.takeIf { it.isNotBlank() }?.let {
-        textMeasurer.measure(it, TextStyle(color = Color.DarkGray, fontSize = LABEL_ADDRESS_SP.sp))
+        textMeasurer.measure(it, TextStyle(color = colors.subtitle, fontSize = LABEL_ADDRESS_SP.sp))
     }
     val padding = 8 * density
     val width = maxOf(name.size.width, address?.size?.width ?: 0) + 2 * padding
     val height = name.size.height + (address?.size?.height ?: 0) + 2 * padding
     val left = (above.x - width / 2).coerceIn(4 * density, (size.width - width - 4 * density).coerceAtLeast(4 * density))
     val top = above.y - 4 * density - height
+    val corner = CornerRadius(8 * density)
     drawRoundRect(
-        color = Color.White,
+        color = colors.background,
         topLeft = Offset(left, top),
         size = Size(width, height),
-        cornerRadius = CornerRadius(8 * density),
+        cornerRadius = corner,
+    )
+    drawRoundRect(
+        color = colors.border,
+        topLeft = Offset(left, top),
+        size = Size(width, height),
+        cornerRadius = corner,
+        style = Stroke(width = 1 * density),
     )
     drawText(name, topLeft = Offset(left + padding, top + padding))
     address?.let { drawText(it, topLeft = Offset(left + padding, top + padding + name.size.height)) }

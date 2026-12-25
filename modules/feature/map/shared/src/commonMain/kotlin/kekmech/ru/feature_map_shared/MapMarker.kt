@@ -13,6 +13,7 @@ public data class MapMarker(
     val type: MarkerType = MarkerType.UNDEFINED,
     val icon: String? = null,
     val tag: String? = null,
+    val buildingOid: Long? = null,
 )
 
 @Serializable
