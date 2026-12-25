@@ -6,15 +6,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,15 +33,41 @@ import kekmech.ru.feature_notes_shared.NotesController
 import kekmech.ru.feature_schedule_shared.Classes
 import kekmech.ru.feature_schedule_shared.ClassesType
 import kekmech.ru.shared.schedule.formatTime
+import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_theme.theme.MpeixTheme
 
+private val CardCornerRadius = 12.dp
+private val CardBorderWidth = 1.dp
+private val CardBorderWidthHighlighted = 1.5.dp
+private val AccentBarWidth = 3.dp
+private val CardContentPadding = 12.dp
+private val BadgeCornerRadius = 6.dp
+private val NoteBlockCornerRadius = 8.dp
+private val LessonNumberCornerRadius = 6.dp
+private val LessonNumberSize = 22.dp
+private val OnlineIconSize = 11.dp
+private val NoteIconSize = 13.dp
+private val BadgeSpacing = 6.dp
+private const val TABULAR_NUMERALS = "tnum"
+private const val TIME_SEPARATOR = "\u2013"
+private const val META_SEPARATOR = " \u00B7 "
+
+private data class TypeBadgeColors(
+    val foreground: Color,
+    val background: Color,
+)
+
 /**
- * A class on the schedule and on the home screen: the same card as in the Android app. The top line has the number of
- * the class in a circle, the time and the badge with the kind of the class; then the name, the room with the teacher
- * and the groups, and the note.
+ * A class card on the schedule, preview sheet, and home screen.
  *
- * @param caption a line above the card (the day, "going now")
- * @param highlighted the class that goes now
+ * Uses a flat surface fill with a hairline border, a 3dp vertical accent strip colored by
+ * [ClassesType], tabular numerals for the lesson index and time interval, an optional online
+ * indicator when meeting links are attached, a co-lecturers count suffix, and a note preview
+ * with a multi-note pill badge.
+ *
+ * @param caption optional line above the header row (for example, day label or "идёт сейчас")
+ * @param highlighted whether the class is currently in progress
+ * @param noteCount total number of notes attached to this class
  */
 @Composable
 internal fun ClassCard(
@@ -49,110 +77,100 @@ internal fun ClassCard(
     caption: String? = null,
     highlighted: Boolean = false,
     onClick: (() -> Unit)? = null,
+    noteCount: Int = if (note != null) 1 else 0,
 ) {
     val palette = MpeixTheme.palette
+    val cardShape = RoundedCornerShape(CardCornerRadius)
+    val typeColors = classes.type.badgeColors()
+    val isOnline = !classes.url1.isNullOrBlank() || !classes.url2.isNullOrBlank()
+
     Surface(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).let { if (onClick != null) it.clickable(onClick = onClick) else it },
-        shape = RoundedCornerShape(16.dp),
-        color = palette.surfacePlus1,
-        border = BorderStroke(if (highlighted) 1.5.dp else 1.dp, if (highlighted) palette.primary else palette.outline.copy(alpha = 0.25f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .let { if (onClick != null) it.clickable(onClick = onClick) else it },
+        shape = cardShape,
+        color = palette.surface,
+        border = BorderStroke(
+            width = if (highlighted) CardBorderWidthHighlighted else CardBorderWidth,
+            color = if (highlighted) palette.primary else palette.outline,
+        ),
     ) {
-        Column(Modifier.padding(12.dp)) {
-            if (caption != null) {
-                Text(
-                    caption,
-                    style = MpeixTheme.typography.labelNormal,
-                    color = if (highlighted) palette.primary else palette.contentVariant,
-                )
-                Spacer(Modifier.height(4.dp))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
-                    if (classes.number > 0) {
-                        Box(
-                            Modifier.size(22.dp).clip(CircleShape).background(palette.primary.copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                classes.number.toString(),
-                                style = MpeixTheme.typography.paragraphNormal.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp),
-                                color = palette.primary,
-                            )
-                        }
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    Text(
-                        "${formatTime(classes.time.start)} - ${formatTime(classes.time.end)}",
-                        style = MpeixTheme.typography.paragraphNormal.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
-                        color = palette.content,
-                        maxLines = 1,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                TypeBadge(classes)
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                classes.name,
-                style = MpeixTheme.typography.header4.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp),
-                color = palette.content,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(AccentBarWidth)
+                    .fillMaxHeight()
+                    .background(typeColors.foreground),
             )
-            val place = classes.place.takeIf { it.isNotBlank() }
-            val person = classes.person.takeIf { it.isNotBlank() }
-            if (place != null || person != null) {
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (place != null) {
-                        Text(
-                            place,
-                            Modifier.weight(1f, fill = false),
-                            style = MpeixTheme.typography.paragraphNormal.copy(fontWeight = FontWeight.SemiBold, fontSize = 12.sp),
-                            color = palette.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (place != null && person != null) {
-                        Text(
-                            "•",
-                            Modifier.padding(horizontal = 6.dp),
-                            style = MpeixTheme.typography.paragraphNormal.copy(fontSize = 10.sp),
-                            color = palette.contentDisabled,
-                        )
-                    }
-                    if (person != null) {
-                        Text(
-                            person,
-                            Modifier.weight(1.5f, fill = false),
-                            style = MpeixTheme.typography.paragraphNormal.copy(fontSize = 12.sp),
-                            color = palette.contentVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(CardContentPadding),
+            ) {
+                if (caption != null) {
+                    Text(
+                        text = caption,
+                        style = MpeixTheme.typography.labelNormal,
+                        color = if (highlighted) palette.primary else palette.contentVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(4.dp))
                 }
-            }
-            if (classes.groups.isNotBlank()) {
-                Spacer(Modifier.height(2.dp))
+
+                CardHeaderRow(
+                    classes = classes,
+                    isOnline = isOnline,
+                    typeColors = typeColors,
+                )
+
+                Spacer(Modifier.height(6.dp))
+
                 Text(
-                    classes.groups,
-                    style = MpeixTheme.typography.paragraphNormal.copy(fontSize = 11.sp),
-                    color = palette.contentDisabled,
-                    maxLines = 1,
+                    text = classes.name,
+                    style = MpeixTheme.typography.header4.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp,
+                    ),
+                    color = palette.content,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            if (note != null) {
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(palette.surfacePlus3).padding(horizontal = 10.dp, vertical = 6.dp)) {
+
+                val place = classes.place.takeIf { it.isNotBlank() }
+                val person = classes.person.takeIf { it.isNotBlank() }
+                val coLecturerCount = classes.coLecturers.size
+                if (place != null || person != null || coLecturerCount > 0) {
+                    Spacer(Modifier.height(4.dp))
+                    CardMetaRow(
+                        place = place,
+                        person = person,
+                        coLecturerCount = coLecturerCount,
+                    )
+                }
+
+                if (classes.groups.isNotBlank()) {
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        NotesController.preview(note),
-                        style = MpeixTheme.typography.paragraphNormal,
-                        color = palette.content,
-                        maxLines = 2,
+                        text = classes.groups,
+                        style = MpeixTheme.typography.paragraphNormal.copy(fontSize = 11.sp),
+                        color = palette.contentVariant,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                if (note != null || noteCount > 1) {
+                    Spacer(Modifier.height(8.dp))
+                    NotePreviewBlock(
+                        note = note,
+                        noteCount = noteCount,
                     )
                 }
             }
@@ -160,19 +178,247 @@ internal fun ClassCard(
     }
 }
 
-/** The badge with the kind of the class ("Лекция") in its color, as on Android. */
 @Composable
-private fun TypeBadge(classes: Classes) {
-    val label = typeTitle(classes.type, classes.rawType).ifBlank { "Занятие" }
-    val color = classes.type.color()
-    Box(Modifier.clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+private fun CardHeaderRow(
+    classes: Classes,
+    isOnline: Boolean,
+    typeColors: TypeBadgeColors,
+) {
+    val palette = MpeixTheme.palette
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (classes.number > 0) {
+                Box(
+                    modifier = Modifier
+                        .size(LessonNumberSize)
+                        .clip(RoundedCornerShape(LessonNumberCornerRadius))
+                        .background(palette.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = classes.number.toString(),
+                        style = MpeixTheme.typography.numericSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            fontFeatureSettings = TABULAR_NUMERALS,
+                        ),
+                        color = palette.onPrimaryContainer,
+                        maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text = "${formatTime(classes.time.start)}$TIME_SEPARATOR${formatTime(classes.time.end)}",
+                style = MpeixTheme.typography.numericSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = TABULAR_NUMERALS,
+                ),
+                color = palette.content,
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Row(
+            modifier = Modifier.weight(1f, fill = false),
+            horizontalArrangement = Arrangement.spacedBy(BadgeSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (isOnline) {
+                OnlineBadge()
+            }
+            TypeBadge(
+                classes = classes,
+                colors = typeColors,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CardMetaRow(
+    place: String?,
+    person: String?,
+    coLecturerCount: Int,
+) {
+    val palette = MpeixTheme.palette
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (place != null) {
+            Text(
+                text = place,
+                modifier = Modifier.weight(1f, fill = false),
+                style = MpeixTheme.typography.paragraphNormal.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                ),
+                color = palette.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (place != null && (person != null || coLecturerCount > 0)) {
+            Text(
+                text = META_SEPARATOR,
+                style = MpeixTheme.typography.paragraphNormal.copy(fontSize = 12.sp),
+                color = palette.contentDisabled,
+                maxLines = 1,
+            )
+        }
+        if (person != null || coLecturerCount > 0) {
+            Row(
+                modifier = Modifier.weight(1.5f, fill = false),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (person != null) {
+                    Text(
+                        text = person,
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MpeixTheme.typography.paragraphNormal.copy(fontSize = 12.sp),
+                        color = palette.contentVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (coLecturerCount > 0) {
+                    Text(
+                        text = "+$coLecturerCount",
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(BadgeCornerRadius))
+                            .background(palette.surfacePlus2)
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                        style = MpeixTheme.typography.numericSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = TABULAR_NUMERALS,
+                        ),
+                        color = palette.contentVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnlineBadge() {
+    val palette = MpeixTheme.palette
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(BadgeCornerRadius))
+            .background(palette.primaryContainer)
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Icon(
+            imageVector = MpeiIcons.ExternalLink,
+            contentDescription = null,
+            tint = palette.onPrimaryContainer,
+            modifier = Modifier.size(OnlineIconSize),
+        )
         Text(
-            label,
-            style = MpeixTheme.typography.paragraphNormal.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp),
-            color = color,
+            text = "Онлайн",
+            style = MpeixTheme.typography.labelNormal.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+            ),
+            color = palette.onPrimaryContainer,
+            maxLines = 1,
+        )
+    }
+}
+
+/** The badge with the kind of the class ("Лекция") in its palette colors. */
+@Composable
+private fun TypeBadge(
+    classes: Classes,
+    colors: TypeBadgeColors,
+    modifier: Modifier = Modifier,
+) {
+    val label = typeTitle(classes.type, classes.rawType).ifBlank { "Занятие" }
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(BadgeCornerRadius))
+            .background(colors.background)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(
+            text = label,
+            style = MpeixTheme.typography.labelNormal.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+            ),
+            color = colors.foreground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+@Composable
+private fun NotePreviewBlock(
+    note: Note?,
+    noteCount: Int,
+) {
+    val palette = MpeixTheme.palette
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(NoteBlockCornerRadius))
+            .background(palette.surfacePlus1)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            imageVector = MpeiIcons.Note,
+            contentDescription = null,
+            tint = palette.contentVariant,
+            modifier = Modifier.size(NoteIconSize),
+        )
+        if (note != null) {
+            Text(
+                text = NotesController.preview(note),
+                modifier = Modifier.weight(1f),
+                style = MpeixTheme.typography.paragraphNormal.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                color = palette.content,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        if (noteCount > 1) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(BadgeCornerRadius))
+                    .background(palette.primaryContainer)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = "$noteCount зам.",
+                    style = MpeixTheme.typography.numericSmall.copy(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFeatureSettings = TABULAR_NUMERALS,
+                    ),
+                    color = palette.onPrimaryContainer,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -186,16 +432,16 @@ internal fun typeTitle(type: ClassesType, raw: String?): String = when (type) {
     ClassesType.UNDEFINED -> raw.orEmpty()
 }
 
-/** The colors of the kinds are the ones of the palette of the Android app. */
+/** Palette foreground/background pairs for each [ClassesType] across Light, Dark, and OLED themes. */
 @Composable
-private fun ClassesType.color(): Color {
+private fun ClassesType.badgeColors(): TypeBadgeColors {
     val palette = MpeixTheme.palette
     return when (this) {
-        ClassesType.LECTURE -> palette.classesTypeLecture
-        ClassesType.PRACTICE, ClassesType.COURSE -> palette.classesTypePractice
-        ClassesType.LAB -> palette.classesTypeLab
-        ClassesType.EXAM -> palette.redMarkColor
-        ClassesType.CONSULTATION -> palette.primary
-        ClassesType.UNDEFINED -> palette.contentDisabled
+        ClassesType.LECTURE -> TypeBadgeColors(palette.classesTypeLecture, palette.classesTypeLectureBg)
+        ClassesType.PRACTICE, ClassesType.COURSE -> TypeBadgeColors(palette.classesTypePractice, palette.classesTypePracticeBg)
+        ClassesType.LAB -> TypeBadgeColors(palette.classesTypeLab, palette.classesTypeLabBg)
+        ClassesType.EXAM -> TypeBadgeColors(palette.redMarkColor, palette.redBgMarkColor)
+        ClassesType.CONSULTATION -> TypeBadgeColors(palette.primary, palette.primaryContainer)
+        ClassesType.UNDEFINED -> TypeBadgeColors(palette.contentVariant, palette.surfacePlus2)
     }
 }
