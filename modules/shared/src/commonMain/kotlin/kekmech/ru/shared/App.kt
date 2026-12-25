@@ -1,27 +1,35 @@
-@file:OptIn(ExperimentalTime::class, ExperimentalComposeUiApi::class)
+@file:OptIn(ExperimentalTime::class, ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
 
 package kekmech.ru.shared
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -33,23 +41,38 @@ import kekmech.ru.feature_schedule_shared.DashboardController
 import kekmech.ru.feature_schedule_shared.RemindersController
 import kekmech.ru.feature_schedule_shared.ScheduleController
 import kekmech.ru.feature_schedule_shared.ScheduleUiState
+import kekmech.ru.feature_schedule_shared.SelectedSchedule
 import kekmech.ru.feature_schedule_shared.WeekLoader
 import kekmech.ru.lib_settings.ThemeMode
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.notes_title
 import kekmech.ru.shared.bars.BarsScreen
 import kekmech.ru.shared.dashboard.DashboardScreen
-import kekmech.ru.ui_map.MapScreen
+import kekmech.ru.shared.navigation.AppNavigator
+import kekmech.ru.shared.navigation.AppRoute
+import kekmech.ru.shared.navigation.RootTab
+import kekmech.ru.shared.navigation.SwipeBackContainer
 import kekmech.ru.shared.notes.NotesScreen
-import kekmech.ru.shared.settings.SettingsScreen
 import kekmech.ru.shared.schedule.ScheduleScreen
+import kekmech.ru.shared.settings.SettingsScreen
+import kekmech.ru.ui_kit_navigationbar.NavigationRailBreakpoint
+import kekmech.ru.ui_kit_topappbar.TopAppBar
+import kekmech.ru.ui_map.MapScreen
 import kekmech.ru.ui_map.TileLoader
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kekmech.ru.ui_theme.theme.MpeixThemeStyle
 import kotlin.time.ExperimentalTime
+import org.jetbrains.compose.resources.stringResource
+
+private const val ROUTE_CROSSFADE_DURATION_MS = 160
+
+/** Unified v1.0 Compose Multiplatform entry point for MPEI.Hub. */
+@Composable
+public fun MpeiHubApp(dependencies: AppDependencies) = App(dependencies)
 
 /**
- * The root of the shared UI. The sections that were moved from the Android app so far: the home screen and the
- * schedule (milestone 3 of the iOS port, see issue #5), the notes (milestone 4), the map (milestone 5) and BARS
- * (milestone 6); the other sections move here module by module.
+ * Root Compose Multiplatform shell hosting the unified 5-tab layout (Home, Schedule, BARS, Map, Profile)
+ * and sub-route navigation with per-tab state preservation and responsive rail/bar chrome.
  */
 @Composable
 public fun App(dependencies: AppDependencies) {
@@ -68,9 +91,11 @@ public fun App(dependencies: AppDependencies) {
         ThemeMode.OLED -> MpeixThemeStyle.OLED
     }
     MpeixTheme(themeStyle = themeStyle) {
-        // the keyboard lifts the whole screen with the bar: the field that is typed in stays visible
-        Surface(Modifier.fillMaxSize().imePadding()) {
+        // No global imePadding() here so opening the keyboard never lifts the bottom navigation bar.
+        Surface(Modifier.fillMaxSize()) {
             val scope = rememberCoroutineScope()
+            val navigator = remember { AppNavigator() }
+            val stateHolder = rememberSaveableStateHolder()
             val schedule = remember(scheduleService, scheduleCache, favorites) {
                 ScheduleController(scheduleService, scheduleCache, favorites, scope)
             }
@@ -86,86 +111,236 @@ public fun App(dependencies: AppDependencies) {
                     settings = dependencies.reminderSettings,
                     changeSettings = dependencies.changeSettings,
                     scheduler = reminderScheduler,
-                    loadWeek = { schedule, offset -> loader.load(schedule, offset).schedule },
+                    loadWeek = { selectedSchedule, offset -> loader.load(selectedSchedule, offset).schedule },
                     scope = scope,
                 )
             }
-            var showSettings by remember { mutableStateOf(false) }
             val tileLoader = remember(map) { TileLoader(scope, map.tiles) }
             val scheduleState by schedule.state.collectAsState()
-            // while the search of another schedule is open, the chosen one is still the chosen one
+            // While searching for another schedule, the previously selected schedule stays active.
             val selected = when (val state = scheduleState) {
                 is ScheduleUiState.Week -> state.selected
                 is ScheduleUiState.Search -> if (state.canCancel) scheduleCache.selected() else null
             }
-            var tab by remember { mutableIntStateOf(TAB_HOME) }
-            // the favorites change on the schedule screen, so the list is read again when the home screen appears
-            val favoriteList = remember(tab, selected) { favorites.list() }
+            val currentTab = navigator.currentTab
+            val currentRoute = navigator.currentRoute
+            val showNavChrome = currentRoute is AppRoute.Root
+
+            // Favorites can change from the schedule tab, so refresh when returning to Home or changing schedule.
+            val favoriteList = remember(currentTab, selected) { favorites.list() }
             LaunchedEffect(notes, selected?.name) { notes.setSchedule(selected?.name) }
-            // the home screen is loaded again every time it appears, so "now" is not stale
-            LaunchedEffect(dashboard, selected, tab) { if (tab == TAB_HOME) dashboard.show(selected) }
-            // when the app is opened and when the chosen schedule changes: the changes in the schedule are looked for and the
-            // reminders are planned again by the fresh schedule; if nothing is chosen, the reminders of the old one go away
+            // Reload dashboard whenever Home becomes active so relative "now" labels stay fresh.
+            LaunchedEffect(dashboard, selected, currentTab) {
+                if (currentTab == RootTab.HOME) dashboard.show(selected)
+            }
+            // Refresh schedule changes and reminders on launch and when the selected schedule changes.
             LaunchedEffect(reminders, selected) {
                 reminders.attach(selected)
                 if (selected == null) reminders.sync(null) else dependencies.backgroundSync.run()
             }
             LaunchedEffect(schedule) { schedule.start() }
-            // the system back: the swipe from the edge of the screen on iOS. The settings close, the search of the schedule is left,
-            // any other section goes back to the home screen
-            val searchCanCancel = (scheduleState as? ScheduleUiState.Search)?.canCancel == true
-            BackHandler(enabled = showSettings) { showSettings = false }
-            BackHandler(enabled = !showSettings && tab == TAB_SCHEDULE && searchCanCancel) { schedule.cancelSearch() }
-            BackHandler(enabled = !showSettings && tab != TAB_HOME && !(tab == TAB_SCHEDULE && searchCanCancel)) { tab = TAB_HOME }
             LaunchedEffect(barsController) { barsController.start() }
 
-            if (showSettings) {
-                SettingsScreen(
-                    reminders,
-                    hasSchedule = selected != null,
-                    themeMode = themeMode,
-                    onThemeChange = {
-                        themeMode = it
-                        dependencies.themeSettings.mode = it
-                    },
-                    onBack = { showSettings = false },
-                )
-                return@Surface
+            val searchCanCancel = (scheduleState as? ScheduleUiState.Search)?.canCancel == true
+            val shouldCancelScheduleSearch =
+                !navigator.canPop && currentTab == RootTab.SCHEDULE && searchCanCancel
+            BackHandler(enabled = shouldCancelScheduleSearch) {
+                schedule.cancelSearch()
             }
-            Scaffold(
-                // the insets are applied once, below: the bar takes the bottom one itself
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                bottomBar = { AppNavigationBar(selectedTab = tab, onSelect = { tab = it }) },
-            ) { padding ->
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        // the status bar (the Dynamic Island) and the sides; not safeContent: it has the zones of the gestures
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-                ) {
-                    when (tab) {
-                        TAB_HOME -> DashboardScreen(
-                            dashboard,
-                            notes,
-                            favorites = favoriteList,
-                            // the search of the schedule opens at once; the group that was chosen stays until another one is picked
-                            onChooseSchedule = {
-                                schedule.startSearch()
-                                tab = TAB_SCHEDULE
-                            },
-                            onSelectFavorite = schedule::switchTo,
-                            onOpenSettings = { showSettings = true },
-                            onOpenNotes = { tab = TAB_NOTES },
-                            onOpenMap = { tab = TAB_MAP },
-                        )
-                        TAB_SCHEDULE -> ScheduleScreen(schedule, notes)
-                        TAB_NOTES -> NotesScreen(notes, selected?.name)
-                        TAB_MAP -> MapScreen(mapController, tileLoader)
-                        else -> BarsScreen(barsController)
+            BackHandler(
+                enabled = !shouldCancelScheduleSearch && (navigator.canPop || currentTab != RootTab.HOME),
+            ) {
+                navigator.handleBack()
+            }
+
+            val routeContent: @Composable () -> Unit = {
+                Crossfade(
+                    targetState = currentRoute,
+                    animationSpec = tween(durationMillis = ROUTE_CROSSFADE_DURATION_MS),
+                    label = "AppRouteTransition",
+                ) { route ->
+                    when (route) {
+                        is AppRoute.Root -> stateHolder.SaveableStateProvider(key = route.tab.name) {
+                            RootTabContent(
+                                tab = route.tab,
+                                dashboard = dashboard,
+                                schedule = schedule,
+                                notes = notes,
+                                barsController = barsController,
+                                mapController = mapController,
+                                tileLoader = tileLoader,
+                                reminders = reminders,
+                                favorites = favoriteList,
+                                selected = selected,
+                                themeMode = themeMode,
+                                onThemeChange = { mode ->
+                                    themeMode = mode
+                                    dependencies.themeSettings.mode = mode
+                                },
+                                onChooseSchedule = {
+                                    schedule.startSearch()
+                                    navigator.selectTab(RootTab.SCHEDULE)
+                                },
+                                onOpenNotes = { navigator.push(AppRoute.Notes) },
+                                onOpenMap = { navigator.selectTab(RootTab.MAP) },
+                                onOpenSettings = { navigator.selectTab(RootTab.PROFILE) },
+                                onBackFromProfile = { navigator.handleBack() },
+                            )
+                        }
+                        AppRoute.Notes -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            NotesRouteScreen(
+                                notes = notes,
+                                scheduleName = selected?.name,
+                                onBack = { navigator.pop() },
+                            )
+                        }
+                        else -> LaunchedEffect(route) { navigator.pop() }
                     }
                 }
             }
+
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                if (maxWidth >= NavigationRailBreakpoint) {
+                    val consumedStart = WindowInsets.safeDrawing.only(WindowInsetsSides.Start)
+                    val contentInsets = if (showNavChrome) {
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
+                    } else {
+                        WindowInsets.safeDrawing
+                    }
+                    Row(Modifier.fillMaxSize()) {
+                        if (showNavChrome) {
+                            AppNavigationRail(
+                                selectedTab = currentTab,
+                                onSelect = navigator::selectTab,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .then(
+                                    if (showNavChrome) {
+                                        Modifier.consumeWindowInsets(consumedStart)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .windowInsetsPadding(contentInsets),
+                        ) {
+                            routeContent()
+                        }
+                    }
+                } else {
+                    Scaffold(
+                        // Insets are applied once on the content container; the bottom bar handles its own bottom inset.
+                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        bottomBar = {
+                            if (showNavChrome) {
+                                AppNavigationBar(
+                                    selectedTab = currentTab,
+                                    onSelect = navigator::selectTab,
+                                )
+                            }
+                        },
+                    ) { padding ->
+                        val contentInsets = if (showNavChrome) {
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        } else {
+                            WindowInsets.safeDrawing
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(padding)
+                                .consumeWindowInsets(padding)
+                                .windowInsetsPadding(contentInsets),
+                        ) {
+                            routeContent()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun RootTabContent(
+    tab: RootTab,
+    dashboard: DashboardController,
+    schedule: ScheduleController,
+    notes: NotesController,
+    barsController: BarsController,
+    mapController: MapController,
+    tileLoader: TileLoader,
+    reminders: RemindersController,
+    favorites: List<SelectedSchedule>,
+    selected: SelectedSchedule?,
+    themeMode: ThemeMode,
+    onThemeChange: (ThemeMode) -> Unit,
+    onChooseSchedule: () -> Unit,
+    onOpenNotes: () -> Unit,
+    onOpenMap: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onBackFromProfile: () -> Unit,
+) {
+    when (tab) {
+        RootTab.HOME -> DashboardScreen(
+            controller = dashboard,
+            notes = notes,
+            favorites = favorites,
+            onChooseSchedule = onChooseSchedule,
+            onSelectFavorite = schedule::switchTo,
+            onOpenSettings = onOpenSettings,
+            onOpenNotes = onOpenNotes,
+            onOpenMap = onOpenMap,
+        )
+        RootTab.SCHEDULE -> ScheduleScreen(
+            controller = schedule,
+            notes = notes,
+        )
+        RootTab.BARS -> BarsScreen(
+            controller = barsController,
+        )
+        RootTab.MAP -> MapScreen(
+            controller = mapController,
+            tileLoader = tileLoader,
+        )
+        RootTab.PROFILE -> SettingsScreen(
+            reminders = reminders,
+            hasSchedule = selected != null,
+            themeMode = themeMode,
+            onThemeChange = onThemeChange,
+            onBack = onBackFromProfile,
+        )
+    }
+}
+
+@Composable
+private fun NotesRouteScreen(
+    notes: NotesController,
+    scheduleName: String?,
+    onBack: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            TopAppBar(
+                title = stringResource(Res.string.notes_title),
+                navigationIcon = { BackIconButton(onClick = onBack) },
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                showDivider = true,
+            )
+            NotesScreen(
+                controller = notes,
+                scheduleName = scheduleName,
+            )
         }
     }
 }

@@ -1,53 +1,82 @@
 package kekmech.ru.shared
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import kekmech.ru.ui_icons.MpeixIcons
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.tab_bars
+import kekmech.ru.res_strings_cmp.tab_home
+import kekmech.ru.res_strings_cmp.tab_map
+import kekmech.ru.res_strings_cmp.tab_profile
+import kekmech.ru.res_strings_cmp.tab_schedule
+import kekmech.ru.shared.navigation.RootTab
+import kekmech.ru.ui_icons.MpeiIcons
+import kekmech.ru.ui_kit_navigationbar.MpeiNavigationRail
+import kekmech.ru.ui_kit_navigationbar.MpeiNavigationRailItem
 import kekmech.ru.ui_kit_navigationbar.NavigationBar
 import kekmech.ru.ui_kit_navigationbar.NavigationBarItem
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
-internal const val TAB_HOME = 0
-internal const val TAB_SCHEDULE = 1
-internal const val TAB_NOTES = 2
-internal const val TAB_MAP = 3
-internal const val TAB_BARS = 4
+private data class RootTabDestination(
+    val tab: RootTab,
+    val icon: ImageVector,
+    val labelRes: StringResource,
+)
 
-/** The bar with the tabs: the same component and the same icons as in the Android app. */
-@Suppress("DEPRECATION")
+private val RootTabDestinations: List<RootTabDestination> = listOf(
+    RootTabDestination(RootTab.HOME, MpeiIcons.Home, Res.string.tab_home),
+    RootTabDestination(RootTab.SCHEDULE, MpeiIcons.Schedule, Res.string.tab_schedule),
+    RootTabDestination(RootTab.BARS, MpeiIcons.Bars, Res.string.tab_bars),
+    RootTabDestination(RootTab.MAP, MpeiIcons.Map, Res.string.tab_map),
+    RootTabDestination(RootTab.PROFILE, MpeiIcons.Profile, Res.string.tab_profile),
+)
+
+/** Unified A6 5-tab bottom navigation bar for compact widths. */
 @Composable
-internal fun AppNavigationBar(selectedTab: Int, onSelect: (Int) -> Unit) {
-    NavigationBar {
-        NavigationBarItem(
-            selected = selectedTab == TAB_HOME,
-            onClick = { onSelect(TAB_HOME) },
-            icon = { Icon(MpeixIcons.WhatshotBlack24, MpeixIcons.WhatshotOutline24) },
-            label = "Главная",
-        )
-        NavigationBarItem(
-            selected = selectedTab == TAB_SCHEDULE,
-            onClick = { onSelect(TAB_SCHEDULE) },
-            icon = { Icon(MpeixIcons.EventBlack24, MpeixIcons.EventOutline24) },
-            label = "Расписание",
-        )
-        NavigationBarItem(
-            selected = selectedTab == TAB_NOTES,
-            onClick = { onSelect(TAB_NOTES) },
-            icon = { Icon(Icons.Filled.Edit, Icons.Outlined.Edit) },
-            label = "Заметки",
-        )
-        NavigationBarItem(
-            selected = selectedTab == TAB_MAP,
-            onClick = { onSelect(TAB_MAP) },
-            icon = { Icon(MpeixIcons.ExploreBlack24, MpeixIcons.ExploreOutline24) },
-            label = "Карта",
-        )
-        NavigationBarItem(
-            selected = selectedTab == TAB_BARS,
-            onClick = { onSelect(TAB_BARS) },
-            icon = { Icon(MpeixIcons.AccountBlack24, MpeixIcons.AccountOutline24) },
-            label = "БАРС",
-        )
+internal fun AppNavigationBar(
+    selectedTab: RootTab,
+    onSelect: (RootTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NavigationBar(modifier = modifier) {
+        RootTabDestinations.forEach { destination ->
+            NavigationBarItem(
+                selected = selectedTab == destination.tab,
+                onClick = { onSelect(destination.tab) },
+                icon = {
+                    Icon(
+                        imageVector = destination.icon,
+                        contentDescription = null,
+                    )
+                },
+                label = stringResource(destination.labelRes),
+            )
+        }
+    }
+}
+
+/** Companion navigation rail sharing the unified A6 5-tab model for wide screens. */
+@Composable
+internal fun AppNavigationRail(
+    selectedTab: RootTab,
+    onSelect: (RootTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    MpeiNavigationRail(modifier = modifier) {
+        RootTabDestinations.forEach { destination ->
+            MpeiNavigationRailItem(
+                selected = selectedTab == destination.tab,
+                onClick = { onSelect(destination.tab) },
+                icon = {
+                    Icon(
+                        imageVector = destination.icon,
+                        contentDescription = null,
+                    )
+                },
+                label = stringResource(destination.labelRes),
+            )
+        }
     }
 }

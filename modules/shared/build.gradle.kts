@@ -38,10 +38,15 @@ kotlin {
             implementation(project(":ui_kit_segmented"))
             implementation(libs.cmp.material.icons.core)
             implementation(project(":ui_shimmer"))
+            implementation(project(":res_strings_cmp"))
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
             implementation(compose.ui)
+            implementation(compose.components.resources)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
         }
     }
 }

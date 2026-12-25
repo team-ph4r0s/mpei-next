@@ -97,7 +97,6 @@ jobs:
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --continue
-        env:
 
       - name: Restore the signing key
         id: key
