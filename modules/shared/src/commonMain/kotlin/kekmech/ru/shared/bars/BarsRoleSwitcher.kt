@@ -28,8 +28,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.lib_bars_parser.BarsRole
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.action_retry
+import kekmech.ru.res_strings_cmp.bauth_offline_banner
+import kekmech.ru.res_strings_cmp.bauth_role_curator
+import kekmech.ru.res_strings_cmp.bauth_role_department
+import kekmech.ru.res_strings_cmp.bauth_role_gek
+import kekmech.ru.res_strings_cmp.bauth_role_student
+import kekmech.ru.res_strings_cmp.bauth_role_teacher
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private val HorizontalPadding = 16.dp
 private val ChipSpacing = 8.dp
@@ -47,18 +56,17 @@ private val RetryHorizontalPadding = 10.dp
 private val RetryVerticalPadding = 6.dp
 private val MinTouchTarget = 48.dp
 private const val BorderAlpha = 0.35f
-private const val OfflineMessage = "Нет сети. Показаны сохранённые данные"
-private const val RetryLabel = "Повторить"
 private const val ErrorMaxLines = 3
 
-/** Returns the localized Russian label for a BARS portal [role]. */
+/** Returns the localized label for a BARS portal [role]. */
+@Composable
 public fun barsRoleTitle(role: BarsRole): String =
     when (role) {
-        BarsRole.STUDENT -> "Студент"
-        BarsRole.TEACHER -> "Преподаватель"
-        BarsRole.CURATOR -> "Куратор"
-        BarsRole.DEPARTMENT_HEAD -> "Подразделение"
-        BarsRole.GEK -> "ГЭК"
+        BarsRole.STUDENT -> stringResource(Res.string.bauth_role_student)
+        BarsRole.TEACHER -> stringResource(Res.string.bauth_role_teacher)
+        BarsRole.CURATOR -> stringResource(Res.string.bauth_role_curator)
+        BarsRole.DEPARTMENT_HEAD -> stringResource(Res.string.bauth_role_department)
+        BarsRole.GEK -> stringResource(Res.string.bauth_role_gek)
     }
 
 /**
@@ -176,7 +184,7 @@ private fun OfflineSessionBanner(modifier: Modifier = Modifier) {
                 modifier = Modifier.size(BannerIconSize),
             )
             Text(
-                text = OfflineMessage,
+                text = stringResource(Res.string.bauth_offline_banner),
                 style = typography.labelBig,
                 color = palette.yellowMarkColor,
             )
@@ -238,7 +246,7 @@ private fun ErrorSessionBanner(
                 ),
             ) {
                 Text(
-                    text = RetryLabel,
+                    text = stringResource(Res.string.action_retry),
                     style = typography.labelBig,
                     maxLines = 1,
                 )

@@ -52,10 +52,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.lib_bars_client.BarsCookie
 import kekmech.ru.lib_bars_client.BarsPortalRouter
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bport_back_label
+import kekmech.ru.res_strings_cmp.bport_blocked_navigation_message
+import kekmech.ru.res_strings_cmp.bport_dismiss_warning_cd
+import kekmech.ru.res_strings_cmp.bport_fallback_title
+import kekmech.ru.res_strings_cmp.bport_history_back_cd
+import kekmech.ru.res_strings_cmp.bport_invalid_url_message
+import kekmech.ru.res_strings_cmp.bport_invalid_url_title
+import kekmech.ru.res_strings_cmp.bport_keypad_closed_state
+import kekmech.ru.res_strings_cmp.bport_keypad_label
+import kekmech.ru.res_strings_cmp.bport_keypad_open_state
+import kekmech.ru.res_strings_cmp.bport_relogin_label
+import kekmech.ru.res_strings_cmp.bport_reload_label
+import kekmech.ru.res_strings_cmp.bport_session_expired_message
+import kekmech.ru.res_strings_cmp.bport_session_expired_title
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_topappbar.TopAppBar
 import kekmech.ru.ui_shimmer.MpeiErrorState
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private val HairlineThickness = 1.dp
 private val ProgressBarHeight = 2.dp
@@ -89,20 +105,6 @@ private const val MaxActiveProgress = 99
 private const val ProgressPercentScale = 100f
 
 private const val PORTAL_HOST_SUBTITLE = "bars.mpei.ru"
-private const val PORTAL_FALLBACK_TITLE = "Портал БАРС"
-private const val INVALID_URL_TITLE = "Недопустимый адрес портала"
-private const val INVALID_URL_MESSAGE = "Открывать можно только защищённые страницы bars.mpei.ru."
-private const val BLOCKED_NAVIGATION_MESSAGE = "Внешний переход заблокирован для безопасности"
-private const val SESSION_EXPIRED_TITLE = "Сессия БАРС истекла"
-private const val SESSION_EXPIRED_MESSAGE = "Для продолжения работы выполните повторный вход в аккаунт."
-private const val RELOGIN_LABEL = "Войти заново"
-private const val KEYPAD_LABEL = "Клавиатура"
-private const val KEYPAD_OPEN_STATE = "Открыта"
-private const val KEYPAD_CLOSED_STATE = "Скрыта"
-private const val BACK_LABEL = "Назад"
-private const val HISTORY_BACK_DESCRIPTION = "Назад по истории страницы"
-private const val RELOAD_LABEL = "Обновить"
-private const val DISMISS_WARNING_LABEL = "Скрыть предупреждение"
 
 /**
  * Host screen wrapping [BarsPortalWebView] with strict allowlist URL validation,
@@ -121,7 +123,10 @@ public fun BarsPortalScreen(
     onBack: () -> Unit,
 ) {
     val palette = MpeixTheme.palette
-    val resolvedTitle = title.trim().ifEmpty { PORTAL_FALLBACK_TITLE }
+    val fallbackTitle = stringResource(Res.string.bport_fallback_title)
+    val backLabel = stringResource(Res.string.bport_back_label)
+    val reloadLabel = stringResource(Res.string.bport_reload_label)
+    val resolvedTitle = title.trim().ifEmpty { fallbackTitle }
     val safeUrl = remember(url) { BarsPortalRouter.resolveSafeUrl(url) }
 
     if (safeUrl == null) {
@@ -136,7 +141,7 @@ public fun BarsPortalScreen(
                 navigationIcon = {
                     PortalIconButton(
                         onClick = onBack,
-                        contentDescription = BACK_LABEL,
+                        contentDescription = backLabel,
                         icon = MpeiIcons.Back,
                     )
                 },
@@ -150,9 +155,9 @@ public fun BarsPortalScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 MpeiErrorState(
-                    title = INVALID_URL_TITLE,
-                    message = INVALID_URL_MESSAGE,
-                    retryLabel = BACK_LABEL,
+                    title = stringResource(Res.string.bport_invalid_url_title),
+                    message = stringResource(Res.string.bport_invalid_url_message),
+                    retryLabel = backLabel,
                     onRetry = onBack,
                     icon = {
                         Icon(
@@ -187,14 +192,14 @@ public fun BarsPortalScreen(
             navigationIcon = {
                 PortalIconButton(
                     onClick = onBack,
-                    contentDescription = BACK_LABEL,
+                    contentDescription = backLabel,
                     icon = MpeiIcons.Back,
                 )
             },
             actions = {
                 PortalIconButton(
                     onClick = { pendingCommand = PortalWebCommand.Reload },
-                    contentDescription = RELOAD_LABEL,
+                    contentDescription = reloadLabel,
                     icon = MpeiIcons.Refresh,
                     enabled = !sessionExpired,
                 )
@@ -245,9 +250,9 @@ public fun BarsPortalScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 MpeiErrorState(
-                    title = SESSION_EXPIRED_TITLE,
-                    message = SESSION_EXPIRED_MESSAGE,
-                    retryLabel = RELOGIN_LABEL,
+                    title = stringResource(Res.string.bport_session_expired_title),
+                    message = stringResource(Res.string.bport_session_expired_message),
+                    retryLabel = stringResource(Res.string.bport_relogin_label),
                     onRetry = onSessionExpired,
                     icon = {
                         Icon(
@@ -341,6 +346,11 @@ private fun KeypadToggleButton(
     modifier: Modifier = Modifier,
 ) {
     val palette = MpeixTheme.palette
+    val keypadStateDescription = if (active) {
+        stringResource(Res.string.bport_keypad_open_state)
+    } else {
+        stringResource(Res.string.bport_keypad_closed_state)
+    }
     val containerColor = if (active && enabled) palette.primaryContainer else Color.Transparent
     val contentColor = when {
         !enabled -> palette.contentDisabled
@@ -366,7 +376,7 @@ private fun KeypadToggleButton(
         modifier = modifier
             .heightIn(min = ToggleVisualMinHeight)
             .semantics {
-                stateDescription = if (active) KEYPAD_OPEN_STATE else KEYPAD_CLOSED_STATE
+                stateDescription = keypadStateDescription
             },
     ) {
         Box(
@@ -377,7 +387,7 @@ private fun KeypadToggleButton(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = KEYPAD_LABEL,
+                text = stringResource(Res.string.bport_keypad_label),
                 style = MpeixTheme.typography.labelBig,
                 color = contentColor,
                 maxLines = 1,
@@ -427,7 +437,7 @@ private fun BlockedNavigationBanner(
                 modifier = Modifier.size(BannerIconSize),
             )
             Text(
-                text = BLOCKED_NAVIGATION_MESSAGE,
+                text = stringResource(Res.string.bport_blocked_navigation_message),
                 style = typography.labelBig,
                 color = palette.yellowMarkColor,
                 modifier = Modifier.weight(1f),
@@ -438,7 +448,7 @@ private fun BlockedNavigationBanner(
             ) {
                 Icon(
                     imageVector = MpeiIcons.Close,
-                    contentDescription = DISMISS_WARNING_LABEL,
+                    contentDescription = stringResource(Res.string.bport_dismiss_warning_cd),
                     tint = palette.yellowMarkColor,
                     modifier = Modifier.size(BannerIconSize),
                 )
@@ -457,6 +467,9 @@ private fun PortalBottomToolbar(
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
+    val historyBackDescription = stringResource(Res.string.bport_history_back_cd)
+    val backLabel = stringResource(Res.string.bport_back_label)
+    val reloadLabel = stringResource(Res.string.bport_reload_label)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -482,7 +495,7 @@ private fun PortalBottomToolbar(
                     enabled = controlsEnabled,
                     modifier = Modifier
                         .heightIn(min = MinTouchTarget)
-                        .semantics { contentDescription = HISTORY_BACK_DESCRIPTION },
+                        .semantics { contentDescription = historyBackDescription },
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = palette.content,
                         disabledContentColor = palette.contentDisabled,
@@ -496,7 +509,7 @@ private fun PortalBottomToolbar(
                     )
                     Spacer(modifier = Modifier.width(BottomLabelIconSpacing))
                     Text(
-                        text = BACK_LABEL,
+                        text = backLabel,
                         style = typography.labelBig,
                         maxLines = 1,
                         softWrap = false,
@@ -505,7 +518,7 @@ private fun PortalBottomToolbar(
 
                 PortalIconButton(
                     onClick = onReload,
-                    contentDescription = RELOAD_LABEL,
+                    contentDescription = reloadLabel,
                     icon = MpeiIcons.Refresh,
                     enabled = controlsEnabled,
                 )

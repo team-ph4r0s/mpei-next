@@ -48,6 +48,23 @@ import androidx.compose.ui.unit.dp
 import kekmech.ru.lib_bars_client.BarsDirectoryKind
 import kekmech.ru.lib_bars_client.BarsPublicService
 import kekmech.ru.lib_bars_parser.BarsDirectoryContact
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bpub_cd_back
+import kekmech.ru.res_strings_cmp.bpub_cd_clear_search
+import kekmech.ru.res_strings_cmp.bpub_cd_refresh
+import kekmech.ru.res_strings_cmp.bpub_dir_default_error
+import kekmech.ru.res_strings_cmp.bpub_dir_error_title
+import kekmech.ru.res_strings_cmp.bpub_dir_kind_coordinators
+import kekmech.ru.res_strings_cmp.bpub_dir_kind_sf_responsibles
+import kekmech.ru.res_strings_cmp.bpub_dir_offline_banner
+import kekmech.ru.res_strings_cmp.bpub_dir_search_empty_subtitle
+import kekmech.ru.res_strings_cmp.bpub_dir_search_placeholder
+import kekmech.ru.res_strings_cmp.bpub_dir_title
+import kekmech.ru.res_strings_cmp.bpub_email_copied
+import kekmech.ru.res_strings_cmp.bpub_open_portal
+import kekmech.ru.res_strings_cmp.bpub_reset_search
+import kekmech.ru.res_strings_cmp.bpub_retry
+import kekmech.ru.res_strings_cmp.bpub_search_empty_title
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiSecondaryButton
 import kekmech.ru.ui_kit_segmented.SegmentedControl
@@ -57,6 +74,7 @@ import kekmech.ru.ui_shimmer.MpeiErrorState
 import kekmech.ru.ui_shimmer.MpeiSkeletonCard
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private val ScreenHorizontalPadding = 16.dp
 private val ControlsTopPadding = 12.dp
@@ -74,20 +92,6 @@ private val SnackbarBottomPadding = 16.dp
 private const val SKELETON_CARD_COUNT = 4
 private const val SKELETON_LINES = 3
 private const val DISABLED_ALPHA = 0.38f
-
-private const val SCREEN_TITLE = "Справочник БАРС"
-private const val BACK_DESCRIPTION = "Назад"
-private const val REFRESH_DESCRIPTION = "Обновить"
-private const val CLEAR_SEARCH_DESCRIPTION = "Очистить поиск"
-private const val SEARCH_PLACEHOLDER = "Поиск по ФИО, кафедре или контакту"
-private const val OFFLINE_BANNER_TEXT = "Нет сети. Показана сохранённая копия справочника."
-private const val OPEN_PORTAL_LABEL = "Открыть в портале БАРС"
-private const val RETRY_LABEL = "Повторить"
-private const val SEARCH_EMPTY_TITLE = "Ничего не найдено"
-private const val SEARCH_EMPTY_SUBTITLE = "Измените запрос или сбросьте фильтр поиска."
-private const val RESET_SEARCH_LABEL = "Сбросить поиск"
-private const val ERROR_TITLE = "Не удалось загрузить справочник"
-private const val DEFAULT_ERROR_MESSAGE = "Проверьте подключение к сети или откройте отчёт на портале."
 
 @Immutable
 private data class DirectoryRequest(
@@ -125,7 +129,10 @@ public fun BarsDirectoryScreen(
     val palette = MpeixTheme.palette
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    val defaultErrorMessage = stringResource(Res.string.bpub_dir_default_error)
+    val emailCopiedMessage = stringResource(Res.string.bpub_email_copied)
     var selectedKind by remember { mutableStateOf(BarsDirectoryKind.COORDINATORS) }
+    val selectedKindLabel = barsDirectoryKindLabel(selectedKind)
     var query by remember { mutableStateOf("") }
     var request by remember {
         mutableStateOf(DirectoryRequest(kind = BarsDirectoryKind.COORDINATORS, nonce = 0, forceRefresh = false))
@@ -140,7 +147,7 @@ public fun BarsDirectoryScreen(
         )
         uiState = when {
             result.error != null && result.data.isEmpty() && !result.fromCache ->
-                DirectoryUiState.Error(result.error ?: DEFAULT_ERROR_MESSAGE)
+                DirectoryUiState.Error(result.error ?: defaultErrorMessage)
             else ->
                 DirectoryUiState.Loaded(
                     contacts = result.data,
@@ -157,7 +164,7 @@ public fun BarsDirectoryScreen(
         coroutineScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(
-                message = EMAIL_COPIED_MESSAGE,
+                message = emailCopiedMessage,
                 duration = SnackbarDuration.Short,
             )
         }
@@ -192,7 +199,7 @@ public fun BarsDirectoryScreen(
                 query = query,
                 onResetQuery = { query = "" },
                 onRetry = refreshAction,
-                onOpenPortal = { onOpenPortal(selectedKind.portalUrl, selectedKind.title) },
+                onOpenPortal = { onOpenPortal(selectedKind.portalUrl, selectedKindLabel) },
                 onEmailCopied = onEmailCopied,
                 modifier = Modifier.weight(1f),
             )
@@ -216,7 +223,7 @@ private fun DirectoryTopBar(
 ) {
     val palette = MpeixTheme.palette
     TopAppBar(
-        title = SCREEN_TITLE,
+        title = stringResource(Res.string.bpub_dir_title),
         navigationIcon = {
             IconButton(
                 onClick = onBack,
@@ -224,7 +231,7 @@ private fun DirectoryTopBar(
             ) {
                 Icon(
                     imageVector = MpeiIcons.Back,
-                    contentDescription = BACK_DESCRIPTION,
+                    contentDescription = stringResource(Res.string.bpub_cd_back),
                     modifier = Modifier.size(ActionIconSize),
                     tint = palette.content,
                 )
@@ -240,7 +247,7 @@ private fun DirectoryTopBar(
             ) {
                 Icon(
                     imageVector = MpeiIcons.Refresh,
-                    contentDescription = REFRESH_DESCRIPTION,
+                    contentDescription = stringResource(Res.string.bpub_cd_refresh),
                     modifier = Modifier.size(ActionIconSize),
                     tint = if (isLoading) palette.content.copy(alpha = DISABLED_ALPHA) else palette.content,
                 )
@@ -258,6 +265,8 @@ private fun DirectoryControls(
     onSelectKind: (BarsDirectoryKind) -> Unit,
     onQueryChange: (String) -> Unit,
 ) {
+    val coordinatorsLabel = stringResource(Res.string.bpub_dir_kind_coordinators)
+    val sfResponsiblesLabel = stringResource(Res.string.bpub_dir_kind_sf_responsibles)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -272,7 +281,12 @@ private fun DirectoryControls(
             options = BarsDirectoryKind.entries,
             selected = selectedKind,
             onSelect = onSelectKind,
-            label = { kind -> kind.title },
+            label = { kind ->
+                when (kind) {
+                    BarsDirectoryKind.COORDINATORS -> coordinatorsLabel
+                    BarsDirectoryKind.SF_RESPONSIBLES -> sfResponsiblesLabel
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
         )
         DirectorySearchField(
@@ -300,7 +314,7 @@ private fun DirectorySearchField(
         textStyle = typography.paragraphNormal.copy(color = palette.content),
         placeholder = {
             Text(
-                text = SEARCH_PLACEHOLDER,
+                text = stringResource(Res.string.bpub_dir_search_placeholder),
                 style = typography.paragraphNormal,
                 color = palette.contentDisabled,
                 maxLines = 1,
@@ -323,7 +337,7 @@ private fun DirectorySearchField(
                 ) {
                     Icon(
                         imageVector = MpeiIcons.Close,
-                        contentDescription = CLEAR_SEARCH_DESCRIPTION,
+                        contentDescription = stringResource(Res.string.bpub_cd_clear_search),
                         modifier = Modifier.size(ActionIconSize),
                         tint = palette.contentVariant,
                     )
@@ -419,9 +433,9 @@ private fun DirectoryErrorContent(
         verticalArrangement = Arrangement.Center,
     ) {
         MpeiErrorState(
-            title = ERROR_TITLE,
+            title = stringResource(Res.string.bpub_dir_error_title),
             message = message,
-            retryLabel = RETRY_LABEL,
+            retryLabel = stringResource(Res.string.bpub_retry),
             onRetry = onRetry,
             icon = {
                 Icon(
@@ -433,7 +447,7 @@ private fun DirectoryErrorContent(
             },
         )
         MpeiSecondaryButton(
-            text = OPEN_PORTAL_LABEL,
+            text = stringResource(Res.string.bpub_open_portal),
             onClick = onOpenPortal,
             leadingIcon = {
                 Icon(
@@ -472,13 +486,13 @@ private fun DirectoryLoadedContent(
     ) {
         if (state.fromCache) {
             item(key = "offline_banner") {
-                OfflineCacheBanner(message = state.error ?: OFFLINE_BANNER_TEXT)
+                OfflineCacheBanner(message = state.error ?: stringResource(Res.string.bpub_dir_offline_banner))
             }
         }
         if (state.contacts.isEmpty()) {
             item(key = "dynamic_empty") {
                 DynamicReportEmptyCard(
-                    kindTitle = selectedKind.title,
+                    kindTitle = barsDirectoryKindLabel(selectedKind),
                     onOpenPortal = onOpenPortal,
                     onRetry = onRetry,
                 )
@@ -495,9 +509,9 @@ private fun DirectoryLoadedContent(
         if (filtered.isEmpty()) {
             item(key = "search_empty") {
                 MpeiEmptyState(
-                    title = SEARCH_EMPTY_TITLE,
-                    subtitle = SEARCH_EMPTY_SUBTITLE,
-                    actionLabel = RESET_SEARCH_LABEL,
+                    title = stringResource(Res.string.bpub_search_empty_title),
+                    subtitle = stringResource(Res.string.bpub_dir_search_empty_subtitle),
+                    actionLabel = stringResource(Res.string.bpub_reset_search),
                     onAction = onResetQuery,
                     icon = {
                         Icon(
@@ -520,4 +534,10 @@ private fun DirectoryLoadedContent(
             )
         }
     }
+}
+
+@Composable
+private fun barsDirectoryKindLabel(kind: BarsDirectoryKind): String = when (kind) {
+    BarsDirectoryKind.COORDINATORS -> stringResource(Res.string.bpub_dir_kind_coordinators)
+    BarsDirectoryKind.SF_RESPONSIBLES -> stringResource(Res.string.bpub_dir_kind_sf_responsibles)
 }

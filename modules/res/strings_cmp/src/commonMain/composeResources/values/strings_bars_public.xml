@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared BARS public controls -->
+    <string name="bpub_cd_back">Назад</string>
+    <string name="bpub_cd_refresh">Обновить</string>
+    <string name="bpub_cd_clear_search">Очистить поиск</string>
+    <string name="bpub_open_portal">Открыть в портале БАРС</string>
+    <string name="bpub_retry">Повторить</string>
+    <string name="bpub_reset_search">Сбросить поиск</string>
+    <string name="bpub_search_empty_title">Ничего не найдено</string>
+    <string name="bpub_email_copied">Почта скопирована</string>
+
+    <!-- Employee schedules -->
+    <string name="bpub_emp_title">Графики ППС</string>
+    <string name="bpub_emp_search_placeholder">Преподаватель, дисциплина или группа</string>
+    <string name="bpub_emp_empty_title">Графики не найдены</string>
+    <string name="bpub_emp_empty_subtitle">Для выбранного института данные о графиках работы и консультациях отсутствуют.</string>
+    <string name="bpub_emp_search_empty_subtitle">По запросу «%1$s» совпадений нет.</string>
+    <string name="bpub_emp_fallback_error">Проверьте подключение к сети и повторите попытку.</string>
+    <string name="bpub_emp_error_title">Не удалось загрузить графики</string>
+    <string name="bpub_emp_schedule_label">График</string>
+    <string name="bpub_emp_preview_teacher">Расписание пар</string>
+    <string name="bpub_emp_results_count">Найдено записей: %1$d</string>
+    <string name="bpub_emp_results_filtered">Показано %1$d из %2$d</string>
+
+    <!-- BARS directory -->
+    <string name="bpub_dir_title">Справочник БАРС</string>
+    <string name="bpub_dir_search_placeholder">Поиск по ФИО, кафедре или контакту</string>
+    <string name="bpub_dir_offline_banner">Нет сети. Показана сохранённая копия справочника.</string>
+    <string name="bpub_dir_search_empty_subtitle">Измените запрос или сбросьте фильтр поиска.</string>
+    <string name="bpub_dir_error_title">Не удалось загрузить справочник</string>
+    <string name="bpub_dir_default_error">Проверьте подключение к сети или откройте отчёт на портале.</string>
+    <string name="bpub_dir_kind_coordinators">Координаторы</string>
+    <string name="bpub_dir_kind_sf_responsibles">Ответственные СФ</string>
+    <string name="bpub_dir_empty_dynamic_title">Данные формируются на портале</string>
+    <string name="bpub_dir_empty_dynamic_body">Этот отчёт формируется динамически на портале БАРС. Откройте его в защищённом просмотре приложения.</string>
+    <string name="bpub_dir_count">Контактов: %1$d</string>
+    <string name="bpub_dir_count_filtered">Найдено: %1$d из %2$d</string>
+
+    <!-- QR attendance scanner -->
+    <string name="bpub_qr_scan_title">QR-отметка</string>
+    <string name="bpub_qr_scan_cd_clear">Очистить поле</string>
+    <string name="bpub_qr_scan_cd_dismiss_error">Скрыть ошибку</string>
+    <string name="bpub_qr_scan_preview_caption">Наведите камеру на QR-код посещаемости</string>
+    <string name="bpub_qr_scan_fallback_title">Камера недоступна — вставьте ссылку вручную</string>
+    <string name="bpub_qr_scan_fallback_message">Сканирование камерой недоступно на этом устройстве. Вставьте ссылку БАРС в поле ниже.</string>
+    <string name="bpub_qr_scan_manual_title">Ввести ссылку вручную</string>
+    <string name="bpub_qr_scan_open_button">Открыть</string>
+    <string name="bpub_qr_scan_portal_opened">Ссылка проверена и передана в портал</string>
+    <string name="bpub_qr_scan_again">Сканировать снова</string>
+    <string name="bpub_qr_scan_security_hint">Принимаются только ссылки https://bars.mpei.ru</string>
+
+    <!-- QR attendance presenter -->
+    <string name="bpub_qr_pres_title">QR-код для пары</string>
+    <string name="bpub_qr_pres_cd_clear">Очистить ссылку</string>
+    <string name="bpub_qr_pres_url_label">Ссылка на отметку</string>
+    <string name="bpub_qr_pres_url_hint">Вставьте ссылку из ЛКП БАРС (только https://bars.mpei.ru)</string>
+    <string name="bpub_qr_pres_empty_message">Откройте занятие в ЛКП БАРС, скопируйте ссылку для QR-отметки и вставьте её в поле выше.</string>
+    <string name="bpub_qr_pres_too_long">Ссылка превышает максимальную ёмкость QR-кода (271 байт для версии 10-L). Сократите ссылку и попробуйте снова.</string>
+    <string name="bpub_qr_pres_show_students">Покажите экран студентам для отметки посещаемости</string>
+    <string name="bpub_qr_pres_light_card_hint">Фон под QR-кодом остаётся белым во всех темах оформления, чтобы камеры студентов надёжно считывали код.</string>
+    <string name="bpub_qr_pres_copy">Копировать</string>
+    <string name="bpub_qr_pres_copied">Скопировано</string>
+    <string name="bpub_qr_pres_share">Поделиться</string>
+    <string name="bpub_qr_pres_version_caption">Версия QR %1$d · %2$d×%3$d</string>
+    <string name="bpub_qr_pres_cd_code">QR-код: %1$s, версия %2$d, размер %3$d на %4$d</string>
+</resources>

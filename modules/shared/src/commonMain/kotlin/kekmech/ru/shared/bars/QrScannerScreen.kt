@@ -58,11 +58,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kekmech.ru.lib_bars_client.QrAttendanceParser
 import kekmech.ru.lib_bars_client.QrParseResult
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bpub_cd_back
+import kekmech.ru.res_strings_cmp.bpub_qr_scan_again
+import kekmech.ru.res_strings_cmp.bpub_qr_scan_cd_clear
+import kekmech.ru.res_strings_cmp.bpub_qr_scan_cd_dismiss_error
+import kekmech.ru.res_strings_cmp.bpub_qr_scan_fallback_message
+import kekmech.ru.res_strings_cmp.bpub_qr_scan_fallback_title
+import kekmech.ru.res_strings_cmp.bpub_qr_scan_manual_title
+import kekmech.ru.res_strings_cmp.bpub_qr_scan_open_button
+import kekmech.ru.res_strings_cmp.bpub_qr_scan_portal_opened
+import kekmech.ru.res_strings_cmp.bpub_qr_scan_preview_caption
+import kekmech.ru.res_strings_cmp.bpub_qr_scan_security_hint
+import kekmech.ru.res_strings_cmp.bpub_qr_scan_title
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiPrimaryButton
 import kekmech.ru.ui_kit_buttons.MpeiSecondaryButton
 import kekmech.ru.ui_kit_topappbar.TopAppBar
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private val MaxContentWidth = 520.dp
 private val ScreenHorizontalPadding = 16.dp
@@ -102,20 +116,7 @@ private const val SUCCESS_BORDER_ALPHA = 0.35f
 private const val OLED_SUCCESS_BORDER_ALPHA = 0.6f
 private const val DISABLED_BORDER_ALPHA = 0.5f
 
-private const val SCREEN_TITLE = "QR-отметка"
-private const val BACK_DESCRIPTION = "Назад"
-private const val CLEAR_DESCRIPTION = "Очистить поле"
-private const val DISMISS_ERROR_DESCRIPTION = "Скрыть ошибку"
-private const val PREVIEW_CAPTION = "Наведите камеру на QR-код посещаемости"
-private const val FALLBACK_TITLE = "Камера недоступна — вставьте ссылку вручную"
-private const val FALLBACK_MESSAGE =
-    "Сканирование камерой недоступно на этом устройстве. Вставьте ссылку БАРС в поле ниже."
-private const val MANUAL_SECTION_TITLE = "Ввести ссылку вручную"
 private const val URL_PLACEHOLDER = "https://bars.mpei.ru/..."
-private const val OPEN_BUTTON_LABEL = "Открыть"
-private const val PORTAL_OPENED_LABEL = "Ссылка проверена и передана в портал"
-private const val SCAN_AGAIN_LABEL = "Сканировать снова"
-private const val SECURITY_HINT = "Принимаются только ссылки https://bars.mpei.ru"
 
 /**
  * QR attendance scanner screen with live camera preview, engineering corner viewfinder brackets,
@@ -165,7 +166,7 @@ public fun QrScannerScreen(
             .imePadding(),
     ) {
         TopAppBar(
-            title = SCREEN_TITLE,
+            title = stringResource(Res.string.bpub_qr_scan_title),
             navigationIcon = {
                 IconButton(
                     onClick = onBack,
@@ -173,7 +174,7 @@ public fun QrScannerScreen(
                 ) {
                     Icon(
                         imageVector = MpeiIcons.Back,
-                        contentDescription = BACK_DESCRIPTION,
+                        contentDescription = stringResource(Res.string.bpub_cd_back),
                         tint = palette.content,
                         modifier = Modifier.size(ActionIconSize),
                     )
@@ -314,7 +315,7 @@ private fun CameraPreviewCard(
                     modifier = Modifier.size(InlineIconSize),
                 )
                 Text(
-                    text = PREVIEW_CAPTION,
+                    text = stringResource(Res.string.bpub_qr_scan_preview_caption),
                     style = typography.labelBig,
                     color = palette.contentVariant,
                     modifier = Modifier.weight(1f),
@@ -392,13 +393,13 @@ private fun CameraFallbackCard() {
                 )
             }
             Text(
-                text = FALLBACK_TITLE,
+                text = stringResource(Res.string.bpub_qr_scan_fallback_title),
                 style = typography.paragraphBigAccent,
                 color = palette.content,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = FALLBACK_MESSAGE,
+                text = stringResource(Res.string.bpub_qr_scan_fallback_message),
                 style = typography.paragraphNormal,
                 color = palette.contentVariant,
                 textAlign = TextAlign.Center,
@@ -457,7 +458,7 @@ private fun ValidationErrorBanner(
             ) {
                 Icon(
                     imageVector = MpeiIcons.Close,
-                    contentDescription = DISMISS_ERROR_DESCRIPTION,
+                    contentDescription = stringResource(Res.string.bpub_qr_scan_cd_dismiss_error),
                     tint = palette.onErrorContainer,
                     modifier = Modifier.size(InlineIconSize),
                 )
@@ -502,14 +503,14 @@ private fun PortalOpenedCard(
                     modifier = Modifier.size(InlineIconSize),
                 )
                 Text(
-                    text = PORTAL_OPENED_LABEL,
+                    text = stringResource(Res.string.bpub_qr_scan_portal_opened),
                     style = typography.paragraphNormalAccent,
                     color = palette.greenMarkColor,
                     modifier = Modifier.weight(1f),
                 )
             }
             MpeiSecondaryButton(
-                text = SCAN_AGAIN_LABEL,
+                text = stringResource(Res.string.bpub_qr_scan_again),
                 onClick = onScanAgain,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -554,7 +555,7 @@ private fun ManualEntryCard(
                     modifier = Modifier.size(InlineIconSize),
                 )
                 Text(
-                    text = MANUAL_SECTION_TITLE,
+                    text = stringResource(Res.string.bpub_qr_scan_manual_title),
                     style = typography.paragraphNormalAccent,
                     color = palette.content,
                 )
@@ -584,7 +585,7 @@ private fun ManualEntryCard(
                         ) {
                             Icon(
                                 imageVector = MpeiIcons.Close,
-                                contentDescription = CLEAR_DESCRIPTION,
+                                contentDescription = stringResource(Res.string.bpub_qr_scan_cd_clear),
                                 tint = palette.contentVariant,
                                 modifier = Modifier.size(InlineIconSize),
                             )
@@ -606,7 +607,7 @@ private fun ManualEntryCard(
             )
 
             MpeiPrimaryButton(
-                text = OPEN_BUTTON_LABEL,
+                text = stringResource(Res.string.bpub_qr_scan_open_button),
                 onClick = onSubmit,
                 enabled = submitEnabled,
                 modifier = Modifier.fillMaxWidth(),
@@ -634,7 +635,7 @@ private fun SecurityHintRow() {
             modifier = Modifier.size(HintIconSize),
         )
         Text(
-            text = SECURITY_HINT,
+            text = stringResource(Res.string.bpub_qr_scan_security_hint),
             style = typography.labelNormal,
             color = palette.contentVariant,
             modifier = Modifier.weight(1f),

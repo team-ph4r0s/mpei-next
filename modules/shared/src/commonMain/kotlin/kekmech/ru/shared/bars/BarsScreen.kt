@@ -27,6 +27,7 @@ import kekmech.ru.lib_bars_client.BarsPortalRouter
 import kekmech.ru.lib_bars_parser.BarsRole
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.action_retry
+import kekmech.ru.res_strings_cmp.bauth_failed_title
 import kekmech.ru.res_strings_cmp.loading
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_shimmer.MpeiErrorState
@@ -45,7 +46,6 @@ private val ErrorIconSize = 32.dp
 private const val HeaderSkeletonLines = 2
 private const val BodySkeletonLines = 3
 private const val BodySkeletonCount = 2
-private const val FailedTitle = "Не удалось открыть БАРС"
 
 /** The BARS section: draws what [controller] says and reports the taps to it. */
 @Composable
@@ -69,7 +69,7 @@ public fun BarsScreen(
             BarsUiState.Starting -> StartingView()
             is BarsUiState.Failed -> Centered {
                 MpeiErrorState(
-                    title = FailedTitle,
+                    title = stringResource(Res.string.bauth_failed_title),
                     message = current.message,
                     retryLabel = stringResource(Res.string.action_retry),
                     onRetry = { controller.start() },

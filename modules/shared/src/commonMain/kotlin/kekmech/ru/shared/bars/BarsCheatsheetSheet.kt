@@ -59,8 +59,26 @@ import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_bars_shared.BarsCheatsheetItem
 import kekmech.ru.feature_bars_shared.BarsEmployeeCheatsheet
 import kekmech.ru.lib_bars_parser.BarsRole
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bport_cs_clear_search_cd
+import kekmech.ru.res_strings_cmp.bport_cs_close_cd
+import kekmech.ru.res_strings_cmp.bport_cs_collapse_action
+import kekmech.ru.res_strings_cmp.bport_cs_empty_title
+import kekmech.ru.res_strings_cmp.bport_cs_expand_action
+import kekmech.ru.res_strings_cmp.bport_cs_role_all
+import kekmech.ru.res_strings_cmp.bport_cs_role_curator
+import kekmech.ru.res_strings_cmp.bport_cs_role_department_head
+import kekmech.ru.res_strings_cmp.bport_cs_role_gek
+import kekmech.ru.res_strings_cmp.bport_cs_role_teacher
+import kekmech.ru.res_strings_cmp.bport_cs_search_placeholder
+import kekmech.ru.res_strings_cmp.bport_cs_state_collapsed
+import kekmech.ru.res_strings_cmp.bport_cs_state_expanded
+import kekmech.ru.res_strings_cmp.bport_cs_subtitle
+import kekmech.ru.res_strings_cmp.bport_cs_title
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val SheetCornerRadius = 20.dp
 private val CardCornerRadius = 12.dp
@@ -101,30 +119,23 @@ private const val CHEVRON_ROTATION_EXPANDED = 180f
 private const val SUMMARY_COLLAPSED_MAX_LINES = 2
 private const val EMPTY_STATE_KEY = "empty_cheatsheet"
 
-private const val SheetTitle = "Памятка сотрудника"
-private const val SheetSubtitle = "Работает офлайн: роли, ведомости, 2FA и QR-отметка"
-private const val SearchPlaceholder = "Поиск по разделам и шагам"
-private const val CloseContentDescription = "Закрыть"
-private const val ClearSearchContentDescription = "Очистить поиск"
-private const val EmptyTitle = "Ничего не найдено"
-private const val ExpandActionLabel = "Развернуть инструкцию"
-private const val CollapseActionLabel = "Свернуть инструкцию"
-private const val ExpandedStateDescription = "Раскрыто"
-private const val CollapsedStateDescription = "Свернуто"
-
 @Immutable
 private data class RoleChipOption(
     val key: String,
-    val label: String,
+    val labelRes: StringResource,
     val role: BarsRole?,
 )
 
 private val CheatsheetRoleOptions: List<RoleChipOption> = listOf(
-    RoleChipOption(key = "all", label = "Все", role = null),
-    RoleChipOption(key = "teacher", label = "Преподаватель", role = BarsRole.TEACHER),
-    RoleChipOption(key = "curator", label = "Куратор", role = BarsRole.CURATOR),
-    RoleChipOption(key = "department_head", label = "Подразделение", role = BarsRole.DEPARTMENT_HEAD),
-    RoleChipOption(key = "gek", label = "ГЭК", role = BarsRole.GEK),
+    RoleChipOption(key = "all", labelRes = Res.string.bport_cs_role_all, role = null),
+    RoleChipOption(key = "teacher", labelRes = Res.string.bport_cs_role_teacher, role = BarsRole.TEACHER),
+    RoleChipOption(key = "curator", labelRes = Res.string.bport_cs_role_curator, role = BarsRole.CURATOR),
+    RoleChipOption(
+        key = "department_head",
+        labelRes = Res.string.bport_cs_role_department_head,
+        role = BarsRole.DEPARTMENT_HEAD,
+    ),
+    RoleChipOption(key = "gek", labelRes = Res.string.bport_cs_role_gek, role = BarsRole.GEK),
 )
 
 /**
@@ -259,14 +270,14 @@ private fun CheatsheetSheetHeader(
             verticalArrangement = Arrangement.spacedBy(HeaderSpacing),
         ) {
             Text(
-                text = SheetTitle,
+                text = stringResource(Res.string.bport_cs_title),
                 style = typography.header4,
                 color = palette.content,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = SheetSubtitle,
+                text = stringResource(Res.string.bport_cs_subtitle),
                 style = typography.labelNormal,
                 color = palette.contentVariant,
             )
@@ -277,7 +288,7 @@ private fun CheatsheetSheetHeader(
         ) {
             Icon(
                 imageVector = MpeiIcons.Close,
-                contentDescription = CloseContentDescription,
+                contentDescription = stringResource(Res.string.bport_cs_close_cd),
                 tint = palette.contentVariant,
                 modifier = Modifier.size(ActionIconSize),
             )
@@ -304,7 +315,7 @@ private fun CheatsheetSearchField(
         textStyle = typography.paragraphNormal.copy(color = palette.content),
         placeholder = {
             Text(
-                text = SearchPlaceholder,
+                text = stringResource(Res.string.bport_cs_search_placeholder),
                 style = typography.paragraphNormal,
                 color = palette.contentDisabled,
                 maxLines = 1,
@@ -338,7 +349,7 @@ private fun ClearSearchButton(onClear: () -> Unit) {
     ) {
         Icon(
             imageVector = MpeiIcons.Close,
-            contentDescription = ClearSearchContentDescription,
+            contentDescription = stringResource(Res.string.bport_cs_clear_search_cd),
             tint = MpeixTheme.palette.contentVariant,
             modifier = Modifier.size(ActionIconSize),
         )
@@ -368,7 +379,7 @@ private fun CheatsheetRoleChips(
                 onClick = { onSelectRole(option.role) },
                 label = {
                     Text(
-                        text = option.label,
+                        text = stringResource(option.labelRes),
                         style = typography.labelBig,
                         maxLines = 1,
                     )
@@ -473,6 +484,16 @@ private fun CheatsheetCardHeader(
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
+    val clickLabel = if (expanded) {
+        stringResource(Res.string.bport_cs_collapse_action)
+    } else {
+        stringResource(Res.string.bport_cs_expand_action)
+    }
+    val expandedStateDesc = if (expanded) {
+        stringResource(Res.string.bport_cs_state_expanded)
+    } else {
+        stringResource(Res.string.bport_cs_state_collapsed)
+    }
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) CHEVRON_ROTATION_EXPANDED else CHEVRON_ROTATION_COLLAPSED,
         animationSpec = tween(durationMillis = EXPAND_DURATION_MS),
@@ -485,11 +506,11 @@ private fun CheatsheetCardHeader(
             .heightIn(min = MinTouchTarget)
             .clickable(
                 role = Role.Button,
-                onClickLabel = if (expanded) CollapseActionLabel else ExpandActionLabel,
+                onClickLabel = clickLabel,
                 onClick = onToggle,
             )
             .semantics {
-                stateDescription = if (expanded) ExpandedStateDescription else CollapsedStateDescription
+                stateDescription = expandedStateDesc
             }
             .padding(horizontal = CardHorizontalPadding, vertical = CardVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(CardHeaderSpacing),
@@ -630,7 +651,7 @@ private fun CheatsheetEmptyState() {
                 modifier = Modifier.size(EmptyIconSize),
             )
             Text(
-                text = EmptyTitle,
+                text = stringResource(Res.string.bport_cs_empty_title),
                 style = typography.paragraphNormalAccent,
                 color = palette.content,
                 textAlign = TextAlign.Center,

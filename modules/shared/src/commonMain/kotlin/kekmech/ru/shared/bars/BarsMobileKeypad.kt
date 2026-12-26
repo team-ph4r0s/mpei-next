@@ -24,7 +24,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bport_key_absent_short_cd
+import kekmech.ru.res_strings_cmp.bport_key_absent_short_label
+import kekmech.ru.res_strings_cmp.bport_key_grade_cd
+import kekmech.ru.res_strings_cmp.bport_key_illness_cd
+import kekmech.ru.res_strings_cmp.bport_key_illness_label
+import kekmech.ru.res_strings_cmp.bport_key_next_cd
+import kekmech.ru.res_strings_cmp.bport_key_next_label
+import kekmech.ru.res_strings_cmp.bport_key_no_show_cd
+import kekmech.ru.res_strings_cmp.bport_key_no_show_label
+import kekmech.ru.res_strings_cmp.bport_key_pass_cd
+import kekmech.ru.res_strings_cmp.bport_key_pass_label
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val KeypadHorizontalPadding = 12.dp
 private val KeypadVerticalPadding = 8.dp
@@ -40,8 +54,10 @@ private const val TABULAR_NUMERALS = "tnum"
 
 @Immutable
 private data class KeypadKey(
-    val label: String,
-    val contentDescription: String,
+    val labelRes: StringResource? = null,
+    val staticLabel: String = "",
+    val contentDescriptionRes: StringResource,
+    val contentDescriptionArg: String? = null,
     val command: PortalWebCommand,
     val isNumeric: Boolean = false,
     val isPrimary: Boolean = false,
@@ -49,32 +65,37 @@ private data class KeypadKey(
 
 private val NumericGradeRow: List<KeypadKey> = listOf(
     KeypadKey(
-        label = "5",
-        contentDescription = "Оценка 5",
+        staticLabel = "5",
+        contentDescriptionRes = Res.string.bport_key_grade_cd,
+        contentDescriptionArg = "5",
         command = PortalWebCommand.InjectGrade("5"),
         isNumeric = true,
     ),
     KeypadKey(
-        label = "4",
-        contentDescription = "Оценка 4",
+        staticLabel = "4",
+        contentDescriptionRes = Res.string.bport_key_grade_cd,
+        contentDescriptionArg = "4",
         command = PortalWebCommand.InjectGrade("4"),
         isNumeric = true,
     ),
     KeypadKey(
-        label = "3",
-        contentDescription = "Оценка 3",
+        staticLabel = "3",
+        contentDescriptionRes = Res.string.bport_key_grade_cd,
+        contentDescriptionArg = "3",
         command = PortalWebCommand.InjectGrade("3"),
         isNumeric = true,
     ),
     KeypadKey(
-        label = "2",
-        contentDescription = "Оценка 2",
+        staticLabel = "2",
+        contentDescriptionRes = Res.string.bport_key_grade_cd,
+        contentDescriptionArg = "2",
         command = PortalWebCommand.InjectGrade("2"),
         isNumeric = true,
     ),
     KeypadKey(
-        label = "0",
-        contentDescription = "Оценка 0",
+        staticLabel = "0",
+        contentDescriptionRes = Res.string.bport_key_grade_cd,
+        contentDescriptionArg = "0",
         command = PortalWebCommand.InjectGrade("0"),
         isNumeric = true,
     ),
@@ -82,28 +103,28 @@ private val NumericGradeRow: List<KeypadKey> = listOf(
 
 private val StatusAndActionRow: List<KeypadKey> = listOf(
     KeypadKey(
-        label = "н",
-        contentDescription = "Неявка, н",
+        labelRes = Res.string.bport_key_absent_short_label,
+        contentDescriptionRes = Res.string.bport_key_absent_short_cd,
         command = PortalWebCommand.InjectGrade("н"),
     ),
     KeypadKey(
-        label = "зч",
-        contentDescription = "Зачтено",
+        labelRes = Res.string.bport_key_pass_label,
+        contentDescriptionRes = Res.string.bport_key_pass_cd,
         command = PortalWebCommand.InjectGrade("зч"),
     ),
     KeypadKey(
-        label = "н/я",
-        contentDescription = "Неявка",
+        labelRes = Res.string.bport_key_no_show_label,
+        contentDescriptionRes = Res.string.bport_key_no_show_cd,
         command = PortalWebCommand.InjectGrade("н/я"),
     ),
     KeypadKey(
-        label = "Б",
-        contentDescription = "Болезнь",
+        labelRes = Res.string.bport_key_illness_label,
+        contentDescriptionRes = Res.string.bport_key_illness_cd,
         command = PortalWebCommand.InjectGrade("Б"),
     ),
     KeypadKey(
-        label = "Далее",
-        contentDescription = "Следующее поле",
+        labelRes = Res.string.bport_key_next_label,
+        contentDescriptionRes = Res.string.bport_key_next_cd,
         command = PortalWebCommand.MoveNextInput,
         isPrimary = true,
     ),
@@ -186,6 +207,16 @@ private fun KeypadKeyButton(
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
+    val label = if (key.labelRes != null) {
+        stringResource(key.labelRes)
+    } else {
+        key.staticLabel
+    }
+    val description = if (key.contentDescriptionArg != null) {
+        stringResource(key.contentDescriptionRes, key.contentDescriptionArg)
+    } else {
+        stringResource(key.contentDescriptionRes)
+    }
 
     val containerColor = if (key.isPrimary) palette.primary else palette.surfacePlus2
     val contentColor = if (key.isPrimary) palette.contentAccent else palette.content
@@ -202,7 +233,7 @@ private fun KeypadKeyButton(
             .heightIn(min = KeyMinHeight)
             .semantics {
                 role = Role.Button
-                contentDescription = key.contentDescription
+                contentDescription = description
             },
         shape = RoundedCornerShape(KeyCornerRadius),
         color = containerColor,
@@ -218,7 +249,7 @@ private fun KeypadKeyButton(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = key.label,
+                text = label,
                 style = textStyle,
                 color = contentColor,
                 textAlign = TextAlign.Center,

@@ -51,11 +51,24 @@ import kekmech.ru.lib_bars_client.BarsPortalRouter
 import kekmech.ru.lib_bars_client.BarsPublicService
 import kekmech.ru.lib_bars_parser.BarsInstitute
 import kekmech.ru.lib_bars_parser.EmployeeScheduleEntry
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bpub_cd_back
+import kekmech.ru.res_strings_cmp.bpub_cd_clear_search
+import kekmech.ru.res_strings_cmp.bpub_cd_refresh
+import kekmech.ru.res_strings_cmp.bpub_email_copied
+import kekmech.ru.res_strings_cmp.bpub_emp_empty_subtitle
+import kekmech.ru.res_strings_cmp.bpub_emp_empty_title
+import kekmech.ru.res_strings_cmp.bpub_emp_fallback_error
+import kekmech.ru.res_strings_cmp.bpub_emp_search_empty_subtitle
+import kekmech.ru.res_strings_cmp.bpub_emp_search_placeholder
+import kekmech.ru.res_strings_cmp.bpub_emp_title
+import kekmech.ru.res_strings_cmp.bpub_search_empty_title
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_topappbar.TopAppBar
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private val ScreenHorizontalPadding = 16.dp
 private val FilterTopPadding = 10.dp
@@ -72,17 +85,7 @@ private val MinTouchTarget = 48.dp
 private val SnackbarBottomPadding = 16.dp
 
 private const val PREFERRED_INSTITUTE_NAME = "ИнЭИ"
-private const val SCREEN_TITLE = "Графики ППС"
 private const val EMPLOYEE_SCHEDULE_PATH = "/bars_web/Open/EmployeeSchedule/Schedule"
-private const val BACK_DESCRIPTION = "Назад"
-private const val REFRESH_DESCRIPTION = "Обновить"
-private const val CLEAR_SEARCH_DESCRIPTION = "Очистить поиск"
-private const val SEARCH_PLACEHOLDER = "Преподаватель, дисциплина или группа"
-private const val EMPTY_TITLE = "Графики не найдены"
-private const val EMPTY_SUBTITLE =
-    "Для выбранного института данные о графиках работы и консультациях отсутствуют."
-private const val SEARCH_EMPTY_TITLE = "Ничего не найдено"
-private const val FALLBACK_ERROR_MESSAGE = "Проверьте подключение к сети и повторите попытку."
 private const val BADGE_MAX_LINES = 1
 private const val MAILTO_SCHEME = "mailto:"
 private const val DISABLED_ALPHA = 0.45f
@@ -125,6 +128,9 @@ public fun EmployeeSchedulesScreen(
     val uriHandler = LocalUriHandler.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    val screenTitle = stringResource(Res.string.bpub_emp_title)
+    val fallbackErrorMessage = stringResource(Res.string.bpub_emp_fallback_error)
+    val emailCopiedMessage = stringResource(Res.string.bpub_email_copied)
     var state by remember { mutableStateOf(EmployeeSchedulesUiState()) }
     var searchQuery by remember { mutableStateOf("") }
     var institutesRefreshNonce by remember { mutableIntStateOf(0) }
@@ -146,7 +152,7 @@ public fun EmployeeSchedulesScreen(
                 if (error is CancellationException) throw error
                 state = state.copy(
                     isLoadingInstitutes = false,
-                    institutesError = error.message ?: FALLBACK_ERROR_MESSAGE,
+                    institutesError = error.message ?: fallbackErrorMessage,
                 )
                 return@LaunchedEffect
             }
@@ -182,7 +188,7 @@ public fun EmployeeSchedulesScreen(
                 if (error is CancellationException) throw error
                 state = state.copy(
                     isLoadingEntries = false,
-                    entriesError = error.message ?: FALLBACK_ERROR_MESSAGE,
+                    entriesError = error.message ?: fallbackErrorMessage,
                 )
                 return@LaunchedEffect
             }
@@ -198,7 +204,7 @@ public fun EmployeeSchedulesScreen(
         filterScheduleEntries(state.entries, searchQuery)
     }
     val openPortalAction: () -> Unit = {
-        onOpenPortal(EmployeeSchedulePortalUrl, SCREEN_TITLE)
+        onOpenPortal(EmployeeSchedulePortalUrl, screenTitle)
     }
     val openEmailAction: (String) -> Unit = { email ->
         val safeEmail = validateSafeEmail(email)
@@ -210,7 +216,7 @@ public fun EmployeeSchedulesScreen(
         coroutineScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(
-                message = EMAIL_COPIED_MESSAGE,
+                message = emailCopiedMessage,
                 duration = SnackbarDuration.Short,
             )
         }
@@ -289,7 +295,7 @@ private fun EmployeeSchedulesTopBar(
     isRefreshing: Boolean,
 ) {
     TopAppBar(
-        title = SCREEN_TITLE,
+        title = stringResource(Res.string.bpub_emp_title),
         navigationIcon = {
             IconButton(
                 onClick = onBack,
@@ -297,7 +303,7 @@ private fun EmployeeSchedulesTopBar(
             ) {
                 Icon(
                     imageVector = MpeiIcons.Back,
-                    contentDescription = BACK_DESCRIPTION,
+                    contentDescription = stringResource(Res.string.bpub_cd_back),
                     modifier = Modifier.size(TopIconSize),
                 )
             }
@@ -310,7 +316,7 @@ private fun EmployeeSchedulesTopBar(
             ) {
                 Icon(
                     imageVector = MpeiIcons.Refresh,
-                    contentDescription = REFRESH_DESCRIPTION,
+                    contentDescription = stringResource(Res.string.bpub_cd_refresh),
                     modifier = Modifier.size(TopIconSize),
                 )
             }
@@ -402,7 +408,7 @@ private fun EmployeeScheduleSearchField(
         textStyle = typography.paragraphNormal.copy(color = palette.content),
         placeholder = {
             Text(
-                text = SEARCH_PLACEHOLDER,
+                text = stringResource(Res.string.bpub_emp_search_placeholder),
                 style = typography.paragraphNormal,
                 color = palette.contentDisabled,
                 maxLines = 1,
@@ -424,7 +430,7 @@ private fun EmployeeScheduleSearchField(
                 ) {
                     Icon(
                         imageVector = MpeiIcons.Close,
-                        contentDescription = CLEAR_SEARCH_DESCRIPTION,
+                        contentDescription = stringResource(Res.string.bpub_cd_clear_search),
                         modifier = Modifier.size(ActionIconSize),
                     )
                 }
@@ -475,15 +481,15 @@ private fun EmployeeSchedulesBody(
             modifier = modifier,
         )
         state.entries.isEmpty() -> ScheduleEmptyView(
-            title = EMPTY_TITLE,
-            subtitle = EMPTY_SUBTITLE,
+            title = stringResource(Res.string.bpub_emp_empty_title),
+            subtitle = stringResource(Res.string.bpub_emp_empty_subtitle),
             onOpenPortal = onOpenPortal,
             onClearQuery = null,
             modifier = modifier,
         )
         filteredEntries.isEmpty() -> ScheduleEmptyView(
-            title = SEARCH_EMPTY_TITLE,
-            subtitle = "По запросу «${searchQuery.trim()}» совпадений нет.",
+            title = stringResource(Res.string.bpub_search_empty_title),
+            subtitle = stringResource(Res.string.bpub_emp_search_empty_subtitle, searchQuery.trim()),
             onOpenPortal = onOpenPortal,
             onClearQuery = onClearQuery,
             modifier = modifier,

@@ -1,18 +1,12 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-
 package kekmech.ru.shared.bars
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,26 +15,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -53,104 +35,84 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_bars_shared.BarsUiState
-import kekmech.ru.feature_bars_shared.DisciplineTargetForecast
 import kekmech.ru.feature_bars_shared.ScoreLevel
-import kekmech.ru.feature_bars_shared.TargetGradeEstimate
-import kekmech.ru.feature_bars_shared.TargetGradeOutcome
 import kekmech.ru.feature_bars_shared.calculateTargetForecast
 import kekmech.ru.feature_bars_shared.classifyMark
 import kekmech.ru.feature_bars_shared.controlActivities
 import kekmech.ru.feature_bars_shared.currentScore
 import kekmech.ru.feature_bars_shared.finalMark
 import kekmech.ru.feature_bars_shared.formatMark
-import kekmech.ru.feature_bars_shared.formatScore
 import kekmech.ru.feature_bars_shared.summaryActivities
 import kekmech.ru.lib_bars_parser.BarsActivity
 import kekmech.ru.lib_bars_parser.BarsActivityType
 import kekmech.ru.lib_bars_parser.BarsAttempt
 import kekmech.ru.lib_bars_parser.BarsDiscipline
 import kekmech.ru.lib_bars_parser.BarsMark
-import kekmech.ru.lib_bars_parser.BarsRating
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.blks_activity_attempts
+import kekmech.ru.res_strings_cmp.blks_activity_retake
+import kekmech.ru.res_strings_cmp.blks_activity_retaken_from
+import kekmech.ru.res_strings_cmp.blks_activity_week
+import kekmech.ru.res_strings_cmp.blks_activity_weight
+import kekmech.ru.res_strings_cmp.blks_cd_collapse_details
+import kekmech.ru.res_strings_cmp.blks_cd_expand_details
+import kekmech.ru.res_strings_cmp.blks_marks_current_score
+import kekmech.ru.res_strings_cmp.blks_marks_deadline
+import kekmech.ru.res_strings_cmp.blks_marks_empty_subtitle
+import kekmech.ru.res_strings_cmp.blks_marks_empty_title
+import kekmech.ru.res_strings_cmp.blks_marks_filtered_debts_empty_subtitle
+import kekmech.ru.res_strings_cmp.blks_marks_filtered_empty_title
+import kekmech.ru.res_strings_cmp.blks_marks_filtered_search_empty_subtitle
+import kekmech.ru.res_strings_cmp.blks_marks_final_mark
+import kekmech.ru.res_strings_cmp.blks_marks_no_activities
+import kekmech.ru.res_strings_cmp.blks_state_collapsed
+import kekmech.ru.res_strings_cmp.blks_state_expanded
+import kekmech.ru.res_strings_cmp.blks_unit_cu
 import kekmech.ru.ui_icons.MpeiIcons
-import kekmech.ru.ui_shimmer.MpeiEmptyState
 import kekmech.ru.ui_theme.color.MpeixPalette
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
-private val ScreenPadding = 16.dp
-private val ListItemSpacing = 12.dp
-private val CardCornerRadius = 12.dp
-private val CardBorderWidth = 1.dp
-private val CardHorizontalPadding = 14.dp
-private val CardVerticalPadding = 12.dp
-private val HeaderMinHeight = 48.dp
-private val HeaderSpacing = 10.dp
-private val SectionSpacing = 10.dp
-private val ActivitySpacing = 10.dp
-private val ActivityInnerSpacing = 6.dp
-private val PillCornerRadius = 8.dp
-private val PillHorizontalPadding = 8.dp
-private val PillVerticalPadding = 4.dp
-private val PillMaxWidth = 132.dp
-private val SummaryTileSpacing = 8.dp
-private val SummaryTilePadding = 10.dp
-private val ChevronSize = 20.dp
-private val HeaderIconSize = 16.dp
-private val EmptyIconSize = 36.dp
-private val ProgressBarHeight = 4.dp
-private val ProgressBarCornerRadius = 2.dp
-private val DividerThickness = 1.dp
-private val MarksChipCornerRadius = 8.dp
-private val MarksChipSpacing = 8.dp
-private val MarksSearchCornerRadius = 12.dp
-private val MarksSearchIconSize = 18.dp
-private val MarksMinTouchTarget = 48.dp
-private val MarksBadgeCornerRadius = 6.dp
-private val MarksBadgeHorizontalPadding = 6.dp
-private val MarksBadgeVerticalPadding = 2.dp
-private val MarksForecastPadding = 10.dp
-private val MarksForecastSpacing = 8.dp
-private val MarksForecastChipCornerRadius = 8.dp
-private val MarksForecastChipHorizontalPadding = 8.dp
-private val MarksForecastChipVerticalPadding = 4.dp
-private val ActionChipHorizontalPadding = 12.dp
-private val ActionChipVerticalPadding = 8.dp
-private val ActionChipIconSpacing = 6.dp
-private val ActionChipIconSize = 16.dp
+private val MarksScreenPadding = 16.dp
+private val MarksListItemSpacing = 12.dp
+private val MarksCardCornerRadius = 12.dp
+private val MarksCardBorderWidth = 1.dp
+private val MarksCardHorizontalPadding = 14.dp
+private val MarksCardVerticalPadding = 12.dp
+private val MarksHeaderMinHeight = 48.dp
+private val MarksHeaderSpacing = 10.dp
+private val MarksSectionSpacing = 10.dp
+private val MarksActivitySpacing = 10.dp
+private val MarksActivityInnerSpacing = 6.dp
+private val MarksSummaryTileSpacing = 8.dp
+private val MarksChevronSize = 20.dp
+private val MarksProgressBarHeight = 4.dp
+private val MarksProgressBarCornerRadius = 2.dp
+private val MarksDividerThickness = 1.dp
 
 private const val MarksMinSearchDisciplines = 3
-private const val MarksOledChipBorderAlpha = 0.5f
-private const val MarksBadgeBorderAlpha = 0.35f
-private const val MarksPassTargetThreshold = 3f
-private const val MarksNdTag = "НД"
-private const val MarksSearchPlaceholder = "Поиск по дисциплине"
-private const val MarksClearSearchDescription = "Очистить поиск"
-private const val MarksFilterOrderLabel = "По порядку"
-private const val MarksFilterScoreLabel = "По баллу"
-private const val MarksFilterDebtsLabel = "Долги и НД"
-private const val MarksFilteredEmptyTitle = "Ничего не найдено"
-private const val MarksFilteredDebtsEmptySubtitle = "Долгов и пересдач в этом семестре нет"
-private const val MarksFilteredSearchEmptySubtitle = "Попробуйте изменить запрос или фильтр"
-private const val MarksForecastTitle = "Прогноз оценки"
-private const val MarksForecastAchievedLabel = "Достигнуто"
-private const val MarksDebtBadgeLabel = "Долг"
-private const val MarksRetakeBadgeLabel = "Пересдача"
-private const val ActionTeacherScheduleLabel = "Расписание преподавателя"
-private const val ActionDisciplineNotesLabel = "Заметки по предмету"
+private const val MarksTabularNumerals = "tnum"
+private const val MarksExpandDurationMs = 180
+private const val MarksChevronRotationCollapsed = 0f
+private const val MarksChevronRotationExpanded = 90f
+private const val MarksMaxMarkValue = 5f
+private const val MarksDisciplineKeySeparator = '\u001F'
 
-private enum class MarksFilterMode(val label: String) {
-    ORDER(MarksFilterOrderLabel),
-    BY_SCORE(MarksFilterScoreLabel),
-    DEBTS(MarksFilterDebtsLabel),
-}
+// Backend parser tag matcher for Russian BARS "not admitted" tag.
+private const val BackendNdTag = "НД"
+
+// Backend parser keeps "(руководитель - X)" inside BarsDiscipline.person.
+private val BackendSupervisorRegex = Regex(
+    pattern = """\s*\(\s*руководитель\s*[-–—]\s*([^)]+?)\s*\)""",
+    option = RegexOption.IGNORE_CASE,
+)
+private val WhitespaceRegex = Regex("""\s+""")
 
 @Immutable
 private data class IndexedDiscipline(
@@ -159,38 +121,14 @@ private data class IndexedDiscipline(
 )
 
 @Immutable
-private data class DisciplineStatusBadge(
-    val label: String,
-    val isDanger: Boolean,
-)
-
-private const val TABULAR_NUMERALS = "tnum"
-private const val EXPAND_DURATION_MS = 180
-private const val CHEVRON_ROTATION_COLLAPSED = 0f
-private const val CHEVRON_ROTATION_EXPANDED = 90f
-private const val MAX_MARK_VALUE = 5f
-private const val DISCIPLINE_KEY_SEPARATOR = '\u001F'
-
-private const val RatingTitle = "Рейтинг"
-private const val EmptyTitle = "Нет дисциплин"
-private const val EmptySubtitle = "В выбранном семестре оценки пока не появились"
-private const val CurrentScoreLabel = "Текущий балл"
-private const val FinalMarkLabel = "Итог"
-private const val NoActivitiesLabel = "Контрольные мероприятия пока не указаны"
-private const val ExpandActionLabel = "Показать подробности"
-private const val CollapseActionLabel = "Скрыть подробности"
-private const val ExpandedStateDescription = "Раскрыто"
-private const val CollapsedStateDescription = "Свернуто"
-
-@Immutable
-private data class MarkColors(
+internal data class MarksPillColors(
     val foreground: Color,
     val background: Color,
     val isNeutral: Boolean,
 )
 
 /**
- * Displays BARS semester marks with an optional compact rating card and expandable
+ * Displays BARS semester marks with a compact collapsible rating header and expandable
  * discipline cards featuring WCAG AA mark pills and weighted activity progress bars.
  */
 @Composable
@@ -201,6 +139,7 @@ public fun BarsMarksTab(
     modifier: Modifier = Modifier,
 ) {
     var expandedKeys by remember(state.semesterId) { mutableStateOf(emptySet<String>()) }
+    var ratingExpanded by remember(state.semesterId) { mutableStateOf(false) }
     var searchQuery by remember(state.semesterId) { mutableStateOf("") }
     var filterMode by remember(state.semesterId) { mutableStateOf(MarksFilterMode.ORDER) }
     val rating = state.rating?.takeIf { it.items.isNotEmpty() }
@@ -216,14 +155,16 @@ public fun BarsMarksTab(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = ScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(ListItemSpacing),
+        contentPadding = PaddingValues(vertical = MarksScreenPadding),
+        verticalArrangement = Arrangement.spacedBy(MarksListItemSpacing),
     ) {
         if (rating != null) {
             item(key = "rating_header") {
-                RatingHeaderCard(
+                MarksRatingHeaderCard(
                     rating = rating,
-                    modifier = Modifier.padding(horizontal = ScreenPadding),
+                    expanded = ratingExpanded,
+                    onToggle = { ratingExpanded = !ratingExpanded },
+                    modifier = Modifier.padding(horizontal = MarksScreenPadding),
                 )
             }
         }
@@ -242,284 +183,38 @@ public fun BarsMarksTab(
         if (state.disciplines.isEmpty() && !state.loading) {
             item(key = "empty_disciplines") {
                 MarksEmptyState(
-                    title = EmptyTitle,
-                    subtitle = EmptySubtitle,
-                    modifier = Modifier.padding(horizontal = ScreenPadding),
+                    title = stringResource(Res.string.blks_marks_empty_title),
+                    subtitle = stringResource(Res.string.blks_marks_empty_subtitle),
+                    modifier = Modifier.padding(horizontal = MarksScreenPadding),
                 )
             }
         } else if (visibleDisciplines.isEmpty() && !state.loading) {
             item(key = "empty_filtered_disciplines") {
                 MarksEmptyState(
-                    title = MarksFilteredEmptyTitle,
-                    subtitle = if (filterMode == MarksFilterMode.DEBTS && effectiveQuery.isEmpty()) {
-                        MarksFilteredDebtsEmptySubtitle
-                    } else {
-                        MarksFilteredSearchEmptySubtitle
-                    },
-                    modifier = Modifier.padding(horizontal = ScreenPadding),
+                    title = stringResource(Res.string.blks_marks_filtered_empty_title),
+                    subtitle = stringResource(
+                        if (filterMode == MarksFilterMode.DEBTS && effectiveQuery.isEmpty()) {
+                            Res.string.blks_marks_filtered_debts_empty_subtitle
+                        } else {
+                            Res.string.blks_marks_filtered_search_empty_subtitle
+                        },
+                    ),
+                    modifier = Modifier.padding(horizontal = MarksScreenPadding),
                 )
             }
         } else {
-            items(
-                items = visibleDisciplines,
-                key = { item -> item.key },
-            ) { item ->
+            items(items = visibleDisciplines, key = { item -> item.key }) { item ->
                 val isExpanded = item.key in expandedKeys
                 DisciplineCard(
                     discipline = item.discipline,
                     expanded = isExpanded,
                     onToggle = {
-                        expandedKeys = if (isExpanded) {
-                            expandedKeys - item.key
-                        } else {
-                            expandedKeys + item.key
-                        }
+                        expandedKeys = if (isExpanded) expandedKeys - item.key else expandedKeys + item.key
                     },
                     onOpenTeacherSchedule = onOpenTeacherSchedule,
                     onOpenDisciplineNotes = onOpenDisciplineNotes,
-                    modifier = Modifier.padding(horizontal = ScreenPadding),
+                    modifier = Modifier.padding(horizontal = MarksScreenPadding),
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MarksControlsSection(
-    showSearch: Boolean,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    filterMode: MarksFilterMode,
-    onFilterModeChange: (MarksFilterMode) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(MarksChipSpacing)) {
-        if (showSearch) {
-            MarksSearchField(
-                query = searchQuery,
-                onQueryChange = onSearchQueryChange,
-                modifier = Modifier.padding(horizontal = ScreenPadding),
-            )
-        }
-        MarksFilterChipRow(
-            selected = filterMode,
-            onSelect = onFilterModeChange,
-        )
-    }
-}
-
-@Composable
-private fun MarksSearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = MpeixTheme.palette
-    val typography = MpeixTheme.typography
-    val focusManager = LocalFocusManager.current
-
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth(),
-        singleLine = true,
-        shape = RoundedCornerShape(MarksSearchCornerRadius),
-        textStyle = typography.paragraphNormal.copy(color = palette.content),
-        placeholder = {
-            Text(
-                text = MarksSearchPlaceholder,
-                style = typography.paragraphNormal,
-                color = palette.contentDisabled,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = MpeiIcons.Search,
-                contentDescription = null,
-                modifier = Modifier.size(MarksSearchIconSize),
-                tint = palette.contentVariant,
-            )
-        },
-        trailingIcon = if (query.isNotEmpty()) {
-            {
-                IconButton(
-                    onClick = { onQueryChange("") },
-                    modifier = Modifier.sizeIn(
-                        minWidth = MarksMinTouchTarget,
-                        minHeight = MarksMinTouchTarget,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = MpeiIcons.Close,
-                        contentDescription = MarksClearSearchDescription,
-                        modifier = Modifier.size(MarksSearchIconSize),
-                        tint = palette.contentVariant,
-                    )
-                }
-            }
-        } else {
-            null
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-        colors = marksSearchFieldColors(),
-    )
-}
-
-@Composable
-private fun marksSearchFieldColors(): TextFieldColors {
-    val palette = MpeixTheme.palette
-    return OutlinedTextFieldDefaults.colors(
-        focusedTextColor = palette.content,
-        unfocusedTextColor = palette.content,
-        focusedContainerColor = if (palette.isOled) palette.surface else palette.surfacePlus1,
-        unfocusedContainerColor = if (palette.isOled) palette.surface else palette.surfacePlus1,
-        cursorColor = palette.primary,
-        focusedBorderColor = palette.primary,
-        unfocusedBorderColor = palette.outline,
-        focusedLeadingIconColor = palette.primary,
-        unfocusedLeadingIconColor = palette.contentVariant,
-        focusedTrailingIconColor = palette.contentVariant,
-        unfocusedTrailingIconColor = palette.contentVariant,
-    )
-}
-
-@Composable
-private fun MarksFilterChipRow(
-    selected: MarksFilterMode,
-    onSelect: (MarksFilterMode) -> Unit,
-) {
-    val palette = MpeixTheme.palette
-    val typography = MpeixTheme.typography
-    LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = ScreenPadding),
-        horizontalArrangement = Arrangement.spacedBy(MarksChipSpacing),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items(items = MarksFilterMode.entries, key = { it.name }) { mode ->
-            val isSelected = mode == selected
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelect(mode) },
-                label = { Text(text = mode.label, style = typography.labelBig, maxLines = 1) },
-                shape = RoundedCornerShape(MarksChipCornerRadius),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = isSelected,
-                    borderColor = palette.outline,
-                    selectedBorderColor = if (palette.isOled) {
-                        palette.primary.copy(alpha = MarksOledChipBorderAlpha)
-                    } else {
-                        palette.primaryContainer
-                    },
-                    borderWidth = CardBorderWidth,
-                    selectedBorderWidth = CardBorderWidth,
-                ),
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = palette.surface,
-                    labelColor = palette.contentVariant,
-                    selectedContainerColor = palette.primaryContainer,
-                    selectedLabelColor = palette.onPrimaryContainer,
-                ),
-            )
-        }
-    }
-}
-
-@Composable
-private fun MarksEmptyState(
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-) {
-    MpeiEmptyState(
-        title = title,
-        subtitle = subtitle,
-        modifier = modifier,
-        icon = {
-            Icon(
-                imageVector = MpeiIcons.Bars,
-                contentDescription = null,
-                tint = MpeixTheme.palette.contentVariant,
-                modifier = Modifier.size(EmptyIconSize),
-            )
-        },
-    )
-}
-
-@Composable
-private fun RatingHeaderCard(
-    rating: BarsRating,
-    modifier: Modifier = Modifier,
-) {
-    val palette = MpeixTheme.palette
-    val typography = MpeixTheme.typography
-    val valueStyle = typography.numericSmall.copy(fontFeatureSettings = TABULAR_NUMERALS)
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(CardCornerRadius),
-        color = palette.surface,
-        border = BorderStroke(CardBorderWidth, palette.outline),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = CardHorizontalPadding,
-                vertical = CardVerticalPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = MpeiIcons.Bars,
-                    contentDescription = null,
-                    tint = palette.contentVariant,
-                    modifier = Modifier.size(HeaderIconSize),
-                )
-                Text(
-                    text = RatingTitle,
-                    style = typography.paragraphNormalAccent,
-                    color = palette.content,
-                )
-            }
-
-            rating.items.forEachIndexed { index, item ->
-                if (index > 0) {
-                    HorizontalDivider(
-                        thickness = DividerThickness,
-                        color = palette.outline,
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {},
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = item.label,
-                        style = typography.paragraphNormal,
-                        color = palette.contentVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = item.raw,
-                        style = valueStyle,
-                        color = palette.content,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
             }
         }
     }
@@ -535,31 +230,18 @@ private fun DisciplineCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = MpeixTheme.palette
-    val cardShape = RoundedCornerShape(CardCornerRadius)
-
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = cardShape,
+        shape = RoundedCornerShape(MarksCardCornerRadius),
         color = palette.surface,
-        border = BorderStroke(CardBorderWidth, palette.outline),
+        border = BorderStroke(MarksCardBorderWidth, palette.outline),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateContentSize(animationSpec = tween(durationMillis = EXPAND_DURATION_MS)),
-        ) {
-            DisciplineHeader(
-                discipline = discipline,
-                expanded = expanded,
-                onToggle = onToggle,
-            )
+        Column(modifier = Modifier.fillMaxWidth().animateContentSize(tween(MarksExpandDurationMs))) {
+            DisciplineHeader(discipline = discipline, expanded = expanded, onToggle = onToggle)
             if (expanded) {
-                HorizontalDivider(
-                    thickness = DividerThickness,
-                    color = palette.outline,
-                )
+                HorizontalDivider(thickness = MarksDividerThickness, color = palette.outline)
                 DisciplineExpandedBody(
                     discipline = discipline,
                     onOpenTeacherSchedule = onOpenTeacherSchedule,
@@ -580,42 +262,34 @@ private fun DisciplineHeader(
     val typography = MpeixTheme.typography
     val primaryMark = discipline.finalMark ?: discipline.currentScore
     val markColors = resolveMarkColors(primaryMark, palette)
-    val subtitle = remember(discipline.person, discipline.assessmentType, discipline.units) {
-        listOf(discipline.person, discipline.assessmentType, discipline.units)
-            .filter { it.isNotBlank() }
-            .joinToString(" · ")
+    val unitLabel = stringResource(Res.string.blks_unit_cu)
+    val subtitle = remember(discipline.person, discipline.assessmentType, discipline.units, unitLabel) {
+        listOfNotNull(
+            formatPersonSubtitle(discipline.person).takeIf { it.isNotEmpty() },
+            discipline.assessmentType.trim().takeIf { it.isNotEmpty() },
+            formatBarsUnits(discipline.units, unitLabel),
+        ).joinToString(" · ")
     }
-    val statusBadge = remember(discipline) { resolveDisciplineStatusBadge(discipline) }
+    val statusKind = remember(discipline) { resolveDisciplineStatusKind(discipline) }
+    val expandLabel = stringResource(if (expanded) Res.string.blks_cd_collapse_details else Res.string.blks_cd_expand_details)
+    val stateLabel = stringResource(if (expanded) Res.string.blks_state_expanded else Res.string.blks_state_collapsed)
     val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) CHEVRON_ROTATION_EXPANDED else CHEVRON_ROTATION_COLLAPSED,
-        animationSpec = tween(durationMillis = EXPAND_DURATION_MS),
+        targetValue = if (expanded) MarksChevronRotationExpanded else MarksChevronRotationCollapsed,
+        animationSpec = tween(durationMillis = MarksExpandDurationMs),
         label = "disciplineChevronRotation",
     )
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = HeaderMinHeight)
-            .clickable(
-                role = Role.Button,
-                onClickLabel = if (expanded) CollapseActionLabel else ExpandActionLabel,
-                onClick = onToggle,
-            )
-            .semantics {
-                stateDescription = if (expanded) {
-                    ExpandedStateDescription
-                } else {
-                    CollapsedStateDescription
-                }
-            }
-            .padding(horizontal = CardHorizontalPadding, vertical = CardVerticalPadding),
-        horizontalArrangement = Arrangement.spacedBy(HeaderSpacing),
+            .heightIn(min = MarksHeaderMinHeight)
+            .clickable(role = Role.Button, onClickLabel = expandLabel, onClick = onToggle)
+            .semantics { stateDescription = stateLabel }
+            .padding(horizontal = MarksCardHorizontalPadding, vertical = MarksCardVerticalPadding),
+        horizontalArrangement = Arrangement.spacedBy(MarksHeaderSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = discipline.name,
                 style = typography.paragraphNormalAccent,
@@ -628,28 +302,16 @@ private fun DisciplineHeader(
                     text = subtitle,
                     style = typography.labelNormal,
                     color = palette.contentVariant,
-                    maxLines = if (expanded) Int.MAX_VALUE else 1,
+                    maxLines = if (expanded) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (!expanded && statusBadge != null) {
-                DisciplineStatusChip(badge = statusBadge)
+            if (!expanded && statusKind != null) {
+                MarksStatusChip(kind = statusKind)
             }
         }
-
-        MarkPill(
-            text = formatMark(primaryMark),
-            colors = markColors,
-        )
-
-        Icon(
-            imageVector = MpeiIcons.ChevronRight,
-            contentDescription = null,
-            tint = palette.contentVariant,
-            modifier = Modifier
-                .size(ChevronSize)
-                .rotate(chevronRotation),
-        )
+        MarksPill(text = formatMark(primaryMark), colors = markColors)
+        Icon(MpeiIcons.ChevronRight, null, Modifier.size(MarksChevronSize).rotate(chevronRotation), palette.contentVariant)
     }
 }
 
@@ -664,184 +326,60 @@ private fun DisciplineExpandedBody(
     val controlRows = discipline.controlActivities
     val forecast = remember(discipline) { calculateTargetForecast(discipline) }
     val extraSummaryRows = remember(discipline.activities) {
-        discipline.summaryActivities.filter { activity ->
-            activity.type != BarsActivityType.CURRENT_SCORE &&
-                activity.type != BarsActivityType.FINAL_MARK
-        }
+        discipline.summaryActivities.filter { it.type != BarsActivityType.CURRENT_SCORE && it.type != BarsActivityType.FINAL_MARK }
     }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = CardHorizontalPadding, vertical = CardVerticalPadding),
-        verticalArrangement = Arrangement.spacedBy(SectionSpacing),
+            .padding(horizontal = MarksCardHorizontalPadding, vertical = MarksCardVerticalPadding),
+        verticalArrangement = Arrangement.spacedBy(MarksSectionSpacing),
     ) {
         val deadline = discipline.deadline?.takeIf { it.isNotBlank() }
         if (deadline != null || discipline.notes.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (deadline != null) {
-                    Text(
-                        text = "Сдать до $deadline",
-                        style = typography.labelNormal,
-                        color = palette.contentVariant,
-                    )
+                    Text(stringResource(Res.string.blks_marks_deadline, deadline), style = typography.labelNormal, color = palette.contentVariant)
                 }
                 if (discipline.notes.isNotEmpty()) {
-                    Text(
-                        text = discipline.notes.joinToString(", "),
-                        style = typography.labelNormal,
-                        color = palette.contentVariant,
-                    )
+                    Text(discipline.notes.joinToString(", "), style = typography.labelNormal, color = palette.contentVariant)
                 }
             }
         }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(SummaryTileSpacing),
-        ) {
-            ScoreSummaryTile(
-                label = CurrentScoreLabel,
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MarksSummaryTileSpacing)) {
+            MarksScoreSummaryTile(
+                label = stringResource(Res.string.blks_marks_current_score),
                 mark = discipline.currentScore,
+                colors = resolveMarkColors(discipline.currentScore, palette),
                 modifier = Modifier.weight(1f),
             )
-            ScoreSummaryTile(
-                label = FinalMarkLabel,
+            MarksScoreSummaryTile(
+                label = stringResource(Res.string.blks_marks_final_mark),
                 mark = discipline.finalMark,
+                colors = resolveMarkColors(discipline.finalMark, palette),
                 modifier = Modifier.weight(1f),
             )
         }
-
         if (forecast != null) {
             TargetGradeCard(forecast = forecast)
         }
-
-        val teacherName = discipline.person.trim().takeIf { it.isNotEmpty() }
-        val disciplineName = discipline.name.trim().takeIf { it.isNotEmpty() }
-        if (teacherName != null || disciplineName != null) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MarksChipSpacing),
-                verticalArrangement = Arrangement.spacedBy(MarksChipSpacing),
-            ) {
-                if (teacherName != null) {
-                    DisciplineActionChip(
-                        label = ActionTeacherScheduleLabel,
-                        icon = MpeiIcons.Calendar,
-                        onClick = { onOpenTeacherSchedule(teacherName) },
-                    )
-                }
-                if (disciplineName != null) {
-                    DisciplineActionChip(
-                        label = ActionDisciplineNotesLabel,
-                        icon = MpeiIcons.Note,
-                        onClick = { onOpenDisciplineNotes(disciplineName) },
-                    )
-                }
-            }
-        }
-
+        DisciplineActionChipsRow(
+            teacherName = discipline.person.trim().takeIf { it.isNotEmpty() },
+            disciplineName = discipline.name.trim().takeIf { it.isNotEmpty() },
+            onOpenTeacherSchedule = onOpenTeacherSchedule,
+            onOpenDisciplineNotes = onOpenDisciplineNotes,
+        )
         val allRows = controlRows + extraSummaryRows
         if (allRows.isEmpty()) {
-            Text(
-                text = NoActivitiesLabel,
-                style = typography.labelNormal,
-                color = palette.contentVariant,
-            )
+            Text(stringResource(Res.string.blks_marks_no_activities), style = typography.labelNormal, color = palette.contentVariant)
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(ActivitySpacing)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MarksActivitySpacing)) {
                 allRows.forEachIndexed { index, activity ->
-                    if (index > 0) {
-                        HorizontalDivider(
-                            thickness = DividerThickness,
-                            color = palette.outline,
-                        )
-                    }
+                    if (index > 0) HorizontalDivider(thickness = MarksDividerThickness, color = palette.outline)
                     ActivityProgressRow(activity = activity)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun DisciplineActionChip(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-) {
-    val palette = MpeixTheme.palette
-    val typography = MpeixTheme.typography
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = MarksMinTouchTarget),
-        shape = RoundedCornerShape(MarksChipCornerRadius),
-        color = if (palette.isOled) palette.surface else palette.surfacePlus1,
-        contentColor = palette.content,
-        border = BorderStroke(CardBorderWidth, palette.outline),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(
-                horizontal = ActionChipHorizontalPadding,
-                vertical = ActionChipVerticalPadding,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(ActionChipIconSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(ActionChipIconSize),
-            )
-            Text(
-                text = label,
-                style = typography.labelBig,
-                color = palette.content,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ScoreSummaryTile(
-    label: String,
-    mark: BarsMark?,
-    modifier: Modifier = Modifier,
-) {
-    val palette = MpeixTheme.palette
-    val typography = MpeixTheme.typography
-    val colors = resolveMarkColors(mark, palette)
-    val scoreStyle = typography.numericNormal.copy(fontFeatureSettings = TABULAR_NUMERALS)
-
-    Column(
-        modifier = modifier
-            .background(
-                color = colors.background,
-                shape = RoundedCornerShape(PillCornerRadius),
-            )
-            .padding(SummaryTilePadding)
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            text = label,
-            style = typography.labelNormal,
-            color = colors.foreground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = formatMark(mark),
-            style = scoreStyle,
-            color = colors.foreground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -855,44 +393,40 @@ private fun ActivityProgressRow(
     val mark = activity.mark
     val colors = resolveMarkColors(mark, palette)
     val numericValue = mark?.value
-    val scoreStyle = typography.numericSmall.copy(fontFeatureSettings = TABULAR_NUMERALS)
+    val scoreStyle = typography.numericSmall.copy(fontFeatureSettings = MarksTabularNumerals)
     val indicatorColor = if (colors.isNeutral) palette.contentVariant else colors.foreground
     val hasRetakenFrom = !mark?.retakenFrom.isNullOrBlank()
-    val metadata = remember(activity.weight, activity.weekNum, mark?.isRetaken, hasRetakenFrom) {
-        listOfNotNull(
-            formatWeight(activity.weight),
-            activity.weekNum?.trim()?.takeIf { it.isNotEmpty() }?.let { "неделя $it" },
-            if (mark?.isRetaken == true && !hasRetakenFrom) "пересдача" else null,
-        ).joinToString(" · ")
+    val weightText = normalizeWeightValue(activity.weight)?.let { stringResource(Res.string.blks_activity_weight, "$it%") }
+    val weekText = activity.weekNum?.trim()?.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.blks_activity_week, it) }
+    val retakeText = if (mark?.isRetaken == true && !hasRetakenFrom) stringResource(Res.string.blks_activity_retake) else null
+    val metadata = remember(weightText, weekText, retakeText) { listOfNotNull(weightText, weekText, retakeText).joinToString(" · ") }
+    val retakenFromLine = mark?.retakenFrom?.trim()?.takeIf { it.isNotEmpty() }?.let { from ->
+        val dateSuffix = mark.retakenDate?.trim()?.takeIf { it.isNotEmpty() }?.let { " ($it)" }.orEmpty()
+        stringResource(Res.string.blks_activity_retaken_from, "$from$dateSuffix")
     }
-    val detailLines = remember(mark?.retakenFrom, mark?.retakenDate, mark?.attempts, mark?.note) {
-        buildMarkDetailLines(mark)
+    val formattedAttempts = remember(mark?.attempts) {
+        mark?.attempts
+            .orEmpty()
+            .filter { it.label.isNotBlank() || it.rawValue.isNotBlank() }
+            .joinToString("; ", transform = ::formatAttempt)
+            .takeIf { it.isNotEmpty() }
     }
+    val attemptsLine = formattedAttempts?.let { stringResource(Res.string.blks_activity_attempts, it) }
+    val noteLine = mark?.note?.trim()?.takeIf { it.isNotEmpty() }
+    val detailLines = remember(retakenFromLine, attemptsLine, noteLine) { listOfNotNull(retakenFromLine, attemptsLine, noteLine) }
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(ActivityInnerSpacing),
-    ) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MarksActivityInnerSpacing)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = activity.name,
-                    style = typography.paragraphNormal,
-                    color = palette.content,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(activity.name, style = typography.paragraphNormal, color = palette.content, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (metadata.isNotEmpty()) {
                     Text(
                         text = metadata,
-                        style = typography.labelNormal.copy(fontFeatureSettings = TABULAR_NUMERALS),
+                        style = typography.labelNormal.copy(fontFeatureSettings = MarksTabularNumerals),
                         color = palette.contentVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -901,14 +435,13 @@ private fun ActivityProgressRow(
                 detailLines.forEach { detail ->
                     Text(
                         text = detail,
-                        style = typography.labelNormal.copy(fontFeatureSettings = TABULAR_NUMERALS),
+                        style = typography.labelNormal.copy(fontFeatureSettings = MarksTabularNumerals),
                         color = palette.contentVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-
             Text(
                 text = formatMark(mark),
                 style = scoreStyle,
@@ -917,201 +450,18 @@ private fun ActivityProgressRow(
                 softWrap = false,
             )
         }
-
         if (numericValue != null) {
-            val progress = (numericValue / MAX_MARK_VALUE).coerceIn(0f, 1f)
             LinearProgressIndicator(
-                progress = { progress },
+                progress = { (numericValue / MarksMaxMarkValue).coerceIn(0f, 1f) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(ProgressBarHeight)
-                    .clip(RoundedCornerShape(ProgressBarCornerRadius)),
+                    .height(MarksProgressBarHeight)
+                    .clip(RoundedCornerShape(MarksProgressBarCornerRadius)),
                 color = indicatorColor,
                 trackColor = palette.surfacePlus3,
                 strokeCap = StrokeCap.Round,
                 gapSize = 0.dp,
                 drawStopIndicator = {},
-            )
-        }
-    }
-}
-
-@Composable
-private fun MarkPill(
-    text: String,
-    colors: MarkColors,
-    modifier: Modifier = Modifier,
-) {
-    val textStyle = MpeixTheme.typography.numericSmall.copy(fontFeatureSettings = TABULAR_NUMERALS)
-
-    Box(
-        modifier = modifier
-            .widthIn(max = PillMaxWidth)
-            .background(
-                color = colors.background,
-                shape = RoundedCornerShape(PillCornerRadius),
-            )
-            .padding(
-                horizontal = PillHorizontalPadding,
-                vertical = PillVerticalPadding,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = textStyle,
-            color = colors.foreground,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun DisciplineStatusChip(badge: DisciplineStatusBadge) {
-    val palette = MpeixTheme.palette
-    val foreground = if (badge.isDanger) palette.redMarkColor else palette.yellowMarkColor
-    val background = if (badge.isDanger) palette.redBgMarkColor else palette.yellowBgMarkColor
-    Surface(
-        modifier = Modifier.padding(top = 2.dp),
-        shape = RoundedCornerShape(MarksBadgeCornerRadius),
-        color = background,
-        border = BorderStroke(CardBorderWidth, foreground.copy(alpha = MarksBadgeBorderAlpha)),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {
-        Text(
-            text = badge.label,
-            style = MpeixTheme.typography.labelMini,
-            color = foreground,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.padding(
-                horizontal = MarksBadgeHorizontalPadding,
-                vertical = MarksBadgeVerticalPadding,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun TargetGradeCard(
-    forecast: DisciplineTargetForecast,
-    modifier: Modifier = Modifier,
-) {
-    val palette = MpeixTheme.palette
-    val typography = MpeixTheme.typography
-    val numericStyle = typography.labelNormal.copy(fontFeatureSettings = TABULAR_NUMERALS)
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(PillCornerRadius),
-        color = if (palette.isOled) palette.surface else palette.surfacePlus1,
-        border = BorderStroke(CardBorderWidth, cardOutlineColor(palette)),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(MarksForecastPadding),
-            verticalArrangement = Arrangement.spacedBy(MarksForecastSpacing),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MarksChipSpacing),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = MarksForecastTitle,
-                    style = typography.labelBig,
-                    color = palette.content,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = "Балл ${formatScore(forecast.weightedCurrentScore)} · ост. ${forecast.remainingWeightPercent}%",
-                    style = numericStyle,
-                    color = palette.contentVariant,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MarksChipSpacing),
-                verticalArrangement = Arrangement.spacedBy(MarksChipSpacing),
-            ) {
-                forecast.estimates.forEach { estimate ->
-                    TargetEstimateChip(estimate = estimate)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TargetEstimateChip(estimate: TargetGradeEstimate) {
-    val palette = MpeixTheme.palette
-    val typography = MpeixTheme.typography
-    val (foreground, background, borderColor) = when (estimate.outcome) {
-        TargetGradeOutcome.Achieved -> Triple(
-            palette.greenMarkColor,
-            palette.greenBgMarkColor,
-            palette.greenMarkColor.copy(alpha = MarksBadgeBorderAlpha),
-        )
-        is TargetGradeOutcome.Reachable -> Triple(
-            palette.content,
-            palette.surfacePlus2,
-            palette.outline,
-        )
-        is TargetGradeOutcome.Unreachable -> if (estimate.targetScore <= MarksPassTargetThreshold) {
-            Triple(
-                palette.redMarkColor,
-                palette.redBgMarkColor,
-                palette.redMarkColor.copy(alpha = MarksBadgeBorderAlpha),
-            )
-        } else {
-            Triple(palette.contentVariant, palette.surfacePlus1, palette.outline)
-        }
-    }
-    val outcomeText = when (val outcome = estimate.outcome) {
-        TargetGradeOutcome.Achieved -> MarksForecastAchievedLabel
-        is TargetGradeOutcome.Reachable -> "≥ ${formatScore(outcome.requiredAverage)}"
-        is TargetGradeOutcome.Unreachable -> "макс. ${formatScore(outcome.maxPossible)}"
-    }
-
-    Surface(
-        shape = RoundedCornerShape(MarksForecastChipCornerRadius),
-        color = background,
-        border = BorderStroke(CardBorderWidth, borderColor),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        modifier = Modifier.semantics(mergeDescendants = true) {},
-    ) {
-        Row(
-            modifier = Modifier.padding(
-                horizontal = MarksForecastChipHorizontalPadding,
-                vertical = MarksForecastChipVerticalPadding,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = estimate.label,
-                style = typography.numericSmall.copy(fontFeatureSettings = TABULAR_NUMERALS),
-                color = foreground,
-                maxLines = 1,
-                softWrap = false,
-            )
-            Text(
-                text = outcomeText,
-                style = typography.labelNormal.copy(fontFeatureSettings = TABULAR_NUMERALS),
-                color = foreground,
-                maxLines = 1,
-                softWrap = false,
             )
         }
     }
@@ -1126,110 +476,71 @@ private fun filterAndSortDisciplines(
         val matchesQuery = query.isEmpty() ||
             item.discipline.name.contains(query, ignoreCase = true) ||
             item.discipline.person.contains(query, ignoreCase = true)
-        val matchesFilter = filterMode != MarksFilterMode.DEBTS ||
-            resolveDisciplineStatusBadge(item.discipline) != null
+        val matchesFilter = filterMode != MarksFilterMode.DEBTS || resolveDisciplineStatusKind(item.discipline) != null
         matchesQuery && matchesFilter
     }
     if (filterMode != MarksFilterMode.BY_SCORE) return filtered
     return filtered.sortedWith(
-        compareBy<IndexedDiscipline, Float?>(nullsLast(reverseOrder<Float>())) { item ->
-            val score = item.discipline.finalMark?.value ?: item.discipline.currentScore?.value
-            score?.takeIf { it.isFinite() }
+        compareBy<IndexedDiscipline, Float?>(nullsLast(reverseOrder())) { item ->
+            (item.discipline.finalMark?.value ?: item.discipline.currentScore?.value)?.takeIf { it.isFinite() }
         },
     )
 }
 
-private fun resolveDisciplineStatusBadge(discipline: BarsDiscipline): DisciplineStatusBadge? {
+private fun resolveDisciplineStatusKind(discipline: BarsDiscipline): MarksStatusKind? {
     val relevantMarks = buildList {
         discipline.finalMark?.let(::add)
         discipline.controlActivities.forEach { it.mark?.let(::add) }
     }
-    if (relevantMarks.any { it.tag?.trim()?.equals(MarksNdTag, ignoreCase = true) == true }) {
-        return DisciplineStatusBadge(label = MarksNdTag, isDanger = true)
-    }
-    if (relevantMarks.any { classifyMark(it) == ScoreLevel.DANGER }) {
-        return DisciplineStatusBadge(label = MarksDebtBadgeLabel, isDanger = true)
-    }
-    if (relevantMarks.any { it.isRetaken }) {
-        return DisciplineStatusBadge(label = MarksRetakeBadgeLabel, isDanger = false)
-    }
+    if (relevantMarks.any { it.tag?.trim()?.equals(BackendNdTag, ignoreCase = true) == true }) return MarksStatusKind.ND
+    if (relevantMarks.any { classifyMark(it) == ScoreLevel.DANGER }) return MarksStatusKind.DEBT
+    if (relevantMarks.any { it.isRetaken }) return MarksStatusKind.RETAKE
     return null
 }
 
 private fun buildDisciplineKeys(disciplines: List<BarsDiscipline>): List<String> {
     val seenCounts = mutableMapOf<String, Int>()
     return disciplines.map { discipline ->
-        val baseKey = listOf(
-            discipline.name,
-            discipline.assessmentType,
-            discipline.person,
-        ).joinToString(DISCIPLINE_KEY_SEPARATOR.toString())
+        val baseKey = listOf(discipline.name, discipline.assessmentType, discipline.person)
+            .joinToString(MarksDisciplineKeySeparator.toString())
         val occurrence = seenCounts[baseKey] ?: 0
         seenCounts[baseKey] = occurrence + 1
-        if (occurrence == 0) baseKey else "$baseKey$DISCIPLINE_KEY_SEPARATOR$occurrence"
+        if (occurrence == 0) baseKey else "$baseKey$MarksDisciplineKeySeparator$occurrence"
     }
 }
 
-private fun resolveMarkColors(
-    mark: BarsMark?,
-    palette: MpeixPalette,
-): MarkColors = when (classifyMark(mark)) {
-    ScoreLevel.GOOD -> MarkColors(
-        foreground = palette.greenMarkColor,
-        background = palette.greenBgMarkColor,
-        isNeutral = false,
-    )
-    ScoreLevel.WARN -> MarkColors(
-        foreground = palette.yellowMarkColor,
-        background = palette.yellowBgMarkColor,
-        isNeutral = false,
-    )
-    ScoreLevel.DANGER -> MarkColors(
-        foreground = palette.redMarkColor,
-        background = palette.redBgMarkColor,
-        isNeutral = false,
-    )
-    ScoreLevel.NEUTRAL -> MarkColors(
-        foreground = palette.content,
-        background = palette.surfacePlus2,
-        isNeutral = true,
-    )
-}
-
-private fun buildMarkDetailLines(mark: BarsMark?): List<String> {
-    if (mark == null) return emptyList()
-    return buildList {
-        mark.retakenFrom?.trim()?.takeIf { it.isNotEmpty() }?.let { from ->
-            val dateSuffix = mark.retakenDate?.trim()?.takeIf { it.isNotEmpty() }?.let { " ($it)" }.orEmpty()
-            add("пересдано с $from$dateSuffix")
-        }
-        val formattedAttempts = mark.attempts
-            .filter { it.label.isNotBlank() || it.rawValue.isNotBlank() }
-            .map(::formatAttempt)
-        if (formattedAttempts.isNotEmpty()) {
-            add("попытки: ${formattedAttempts.joinToString("; ")}")
-        }
-        mark.note?.trim()?.takeIf { it.isNotEmpty() }?.let(::add)
-    }
+private fun resolveMarkColors(mark: BarsMark?, palette: MpeixPalette): MarksPillColors = when (classifyMark(mark)) {
+    ScoreLevel.GOOD -> MarksPillColors(palette.greenMarkColor, palette.greenBgMarkColor, isNeutral = false)
+    ScoreLevel.WARN -> MarksPillColors(palette.yellowMarkColor, palette.yellowBgMarkColor, isNeutral = false)
+    ScoreLevel.DANGER -> MarksPillColors(palette.redMarkColor, palette.redBgMarkColor, isNeutral = false)
+    ScoreLevel.NEUTRAL -> MarksPillColors(palette.content, palette.surfacePlus2, isNeutral = true)
 }
 
 private fun formatAttempt(attempt: BarsAttempt): String = buildString {
     append(attempt.label.trim())
-    if (attempt.label.isNotBlank() && attempt.rawValue.isNotBlank()) {
-        append(" — ")
-    }
+    if (attempt.label.isNotBlank() && attempt.rawValue.isNotBlank()) append(" — ")
     append(attempt.rawValue.trim())
     attempt.verdict?.trim()?.takeIf { it.isNotEmpty() }?.let { append(" / ").append(it) }
-    val extras = listOfNotNull(
-        attempt.tag?.trim()?.takeIf { it.isNotEmpty() },
-        attempt.date?.trim()?.takeIf { it.isNotEmpty() },
-    )
-    if (extras.isNotEmpty()) {
-        append(" (").append(extras.joinToString(", ")).append(')')
+    val extras = listOfNotNull(attempt.tag?.trim()?.takeIf { it.isNotEmpty() }, attempt.date?.trim()?.takeIf { it.isNotEmpty() })
+    if (extras.isNotEmpty()) append(" (").append(extras.joinToString(", ")).append(')')
+}
+
+private fun normalizeWeightValue(raw: String?): String? =
+    raw?.trim()?.removeSuffix("%")?.trim()?.takeIf { it.isNotEmpty() }
+
+private fun formatPersonSubtitle(person: String): String {
+    val trimmed = person.trim()
+    if (trimmed.isEmpty()) return ""
+    val match = BackendSupervisorRegex.find(trimmed) ?: return trimmed
+    val beforeSupervisor = trimmed.substring(0, match.range.first).trim()
+    val supervisorName = match.groupValues[1].trim()
+    return if (normalizeSubtitlePerson(beforeSupervisor) == normalizeSubtitlePerson(supervisorName)) {
+        val afterSupervisor = trimmed.substring(match.range.last + 1).trim()
+        listOf(beforeSupervisor, afterSupervisor).filter { it.isNotEmpty() }.joinToString(" ")
+    } else {
+        trimmed
     }
 }
 
-private fun formatWeight(raw: String?): String? {
-    val trimmed = raw?.trim()?.removeSuffix("%")?.trim().orEmpty()
-    return trimmed.takeIf { it.isNotEmpty() }?.let { "вес $it%" }
-}
+private fun normalizeSubtitlePerson(value: String): String =
+    value.trim().replace(WhitespaceRegex, " ").lowercase()

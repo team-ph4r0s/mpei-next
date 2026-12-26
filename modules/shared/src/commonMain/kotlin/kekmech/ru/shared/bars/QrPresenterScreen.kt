@@ -67,12 +67,28 @@ import kekmech.ru.feature_bars_shared.QrMatrix
 import kekmech.ru.feature_bars_shared.QrMatrixEncoder
 import kekmech.ru.lib_bars_client.QrAttendanceParser
 import kekmech.ru.lib_bars_client.QrParseResult
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bpub_cd_back
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_cd_clear
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_cd_code
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_copied
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_copy
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_empty_message
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_light_card_hint
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_share
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_show_students
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_title
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_too_long
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_url_hint
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_url_label
+import kekmech.ru.res_strings_cmp.bpub_qr_pres_version_caption
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_topappbar.TopAppBar
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlin.math.floor
 import kotlin.math.min
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 private val ScreenPadding = 16.dp
 private val SectionSpacing = 16.dp
@@ -110,22 +126,7 @@ private const val TABULAR_NUMS = "tnum"
 private const val ERROR_BORDER_ALPHA = 0.35f
 private const val OLED_ERROR_BORDER_ALPHA = 0.6f
 
-private const val SCREEN_TITLE = "QR-код для пары"
-private const val BACK_DESCRIPTION = "Назад"
-private const val CLEAR_DESCRIPTION = "Очистить ссылку"
-private const val URL_LABEL = "Ссылка на отметку"
 private const val URL_PLACEHOLDER = "https://bars.mpei.ru/..."
-private const val URL_HINT = "Вставьте ссылку из ЛКП БАРС (только https://bars.mpei.ru)"
-private const val EMPTY_MESSAGE =
-    "Откройте занятие в ЛКП БАРС, скопируйте ссылку для QR-отметки и вставьте её в поле выше."
-private const val TOO_LONG_MESSAGE =
-    "Ссылка превышает максимальную ёмкость QR-кода (271 байт для версии 10-L). Сократите ссылку и попробуйте снова."
-private const val SHOW_STUDENTS_CAPTION = "Покажите экран студентам для отметки посещаемости"
-private const val LIGHT_CARD_HINT =
-    "Фон под QR-кодом остаётся белым во всех темах оформления, чтобы камеры студентов надёжно считывали код."
-private const val COPY_LABEL = "Копировать"
-private const val COPIED_LABEL = "Скопировано"
-private const val SHARE_LABEL = "Поделиться"
 
 private sealed interface QrPresenterState {
     data object Empty : QrPresenterState
@@ -216,7 +217,7 @@ private fun resolvePresenterState(rawInput: String): QrPresenterState {
 private fun QrPresenterTopBar(onBack: () -> Unit) {
     val palette = MpeixTheme.palette
     TopAppBar(
-        title = SCREEN_TITLE,
+        title = stringResource(Res.string.bpub_qr_pres_title),
         navigationIcon = {
             IconButton(
                 onClick = onBack,
@@ -224,7 +225,7 @@ private fun QrPresenterTopBar(onBack: () -> Unit) {
             ) {
                 Icon(
                     imageVector = MpeiIcons.Back,
-                    contentDescription = BACK_DESCRIPTION,
+                    contentDescription = stringResource(Res.string.bpub_cd_back),
                     modifier = Modifier.size(ActionIconSize),
                     tint = palette.content,
                 )
@@ -263,7 +264,7 @@ private fun QrPresenterBody(
         when (state) {
             QrPresenterState.Empty -> QrEmptyCard()
             is QrPresenterState.Invalid -> QrErrorCard(message = state.reason)
-            QrPresenterState.TooLong -> QrErrorCard(message = TOO_LONG_MESSAGE)
+            QrPresenterState.TooLong -> QrErrorCard(message = stringResource(Res.string.bpub_qr_pres_too_long))
             is QrPresenterState.Ready -> QrReadySection(
                 state = state,
                 isCopied = copiedUrl == state.url,
@@ -298,7 +299,7 @@ private fun QrUrlInputField(
         textStyle = typography.paragraphNormal.copy(color = palette.content),
         label = {
             Text(
-                text = URL_LABEL,
+                text = stringResource(Res.string.bpub_qr_pres_url_label),
                 style = typography.labelNormal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -315,7 +316,7 @@ private fun QrUrlInputField(
         },
         supportingText = {
             Text(
-                text = URL_HINT,
+                text = stringResource(Res.string.bpub_qr_pres_url_hint),
                 style = typography.labelNormal,
                 color = palette.contentVariant,
             )
@@ -336,7 +337,7 @@ private fun QrUrlInputField(
                 ) {
                     Icon(
                         imageVector = MpeiIcons.Close,
-                        contentDescription = CLEAR_DESCRIPTION,
+                        contentDescription = stringResource(Res.string.bpub_qr_pres_cd_clear),
                         modifier = Modifier.size(ActionIconSize),
                         tint = palette.contentVariant,
                     )
@@ -405,13 +406,18 @@ private fun QrReadySection(
             verticalArrangement = Arrangement.spacedBy(CaptionSpacing),
         ) {
             Text(
-                text = "Версия QR ${state.matrix.version} · ${state.matrix.size}×${state.matrix.size}",
+                text = stringResource(
+                    Res.string.bpub_qr_pres_version_caption,
+                    state.matrix.version,
+                    state.matrix.size,
+                    state.matrix.size,
+                ),
                 style = typography.numericSmall.copy(fontFeatureSettings = TABULAR_NUMS),
                 color = palette.contentVariant,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = SHOW_STUDENTS_CAPTION,
+                text = stringResource(Res.string.bpub_qr_pres_show_students),
                 style = typography.paragraphNormal,
                 color = palette.content,
                 textAlign = TextAlign.Center,
@@ -447,8 +453,13 @@ private fun QrWhiteCard(
         ) {
             QrMatrixCanvas(
                 matrix = matrix,
-                contentDescription = "QR-код: $title, версия ${matrix.version}, " +
-                    "размер ${matrix.size} на ${matrix.size}",
+                contentDescription = stringResource(
+                    Res.string.bpub_qr_pres_cd_code,
+                    title,
+                    matrix.version,
+                    matrix.size,
+                    matrix.size,
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = QrCanvasMaxSize)
@@ -561,7 +572,11 @@ private fun QrActionRow(
         ) {
             ActionButtonLabel(
                 icon = if (isCopied) MpeiIcons.Check else MpeiIcons.Copy,
-                text = if (isCopied) COPIED_LABEL else COPY_LABEL,
+                text = if (isCopied) {
+                    stringResource(Res.string.bpub_qr_pres_copied)
+                } else {
+                    stringResource(Res.string.bpub_qr_pres_copy)
+                },
             )
         }
         Button(
@@ -579,7 +594,7 @@ private fun QrActionRow(
         ) {
             ActionButtonLabel(
                 icon = MpeiIcons.Share,
-                text = SHARE_LABEL,
+                text = stringResource(Res.string.bpub_qr_pres_share),
             )
         }
     }
@@ -644,7 +659,7 @@ private fun QrEmptyCard() {
                 )
             }
             Text(
-                text = EMPTY_MESSAGE,
+                text = stringResource(Res.string.bpub_qr_pres_empty_message),
                 style = typography.paragraphNormal,
                 color = palette.contentVariant,
                 textAlign = TextAlign.Center,
@@ -711,7 +726,7 @@ private fun QrContrastHint() {
             tint = palette.contentVariant,
         )
         Text(
-            text = LIGHT_CARD_HINT,
+            text = stringResource(Res.string.bpub_qr_pres_light_card_hint),
             style = typography.labelNormal,
             color = palette.contentVariant,
             modifier = Modifier.weight(1f),

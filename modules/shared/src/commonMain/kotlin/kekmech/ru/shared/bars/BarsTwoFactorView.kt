@@ -50,12 +50,29 @@ import androidx.compose.ui.unit.sp
 import kekmech.ru.feature_bars_shared.BarsUiState
 import kekmech.ru.lib_bars_parser.BarsTwoFactorKind
 import kekmech.ru.lib_bars_parser.BarsTwoFactorProvider
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bauth_2fa_action_back
+import kekmech.ru.res_strings_cmp.bauth_2fa_action_submit
+import kekmech.ru.res_strings_cmp.bauth_2fa_code_label
+import kekmech.ru.res_strings_cmp.bauth_2fa_code_progress
+import kekmech.ru.res_strings_cmp.bauth_2fa_digits
+import kekmech.ru.res_strings_cmp.bauth_2fa_provider_section
+import kekmech.ru.res_strings_cmp.bauth_2fa_resend_action
+import kekmech.ru.res_strings_cmp.bauth_2fa_resend_cooldown
+import kekmech.ru.res_strings_cmp.bauth_2fa_subtitle_email
+import kekmech.ru.res_strings_cmp.bauth_2fa_subtitle_max
+import kekmech.ru.res_strings_cmp.bauth_2fa_subtitle_telegram
+import kekmech.ru.res_strings_cmp.bauth_2fa_subtitle_totp
+import kekmech.ru.res_strings_cmp.bauth_2fa_subtitle_vk
+import kekmech.ru.res_strings_cmp.bauth_2fa_title
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiGhostButton
 import kekmech.ru.ui_kit_buttons.MpeiPrimaryButton
 import kekmech.ru.ui_kit_buttons.MpeiSecondaryButton
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val RESEND_COOLDOWN_SECONDS = 60
 private const val ONE_SECOND_MS = 1000L
@@ -192,7 +209,7 @@ public fun BarsTwoFactorView(
             verticalArrangement = Arrangement.spacedBy(ActionSpacing),
         ) {
             MpeiPrimaryButton(
-                text = "Подтвердить",
+                text = stringResource(Res.string.bauth_2fa_action_submit),
                 onClick = { onSubmit(code) },
                 enabled = canSubmit,
                 isLoading = state.busy,
@@ -206,7 +223,7 @@ public fun BarsTwoFactorView(
             )
 
             MpeiGhostButton(
-                text = "Назад к логину",
+                text = stringResource(Res.string.bauth_2fa_action_back),
                 onClick = onBack,
                 enabled = !state.busy,
                 leadingIcon = {
@@ -234,7 +251,7 @@ private fun TwoFactorHeader(
         verticalArrangement = Arrangement.spacedBy(CompactSpacing),
     ) {
         Text(
-            text = "Подтверждение входа",
+            text = stringResource(Res.string.bauth_2fa_title),
             style = typography.header2,
             color = palette.content,
         )
@@ -304,7 +321,7 @@ private fun ProviderSelectorRow(
         verticalArrangement = Arrangement.spacedBy(CompactSpacing),
     ) {
         Text(
-            text = "Способ получения кода",
+            text = stringResource(Res.string.bauth_2fa_provider_section),
             style = typography.labelNormal,
             color = palette.contentVariant,
         )
@@ -387,7 +404,7 @@ private fun OtpCodeField(
         textStyle = codeTextStyle,
         label = {
             Text(
-                text = "Код подтверждения",
+                text = stringResource(Res.string.bauth_2fa_code_label),
                 style = typography.labelBig,
             )
         },
@@ -401,7 +418,7 @@ private fun OtpCodeField(
         },
         supportingText = {
             Text(
-                text = "Введено ${code.length} из $codeLength",
+                text = stringResource(Res.string.bauth_2fa_code_progress, code.length, codeLength),
                 style = typography.numericSmall.copy(fontFeatureSettings = TABULAR_NUMERALS),
                 textAlign = TextAlign.End,
                 modifier = Modifier.fillMaxWidth(),
@@ -471,7 +488,7 @@ private fun ResendActionBlock(
                     modifier = Modifier.size(CooldownIconSize),
                 )
                 Text(
-                    text = "Повторить через $secondsLeft с",
+                    text = stringResource(Res.string.bauth_2fa_resend_cooldown, secondsLeft),
                     style = typography.labelBig.copy(fontFeatureSettings = TABULAR_NUMERALS),
                     color = palette.contentVariant,
                     maxLines = 1,
@@ -481,7 +498,7 @@ private fun ResendActionBlock(
         }
     } else {
         MpeiSecondaryButton(
-            text = "Отправить код снова",
+            text = stringResource(Res.string.bauth_2fa_resend_action),
             onClick = onResend,
             enabled = !busy,
             leadingIcon = {
@@ -504,24 +521,14 @@ private fun providerChipLabel(kind: BarsTwoFactorKind): String =
         BarsTwoFactorKind.VK -> "VK"
     }
 
+@Composable
 private fun providerSubtitle(kind: BarsTwoFactorKind, codeLength: Int): String {
-    val digits = "$codeLength ${digitsWord(codeLength)}"
+    val digits = pluralStringResource(Res.plurals.bauth_2fa_digits, codeLength, codeLength)
     return when (kind) {
-        BarsTwoFactorKind.MAX -> "Введите $digits из сообщения в MAX"
-        BarsTwoFactorKind.EMAIL -> "Введите $digits из письма на электронной почте"
-        BarsTwoFactorKind.TOTP -> "Введите $digits из приложения-аутентификатора"
-        BarsTwoFactorKind.TELEGRAM -> "Введите $digits из сообщения в Telegram"
-        BarsTwoFactorKind.VK -> "Введите $digits из сообщения во ВКонтакте"
-    }
-}
-
-private fun digitsWord(count: Int): String {
-    val mod100 = count % 100
-    val mod10 = count % 10
-    return when {
-        mod100 in 11..14 -> "цифр"
-        mod10 == 1 -> "цифру"
-        mod10 in 2..4 -> "цифры"
-        else -> "цифр"
+        BarsTwoFactorKind.MAX -> stringResource(Res.string.bauth_2fa_subtitle_max, digits)
+        BarsTwoFactorKind.EMAIL -> stringResource(Res.string.bauth_2fa_subtitle_email, digits)
+        BarsTwoFactorKind.TOTP -> stringResource(Res.string.bauth_2fa_subtitle_totp, digits)
+        BarsTwoFactorKind.TELEGRAM -> stringResource(Res.string.bauth_2fa_subtitle_telegram, digits)
+        BarsTwoFactorKind.VK -> stringResource(Res.string.bauth_2fa_subtitle_vk, digits)
     }
 }

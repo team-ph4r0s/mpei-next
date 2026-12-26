@@ -43,10 +43,27 @@ import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.action_cancel
 import kekmech.ru.res_strings_cmp.bars_logout_confirm_body
 import kekmech.ru.res_strings_cmp.bars_logout_confirm_title
+import kekmech.ru.res_strings_cmp.bport_hub_cheatsheet_subtitle
+import kekmech.ru.res_strings_cmp.bport_hub_cheatsheet_title
+import kekmech.ru.res_strings_cmp.bport_hub_footer_note
+import kekmech.ru.res_strings_cmp.bport_hub_role_desc_curator
+import kekmech.ru.res_strings_cmp.bport_hub_role_desc_department_head
+import kekmech.ru.res_strings_cmp.bport_hub_role_desc_gek
+import kekmech.ru.res_strings_cmp.bport_hub_role_desc_student
+import kekmech.ru.res_strings_cmp.bport_hub_role_desc_teacher
+import kekmech.ru.res_strings_cmp.bport_hub_section_common
+import kekmech.ru.res_strings_cmp.bport_hub_section_portal_title
+import kekmech.ru.res_strings_cmp.bport_hub_section_shortcuts
+import kekmech.ru.res_strings_cmp.bport_hub_shortcut_directory
+import kekmech.ru.res_strings_cmp.bport_hub_shortcut_qr_presenter
+import kekmech.ru.res_strings_cmp.bport_hub_shortcut_qr_scanner
+import kekmech.ru.res_strings_cmp.bport_hub_shortcut_schedules
+import kekmech.ru.res_strings_cmp.bport_hub_sign_out
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiDangerButton
 import kekmech.ru.ui_kit_buttons.MpeiGhostButton
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val ScreenHorizontalPadding = 16.dp
@@ -72,28 +89,6 @@ private val DialogTitleSpacing = 10.dp
 private val FooterTopPadding = 4.dp
 private val FooterBottomPadding = 8.dp
 
-private const val SECTION_SHORTCUTS_TITLE = "Инструменты приложения"
-private const val SECTION_PORTAL_PREFIX = "Разделы портала — "
-private const val SECTION_COMMON_TITLE = "Общие сервисы БАРС"
-private const val SHORTCUT_QR_PRESENTER = "QR-код для пары"
-private const val SHORTCUT_QR_SCANNER = "Сканер QR"
-private const val SHORTCUT_SCHEDULES = "Графики ППС"
-private const val SHORTCUT_DIRECTORY = "Справочник БАРС"
-private const val SHORTCUT_CHEATSHEET_TITLE = "Памятка сотрудника"
-private const val SHORTCUT_CHEATSHEET_SUBTITLE = "Офлайн-справка по ЛКП, ЛКГ, ЛКПод, ГЭК и 2FA"
-private const val SIGN_OUT_LABEL = "Выйти"
-private const val FOOTER_NOTE =
-    "Веб-разделы открываются внутри защищённого просмотра https://bars.mpei.ru"
-private const val ROLE_DESC_STUDENT =
-    "Кабинет студента: успеваемость, посещаемость и сводка по семестрам"
-private const val ROLE_DESC_TEACHER =
-    "Инструменты преподавателя: журналы, КМ, ведомости и расписание"
-private const val ROLE_DESC_CURATOR =
-    "Инструменты куратора: учебные группы, сводки и приказы"
-private const val ROLE_DESC_DEPARTMENT_HEAD =
-    "Кабинет подразделения: кафедра, задачи и согласования"
-private const val ROLE_DESC_GEK =
-    "Комиссия ГЭК: составы комиссий, протоколы и защиты ВКР"
 private const val TABULAR_NUMS = "tnum"
 private const val SHORTCUT_LABEL_MAX_LINES = 2
 private const val ENTRY_TITLE_MAX_LINES = 2
@@ -171,7 +166,7 @@ public fun BarsWorkspaceHubScreen(
 
         item(key = "shortcuts_header") {
             SectionHeader(
-                title = SECTION_SHORTCUTS_TITLE,
+                title = stringResource(Res.string.bport_hub_section_shortcuts),
                 modifier = Modifier.padding(top = SectionTopSpacing),
             )
         }
@@ -189,7 +184,10 @@ public fun BarsWorkspaceHubScreen(
 
         item(key = "role_portal_header") {
             SectionHeader(
-                title = SECTION_PORTAL_PREFIX + barsRoleTitle(activeRole),
+                title = stringResource(
+                    Res.string.bport_hub_section_portal_title,
+                    barsRoleTitle(activeRole),
+                ),
                 modifier = Modifier.padding(top = SectionTopSpacing),
             )
         }
@@ -206,7 +204,7 @@ public fun BarsWorkspaceHubScreen(
 
         item(key = "common_portal_header") {
             SectionHeader(
-                title = SECTION_COMMON_TITLE,
+                title = stringResource(Res.string.bport_hub_section_common),
                 modifier = Modifier.padding(top = SectionTopSpacing),
             )
         }
@@ -227,13 +225,13 @@ public fun BarsWorkspaceHubScreen(
     }
 }
 
-private fun roleDescription(role: BarsRole): String =
+private fun roleDescriptionRes(role: BarsRole): StringResource =
     when (role) {
-        BarsRole.STUDENT -> ROLE_DESC_STUDENT
-        BarsRole.TEACHER -> ROLE_DESC_TEACHER
-        BarsRole.CURATOR -> ROLE_DESC_CURATOR
-        BarsRole.DEPARTMENT_HEAD -> ROLE_DESC_DEPARTMENT_HEAD
-        BarsRole.GEK -> ROLE_DESC_GEK
+        BarsRole.STUDENT -> Res.string.bport_hub_role_desc_student
+        BarsRole.TEACHER -> Res.string.bport_hub_role_desc_teacher
+        BarsRole.CURATOR -> Res.string.bport_hub_role_desc_curator
+        BarsRole.DEPARTMENT_HEAD -> Res.string.bport_hub_role_desc_department_head
+        BarsRole.GEK -> Res.string.bport_hub_role_desc_gek
     }
 
 @Composable
@@ -282,7 +280,7 @@ private fun RoleIdentityHeaderCard(
                     )
                 }
                 Text(
-                    text = roleDescription(activeRole),
+                    text = stringResource(roleDescriptionRes(activeRole)),
                     style = typography.paragraphNormal,
                     color = palette.contentVariant,
                 )
@@ -294,7 +292,7 @@ private fun RoleIdentityHeaderCard(
             ) {
                 Icon(
                     imageVector = MpeiIcons.Logout,
-                    contentDescription = SIGN_OUT_LABEL,
+                    contentDescription = stringResource(Res.string.bport_hub_sign_out),
                     tint = palette.contentVariant,
                     modifier = Modifier.size(SignOutIconSize),
                 )
@@ -321,14 +319,14 @@ private fun WorkspaceShortcutsGrid(
             horizontalArrangement = Arrangement.spacedBy(GridSpacing),
         ) {
             ShortcutGridCard(
-                title = SHORTCUT_QR_PRESENTER,
+                title = stringResource(Res.string.bport_hub_shortcut_qr_presenter),
                 icon = MpeiIcons.QrCode,
                 highlighted = highlightQrPresenter,
                 onClick = onOpenQrPresenter,
                 modifier = Modifier.weight(1f),
             )
             ShortcutGridCard(
-                title = SHORTCUT_QR_SCANNER,
+                title = stringResource(Res.string.bport_hub_shortcut_qr_scanner),
                 icon = MpeiIcons.QrCode,
                 highlighted = false,
                 onClick = onOpenQrScanner,
@@ -340,14 +338,14 @@ private fun WorkspaceShortcutsGrid(
             horizontalArrangement = Arrangement.spacedBy(GridSpacing),
         ) {
             ShortcutGridCard(
-                title = SHORTCUT_SCHEDULES,
+                title = stringResource(Res.string.bport_hub_shortcut_schedules),
                 icon = MpeiIcons.Calendar,
                 highlighted = false,
                 onClick = onOpenEmployeeSchedules,
                 modifier = Modifier.weight(1f),
             )
             ShortcutGridCard(
-                title = SHORTCUT_DIRECTORY,
+                title = stringResource(Res.string.bport_hub_shortcut_directory),
                 icon = MpeiIcons.Group,
                 highlighted = false,
                 onClick = onOpenDirectory,
@@ -446,14 +444,14 @@ private fun CheatsheetRowCard(onClick: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(CardHeaderSpacing),
             ) {
                 Text(
-                    text = SHORTCUT_CHEATSHEET_TITLE,
+                    text = stringResource(Res.string.bport_hub_cheatsheet_title),
                     style = typography.labelBig,
                     color = palette.content,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = SHORTCUT_CHEATSHEET_SUBTITLE,
+                    text = stringResource(Res.string.bport_hub_cheatsheet_subtitle),
                     style = typography.labelNormal.copy(fontFeatureSettings = TABULAR_NUMS),
                     color = palette.contentVariant,
                     maxLines = ENTRY_SUBTITLE_MAX_LINES,
@@ -550,7 +548,7 @@ private fun WorkspaceFooterNote() {
     val typography = MpeixTheme.typography
 
     Text(
-        text = FOOTER_NOTE,
+        text = stringResource(Res.string.bport_hub_footer_note),
         style = typography.labelNormal,
         color = palette.contentVariant,
         modifier = Modifier
@@ -607,7 +605,7 @@ private fun WorkspaceSignOutDialog(
         },
         confirmButton = {
             MpeiDangerButton(
-                text = SIGN_OUT_LABEL,
+                text = stringResource(Res.string.bport_hub_sign_out),
                 onClick = onConfirm,
             )
         },

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BARS Sign-In -->
+    <string name="bauth_login_brand_title">BARS MPEI</string>
+    <string name="bauth_login_brand_subtitle">Student and faculty portal</string>
+    <string name="bauth_login_privacy_note">Your login and password are sent directly to bars.mpei.ru over HTTPS and are not stored on this device.</string>
+    <string name="bauth_login_field_label">Login</string>
+    <string name="bauth_password_field_label">Password</string>
+    <string name="bauth_cd_hide_password">Hide password</string>
+    <string name="bauth_cd_show_password">Show password</string>
+    <string name="bauth_action_sign_in">Sign in</string>
+    <string name="bauth_public_section_title">Without sign-in</string>
+    <string name="bauth_public_employee_schedules">Faculty office hours</string>
+    <string name="bauth_public_directory">BARS directory</string>
+    <string name="bauth_public_qr_checkin">Check in via QR</string>
+
+    <!-- BARS Two-Factor Verification -->
+    <string name="bauth_2fa_title">Sign-in verification</string>
+    <string name="bauth_2fa_provider_section">Verification method</string>
+    <string name="bauth_2fa_code_label">Verification code</string>
+    <string name="bauth_2fa_code_progress">Entered %1$d of %2$d</string>
+    <string name="bauth_2fa_action_submit">Verify</string>
+    <string name="bauth_2fa_action_back">Back to sign in</string>
+    <string name="bauth_2fa_resend_cooldown">Resend in %1$d s</string>
+    <string name="bauth_2fa_resend_action">Resend code</string>
+    <string name="bauth_2fa_subtitle_max">Enter the %1$s from the MAX message</string>
+    <string name="bauth_2fa_subtitle_email">Enter the %1$s from your email</string>
+    <string name="bauth_2fa_subtitle_totp">Enter the %1$s from your authenticator app</string>
+    <string name="bauth_2fa_subtitle_telegram">Enter the %1$s from the Telegram message</string>
+    <string name="bauth_2fa_subtitle_vk">Enter the %1$s from the VK message</string>
+
+    <!-- BARS Roles & Session Banner -->
+    <string name="bauth_offline_banner">Offline. Showing saved data</string>
+    <string name="bauth_role_student">Student</string>
+    <string name="bauth_role_teacher">Teacher</string>
+    <string name="bauth_role_curator">Curator</string>
+    <string name="bauth_role_department">Department</string>
+    <string name="bauth_role_gek">GEK</string>
+
+    <!-- BARS Content Shell -->
+    <string name="bauth_snapshot_saved">Saved: %1$s</string>
+    <string name="bauth_tab_marks">Marks</string>
+    <string name="bauth_tab_summary">Summary</string>
+    <string name="bauth_tab_attendance">Attendance</string>
+    <string name="bauth_semester_placeholder">Semester</string>
+    <string name="bauth_action_sign_out">Sign out</string>
+    <string name="bauth_cd_portal_services">Portal services</string>
+    <string name="bauth_failed_title">Could not open BARS</string>
+
+    <!-- Email Copy Chip -->
+    <string name="bauth_email_copy_label">Copy email</string>
+    <string name="bauth_email_open_mail">Write email</string>
+    <string name="bauth_email_copied">Email copied</string>
+
+    <!-- Plurals -->
+    <plurals name="bauth_2fa_digits">
+        <item quantity="one">%1$d digit</item>
+        <item quantity="other">%1$d digits</item>
+    </plurals>
+</resources>

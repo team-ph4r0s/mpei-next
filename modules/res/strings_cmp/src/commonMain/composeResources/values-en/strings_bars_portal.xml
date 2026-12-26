@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BARS Portal Viewer -->
+    <string name="bport_fallback_title">BARS Portal</string>
+    <string name="bport_invalid_url_title">Invalid portal URL</string>
+    <string name="bport_invalid_url_message">Only secure bars.mpei.ru pages can be opened.</string>
+    <string name="bport_blocked_navigation_message">External navigation blocked for security</string>
+    <string name="bport_session_expired_title">BARS session expired</string>
+    <string name="bport_session_expired_message">Sign in again to continue working.</string>
+    <string name="bport_relogin_label">Sign in again</string>
+    <string name="bport_keypad_label">Keypad</string>
+    <string name="bport_keypad_open_state">Open</string>
+    <string name="bport_keypad_closed_state">Hidden</string>
+    <string name="bport_back_label">Back</string>
+    <string name="bport_history_back_cd">Navigate back in page history</string>
+    <string name="bport_reload_label">Reload</string>
+    <string name="bport_dismiss_warning_cd">Dismiss warning</string>
+
+    <!-- BARS Mobile Keypad -->
+    <string name="bport_key_grade_cd">Grade %1$s</string>
+    <string name="bport_key_absent_short_label">A</string>
+    <string name="bport_key_absent_short_cd">Absent</string>
+    <string name="bport_key_pass_label">Pass</string>
+    <string name="bport_key_pass_cd">Passed</string>
+    <string name="bport_key_no_show_label">NS</string>
+    <string name="bport_key_no_show_cd">No-show</string>
+    <string name="bport_key_illness_label">Med</string>
+    <string name="bport_key_illness_cd">Illness</string>
+    <string name="bport_key_next_label">Next</string>
+    <string name="bport_key_next_cd">Next field</string>
+
+    <!-- BARS Workspace Hub -->
+    <string name="bport_hub_section_shortcuts">App tools</string>
+    <string name="bport_hub_section_portal_title">Portal sections — %1$s</string>
+    <string name="bport_hub_section_common">Shared BARS services</string>
+    <string name="bport_hub_shortcut_qr_presenter">Class QR code</string>
+    <string name="bport_hub_shortcut_qr_scanner">QR scanner</string>
+    <string name="bport_hub_shortcut_schedules">Staff schedules</string>
+    <string name="bport_hub_shortcut_directory">BARS directory</string>
+    <string name="bport_hub_cheatsheet_title">Staff cheatsheet</string>
+    <string name="bport_hub_cheatsheet_subtitle">Offline guide for LKP, LKG, LKPod, GEK, and 2FA</string>
+    <string name="bport_hub_sign_out">Sign out</string>
+    <string name="bport_hub_footer_note">Web sections open inside the secure https://bars.mpei.ru viewer</string>
+    <string name="bport_hub_role_desc_student">Student portal: grades, attendance, and semester overview</string>
+    <string name="bport_hub_role_desc_teacher">Teacher tools: gradebooks, checkpoints, grade sheets, and schedule</string>
+    <string name="bport_hub_role_desc_curator">Curator tools: student groups, summaries, and orders</string>
+    <string name="bport_hub_role_desc_department_head">Department portal: chair, tasks, and approvals</string>
+    <string name="bport_hub_role_desc_gek">GEK board: committee rosters, protocols, and thesis defenses</string>
+
+    <!-- BARS Employee Cheatsheet -->
+    <string name="bport_cs_title">Staff cheatsheet</string>
+    <string name="bport_cs_subtitle">Works offline: roles, grade sheets, 2FA, and QR attendance</string>
+    <string name="bport_cs_search_placeholder">Search sections and steps</string>
+    <string name="bport_cs_close_cd">Close</string>
+    <string name="bport_cs_clear_search_cd">Clear search</string>
+    <string name="bport_cs_empty_title">Nothing found</string>
+    <string name="bport_cs_expand_action">Expand guide</string>
+    <string name="bport_cs_collapse_action">Collapse guide</string>
+    <string name="bport_cs_state_expanded">Expanded</string>
+    <string name="bport_cs_state_collapsed">Collapsed</string>
+    <string name="bport_cs_role_all">All</string>
+    <string name="bport_cs_role_teacher">Teacher</string>
+    <string name="bport_cs_role_curator">Curator</string>
+    <string name="bport_cs_role_department_head">Department</string>
+    <string name="bport_cs_role_gek">GEK</string>
+</resources>

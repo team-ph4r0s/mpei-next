@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BARS Portal Viewer -->
+    <string name="bport_fallback_title">Портал БАРС</string>
+    <string name="bport_invalid_url_title">Недопустимый адрес портала</string>
+    <string name="bport_invalid_url_message">Открывать можно только защищённые страницы bars.mpei.ru.</string>
+    <string name="bport_blocked_navigation_message">Внешний переход заблокирован для безопасности</string>
+    <string name="bport_session_expired_title">Сессия БАРС истекла</string>
+    <string name="bport_session_expired_message">Для продолжения работы выполните повторный вход в аккаунт.</string>
+    <string name="bport_relogin_label">Войти заново</string>
+    <string name="bport_keypad_label">Клавиатура</string>
+    <string name="bport_keypad_open_state">Открыта</string>
+    <string name="bport_keypad_closed_state">Скрыта</string>
+    <string name="bport_back_label">Назад</string>
+    <string name="bport_history_back_cd">Назад по истории страницы</string>
+    <string name="bport_reload_label">Обновить</string>
+    <string name="bport_dismiss_warning_cd">Скрыть предупреждение</string>
+
+    <!-- BARS Mobile Keypad -->
+    <string name="bport_key_grade_cd">Оценка %1$s</string>
+    <string name="bport_key_absent_short_label">н</string>
+    <string name="bport_key_absent_short_cd">Неявка, н</string>
+    <string name="bport_key_pass_label">зч</string>
+    <string name="bport_key_pass_cd">Зачтено</string>
+    <string name="bport_key_no_show_label">н/я</string>
+    <string name="bport_key_no_show_cd">Неявка</string>
+    <string name="bport_key_illness_label">Б</string>
+    <string name="bport_key_illness_cd">Болезнь</string>
+    <string name="bport_key_next_label">Далее</string>
+    <string name="bport_key_next_cd">Следующее поле</string>
+
+    <!-- BARS Workspace Hub -->
+    <string name="bport_hub_section_shortcuts">Инструменты приложения</string>
+    <string name="bport_hub_section_portal_title">Разделы портала — %1$s</string>
+    <string name="bport_hub_section_common">Общие сервисы БАРС</string>
+    <string name="bport_hub_shortcut_qr_presenter">QR-код для пары</string>
+    <string name="bport_hub_shortcut_qr_scanner">Сканер QR</string>
+    <string name="bport_hub_shortcut_schedules">Графики ППС</string>
+    <string name="bport_hub_shortcut_directory">Справочник БАРС</string>
+    <string name="bport_hub_cheatsheet_title">Памятка сотрудника</string>
+    <string name="bport_hub_cheatsheet_subtitle">Офлайн-справка по ЛКП, ЛКГ, ЛКПод, ГЭК и 2FA</string>
+    <string name="bport_hub_sign_out">Выйти</string>
+    <string name="bport_hub_footer_note">Веб-разделы открываются внутри защищённого просмотра https://bars.mpei.ru</string>
+    <string name="bport_hub_role_desc_student">Кабинет студента: успеваемость, посещаемость и сводка по семестрам</string>
+    <string name="bport_hub_role_desc_teacher">Инструменты преподавателя: журналы, КМ, ведомости и расписание</string>
+    <string name="bport_hub_role_desc_curator">Инструменты куратора: учебные группы, сводки и приказы</string>
+    <string name="bport_hub_role_desc_department_head">Кабинет подразделения: кафедра, задачи и согласования</string>
+    <string name="bport_hub_role_desc_gek">Комиссия ГЭК: составы комиссий, протоколы и защиты ВКР</string>
+
+    <!-- BARS Employee Cheatsheet -->
+    <string name="bport_cs_title">Памятка сотрудника</string>
+    <string name="bport_cs_subtitle">Работает офлайн: роли, ведомости, 2FA и QR-отметка</string>
+    <string name="bport_cs_search_placeholder">Поиск по разделам и шагам</string>
+    <string name="bport_cs_close_cd">Закрыть</string>
+    <string name="bport_cs_clear_search_cd">Очистить поиск</string>
+    <string name="bport_cs_empty_title">Ничего не найдено</string>
+    <string name="bport_cs_expand_action">Развернуть инструкцию</string>
+    <string name="bport_cs_collapse_action">Свернуть инструкцию</string>
+    <string name="bport_cs_state_expanded">Раскрыто</string>
+    <string name="bport_cs_state_collapsed">Свернуто</string>
+    <string name="bport_cs_role_all">Все</string>
+    <string name="bport_cs_role_teacher">Преподаватель</string>
+    <string name="bport_cs_role_curator">Куратор</string>
+    <string name="bport_cs_role_department_head">Подразделение</string>
+    <string name="bport_cs_role_gek">ГЭК</string>
+</resources>

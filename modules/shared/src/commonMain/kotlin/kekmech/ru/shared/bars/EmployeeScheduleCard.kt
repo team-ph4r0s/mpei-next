@@ -31,6 +31,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.lib_bars_parser.EmployeeScheduleEntry
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bpub_emp_error_title
+import kekmech.ru.res_strings_cmp.bpub_emp_fallback_error
+import kekmech.ru.res_strings_cmp.bpub_emp_preview_teacher
+import kekmech.ru.res_strings_cmp.bpub_emp_results_count
+import kekmech.ru.res_strings_cmp.bpub_emp_results_filtered
+import kekmech.ru.res_strings_cmp.bpub_emp_schedule_label
+import kekmech.ru.res_strings_cmp.bpub_open_portal
+import kekmech.ru.res_strings_cmp.bpub_reset_search
+import kekmech.ru.res_strings_cmp.bpub_retry
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiGhostButton
 import kekmech.ru.ui_kit_buttons.MpeiSecondaryButton
@@ -38,6 +48,7 @@ import kekmech.ru.ui_shimmer.MpeiEmptyState
 import kekmech.ru.ui_shimmer.MpeiErrorState
 import kekmech.ru.ui_shimmer.MpeiSkeletonCard
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private val EmployeeScreenHorizontalPadding = 16.dp
 private val EmployeeListBottomPadding = 24.dp
@@ -73,17 +84,6 @@ private const val EMPLOYEE_SKELETON_CARD_COUNT = 4
 private const val EMPLOYEE_SKELETON_LINES_PRIMARY = 4
 private const val EMPLOYEE_SKELETON_LINES_SECONDARY = 3
 private const val EMPLOYEE_TABULAR_NUMS = "tnum"
-private const val EMPLOYEE_SCHEDULE_BLOCK_LABEL = "График"
-private const val EMPLOYEE_PREVIEW_TEACHER_LABEL = "Расписание пар"
-private const val EMPLOYEE_OPEN_PORTAL_LABEL = "Открыть в портале БАРС"
-private const val EMPLOYEE_RETRY_LABEL = "Повторить"
-private const val EMPLOYEE_CLEAR_FILTER_LABEL = "Сбросить поиск"
-private const val EMPLOYEE_ERROR_TITLE = "Не удалось загрузить графики"
-private const val EMPLOYEE_FALLBACK_ERROR_MESSAGE =
-    "Проверьте подключение к сети и повторите попытку."
-private const val EMPLOYEE_RESULTS_COUNT_PREFIX = "Найдено записей: "
-private const val EMPLOYEE_RESULTS_FILTERED_PREFIX = "Показано "
-private const val EMPLOYEE_RESULTS_FILTERED_SEPARATOR = " из "
 private const val EMPLOYEE_SCHEDULE_TYPE_MAX_LINES = 2
 private const val EMPLOYEE_HEADER_TITLE_MAX_LINES = 2
 
@@ -128,9 +128,9 @@ internal fun ScheduleErrorView(
         verticalArrangement = Arrangement.Center,
     ) {
         MpeiErrorState(
-            title = EMPLOYEE_ERROR_TITLE,
-            message = message ?: EMPLOYEE_FALLBACK_ERROR_MESSAGE,
-            retryLabel = EMPLOYEE_RETRY_LABEL,
+            title = stringResource(Res.string.bpub_emp_error_title),
+            message = message ?: stringResource(Res.string.bpub_emp_fallback_error),
+            retryLabel = stringResource(Res.string.bpub_retry),
             onRetry = onRetry,
             icon = {
                 Icon(
@@ -143,7 +143,7 @@ internal fun ScheduleErrorView(
         )
         Spacer(modifier = Modifier.height(EmployeeStateButtonTopSpacing))
         MpeiSecondaryButton(
-            text = EMPLOYEE_OPEN_PORTAL_LABEL,
+            text = stringResource(Res.string.bpub_open_portal),
             onClick = onOpenPortal,
             leadingIcon = {
                 Icon(
@@ -177,7 +177,7 @@ internal fun ScheduleEmptyView(
         MpeiEmptyState(
             title = title,
             subtitle = subtitle,
-            actionLabel = EMPLOYEE_OPEN_PORTAL_LABEL,
+            actionLabel = stringResource(Res.string.bpub_open_portal),
             onAction = onOpenPortal,
             icon = {
                 Icon(
@@ -190,7 +190,7 @@ internal fun ScheduleEmptyView(
         )
         if (onClearQuery != null) {
             MpeiGhostButton(
-                text = EMPLOYEE_CLEAR_FILTER_LABEL,
+                text = stringResource(Res.string.bpub_reset_search),
                 onClick = onClearQuery,
             )
         }
@@ -208,9 +208,9 @@ internal fun ScheduleEntriesList(
     modifier: Modifier = Modifier,
 ) {
     val countLabel = if (isFiltered) {
-        "$EMPLOYEE_RESULTS_FILTERED_PREFIX${entries.size}$EMPLOYEE_RESULTS_FILTERED_SEPARATOR$totalCount"
+        stringResource(Res.string.bpub_emp_results_filtered, entries.size, totalCount)
     } else {
-        "$EMPLOYEE_RESULTS_COUNT_PREFIX${entries.size}"
+        stringResource(Res.string.bpub_emp_results_count, entries.size)
     }
 
     LazyColumn(
@@ -438,7 +438,7 @@ private fun ScheduleDetailBlock(scheduleText: String) {
             verticalArrangement = Arrangement.spacedBy(EmployeeScheduleBlockLabelSpacing),
         ) {
             Text(
-                text = EMPLOYEE_SCHEDULE_BLOCK_LABEL,
+                text = stringResource(Res.string.bpub_emp_schedule_label),
                 style = typography.labelNormal,
                 color = palette.contentVariant,
             )
@@ -509,7 +509,7 @@ private fun PreviewTeacherActionChip(onClick: () -> Unit) {
                 modifier = Modifier.size(EmployeeMetadataIconSize),
             )
             Text(
-                text = EMPLOYEE_PREVIEW_TEACHER_LABEL,
+                text = stringResource(Res.string.bpub_emp_preview_teacher),
                 style = MpeixTheme.typography.labelBig,
                 color = palette.onPrimaryContainer,
                 maxLines = 1,

@@ -51,9 +51,23 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_bars_shared.BarsUiState
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bauth_action_sign_in
+import kekmech.ru.res_strings_cmp.bauth_cd_hide_password
+import kekmech.ru.res_strings_cmp.bauth_cd_show_password
+import kekmech.ru.res_strings_cmp.bauth_login_brand_subtitle
+import kekmech.ru.res_strings_cmp.bauth_login_brand_title
+import kekmech.ru.res_strings_cmp.bauth_login_field_label
+import kekmech.ru.res_strings_cmp.bauth_login_privacy_note
+import kekmech.ru.res_strings_cmp.bauth_password_field_label
+import kekmech.ru.res_strings_cmp.bauth_public_directory
+import kekmech.ru.res_strings_cmp.bauth_public_employee_schedules
+import kekmech.ru.res_strings_cmp.bauth_public_qr_checkin
+import kekmech.ru.res_strings_cmp.bauth_public_section_title
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiPrimaryButton
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private val MaxContentWidth = 520.dp
 private val ScreenHorizontalPadding = 16.dp
@@ -205,12 +219,12 @@ private fun BarsLoginHeaderCard() {
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = "БАРС МЭИ",
+                        text = stringResource(Res.string.bauth_login_brand_title),
                         style = typography.header3,
                         color = palette.content,
                     )
                     Text(
-                        text = "Личный кабинет студента и преподавателя",
+                        text = stringResource(Res.string.bauth_login_brand_subtitle),
                         style = typography.paragraphNormal,
                         color = palette.contentVariant,
                     )
@@ -221,7 +235,7 @@ private fun BarsLoginHeaderCard() {
                 color = palette.outline.copy(alpha = DividerAlpha),
             )
             Text(
-                text = "Логин и пароль отправляются напрямую на bars.mpei.ru по HTTPS и не сохраняются на устройстве.",
+                text = stringResource(Res.string.bauth_login_privacy_note),
                 style = typography.labelNormal,
                 color = palette.contentVariant,
             )
@@ -264,7 +278,7 @@ private fun BarsLoginFormCard(
             OutlinedTextField(
                 value = login,
                 onValueChange = onLoginChange,
-                label = { Text("Логин") },
+                label = { Text(stringResource(Res.string.bauth_login_field_label)) },
                 singleLine = true,
                 enabled = !busy,
                 shape = fieldShape,
@@ -290,7 +304,7 @@ private fun BarsLoginFormCard(
             OutlinedTextField(
                 value = password,
                 onValueChange = onPasswordChange,
-                label = { Text("Пароль") },
+                label = { Text(stringResource(Res.string.bauth_password_field_label)) },
                 singleLine = true,
                 enabled = !busy,
                 shape = fieldShape,
@@ -318,9 +332,9 @@ private fun BarsLoginFormCard(
                                 MpeiIcons.Visibility
                             },
                             contentDescription = if (passwordVisible) {
-                                "Скрыть пароль"
+                                stringResource(Res.string.bauth_cd_hide_password)
                             } else {
-                                "Показать пароль"
+                                stringResource(Res.string.bauth_cd_show_password)
                             },
                             modifier = Modifier.size(InputIconSize),
                         )
@@ -347,7 +361,7 @@ private fun BarsLoginFormCard(
             Spacer(modifier = Modifier.height(2.dp))
 
             MpeiPrimaryButton(
-                text = "Войти",
+                text = stringResource(Res.string.bauth_action_sign_in),
                 onClick = onSubmit,
                 enabled = canSignIn,
                 isLoading = busy,
@@ -409,7 +423,7 @@ private fun PublicServicesSection(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "Без входа",
+            text = stringResource(Res.string.bauth_public_section_title),
             style = typography.labelBig,
             color = palette.contentVariant,
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -422,7 +436,7 @@ private fun PublicServicesSection(
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 PublicServiceRow(
-                    title = "Графики приёма ППС",
+                    title = stringResource(Res.string.bauth_public_employee_schedules),
                     icon = MpeiIcons.Calendar,
                     onClick = onOpenEmployeeSchedules,
                 )
@@ -432,7 +446,7 @@ private fun PublicServicesSection(
                     modifier = Modifier.padding(start = ServiceDividerStartPadding),
                 )
                 PublicServiceRow(
-                    title = "Справочник БАРС",
+                    title = stringResource(Res.string.bauth_public_directory),
                     icon = MpeiIcons.Group,
                     onClick = onOpenDirectory,
                 )
@@ -442,7 +456,7 @@ private fun PublicServicesSection(
                     modifier = Modifier.padding(start = ServiceDividerStartPadding),
                 )
                 PublicServiceRow(
-                    title = "Отметиться по QR",
+                    title = stringResource(Res.string.bauth_public_qr_checkin),
                     icon = MpeiIcons.QrCode,
                     onClick = onOpenQrScanner,
                 )

@@ -27,11 +27,18 @@ import kekmech.ru.lib_bars_parser.BarsDiscipline
 import kekmech.ru.lib_bars_parser.BarsRating
 import kekmech.ru.lib_bars_parser.BarsSummaryPage
 import kekmech.ru.lib_bars_parser.BarsSummaryRow
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.blks_summary_disciplines_header
+import kekmech.ru.res_strings_cmp.blks_summary_empty_subtitle
+import kekmech.ru.res_strings_cmp.blks_summary_empty_title
+import kekmech.ru.res_strings_cmp.blks_summary_missing_subtitle
+import kekmech.ru.res_strings_cmp.blks_summary_missing_title
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_shimmer.MpeiEmptyState
 import kekmech.ru.ui_shimmer.MpeiSkeletonCard
 import kekmech.ru.ui_theme.color.MpeixPalette
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 internal const val TabularNumerals = "tnum"
 internal const val MaxScore = 5f
@@ -151,8 +158,8 @@ private fun SummaryMissingState(
         }
         item(key = "missing_summary") {
             MpeiEmptyState(
-                title = "Сводка не загружена",
-                subtitle = "Обновите экран, чтобы получить сводные оценки за выбранный семестр.",
+                title = stringResource(Res.string.blks_summary_missing_title),
+                subtitle = stringResource(Res.string.blks_summary_missing_subtitle),
                 icon = {
                     Icon(
                         imageVector = MpeiIcons.Bars,
@@ -213,8 +220,8 @@ private fun SummaryContentList(
         if (summary.rows.isEmpty()) {
             item(key = "empty_rows") {
                 MpeiEmptyState(
-                    title = "В этом семестре пока нет оценок",
-                    subtitle = "Оценки появятся здесь после первых контрольных мероприятий.",
+                    title = stringResource(Res.string.blks_summary_empty_title),
+                    subtitle = stringResource(Res.string.blks_summary_empty_subtitle),
                     icon = {
                         Icon(
                             imageVector = MpeiIcons.Bars,
@@ -228,7 +235,7 @@ private fun SummaryContentList(
         } else {
             item(key = "disciplines_header") {
                 SummarySectionHeader(
-                    title = "Дисциплины",
+                    title = stringResource(Res.string.blks_summary_disciplines_header),
                     count = summary.rows.size,
                 )
             }

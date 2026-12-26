@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BARS Sign-In -->
+    <string name="bauth_login_brand_title">БАРС МЭИ</string>
+    <string name="bauth_login_brand_subtitle">Личный кабинет студента и преподавателя</string>
+    <string name="bauth_login_privacy_note">Логин и пароль отправляются напрямую на bars.mpei.ru по HTTPS и не сохраняются на устройстве.</string>
+    <string name="bauth_login_field_label">Логин</string>
+    <string name="bauth_password_field_label">Пароль</string>
+    <string name="bauth_cd_hide_password">Скрыть пароль</string>
+    <string name="bauth_cd_show_password">Показать пароль</string>
+    <string name="bauth_action_sign_in">Войти</string>
+    <string name="bauth_public_section_title">Без входа</string>
+    <string name="bauth_public_employee_schedules">Графики приёма ППС</string>
+    <string name="bauth_public_directory">Справочник БАРС</string>
+    <string name="bauth_public_qr_checkin">Отметиться по QR</string>
+
+    <!-- BARS Two-Factor Verification -->
+    <string name="bauth_2fa_title">Подтверждение входа</string>
+    <string name="bauth_2fa_provider_section">Способ получения кода</string>
+    <string name="bauth_2fa_code_label">Код подтверждения</string>
+    <string name="bauth_2fa_code_progress">Введено %1$d из %2$d</string>
+    <string name="bauth_2fa_action_submit">Подтвердить</string>
+    <string name="bauth_2fa_action_back">Назад к логину</string>
+    <string name="bauth_2fa_resend_cooldown">Повторить через %1$d с</string>
+    <string name="bauth_2fa_resend_action">Отправить код снова</string>
+    <string name="bauth_2fa_subtitle_max">Введите %1$s из сообщения в MAX</string>
+    <string name="bauth_2fa_subtitle_email">Введите %1$s из письма на электронной почте</string>
+    <string name="bauth_2fa_subtitle_totp">Введите %1$s из приложения-аутентификатора</string>
+    <string name="bauth_2fa_subtitle_telegram">Введите %1$s из сообщения в Telegram</string>
+    <string name="bauth_2fa_subtitle_vk">Введите %1$s из сообщения во ВКонтакте</string>
+
+    <!-- BARS Roles & Session Banner -->
+    <string name="bauth_offline_banner">Нет сети. Показаны сохранённые данные</string>
+    <string name="bauth_role_student">Студент</string>
+    <string name="bauth_role_teacher">Преподаватель</string>
+    <string name="bauth_role_curator">Куратор</string>
+    <string name="bauth_role_department">Подразделение</string>
+    <string name="bauth_role_gek">ГЭК</string>
+
+    <!-- BARS Content Shell -->
+    <string name="bauth_snapshot_saved">Сохранено: %1$s</string>
+    <string name="bauth_tab_marks">Оценки</string>
+    <string name="bauth_tab_summary">Сводка</string>
+    <string name="bauth_tab_attendance">Посещаемость</string>
+    <string name="bauth_semester_placeholder">Семестр</string>
+    <string name="bauth_action_sign_out">Выйти</string>
+    <string name="bauth_cd_portal_services">Сервисы портала</string>
+    <string name="bauth_failed_title">Не удалось открыть БАРС</string>
+
+    <!-- Email Copy Chip -->
+    <string name="bauth_email_copy_label">Скопировать почту</string>
+    <string name="bauth_email_open_mail">Написать письмо</string>
+    <string name="bauth_email_copied">Почта скопирована</string>
+
+    <!-- Plurals -->
+    <plurals name="bauth_2fa_digits">
+        <item quantity="one">%1$d цифру</item>
+        <item quantity="few">%1$d цифры</item>
+        <item quantity="many">%1$d цифр</item>
+        <item quantity="other">%1$d цифр</item>
+    </plurals>
+</resources>

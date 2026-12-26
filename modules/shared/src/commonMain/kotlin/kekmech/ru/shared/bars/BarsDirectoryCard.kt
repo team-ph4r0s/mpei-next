@@ -29,10 +29,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.lib_bars_parser.BarsDirectoryContact
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bpub_dir_count
+import kekmech.ru.res_strings_cmp.bpub_dir_count_filtered
+import kekmech.ru.res_strings_cmp.bpub_dir_empty_dynamic_body
+import kekmech.ru.res_strings_cmp.bpub_dir_empty_dynamic_title
+import kekmech.ru.res_strings_cmp.bpub_open_portal
+import kekmech.ru.res_strings_cmp.bpub_retry
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiGhostButton
 import kekmech.ru.ui_kit_buttons.MpeiPrimaryButton
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private val CardCornerRadius = 12.dp
 private val CardBorderWidth = 1.dp
@@ -72,14 +80,6 @@ private const val MAX_DEPARTMENT_LINES = 3
 private const val MAX_NOTE_LINES = 3
 private const val MAX_BADGE_LINES = 2
 
-private const val EMPTY_DYNAMIC_TITLE = "Данные формируются на портале"
-private const val EMPTY_DYNAMIC_BODY =
-    "Этот отчёт формируется динамически на портале БАРС. Откройте его в защищённом просмотре приложения."
-private const val OPEN_PORTAL_LABEL = "Открыть в портале БАРС"
-private const val RETRY_LABEL = "Повторить"
-private const val COUNT_PREFIX = "Контактов: "
-private const val FILTERED_COUNT_PREFIX = "Найдено: "
-private const val COUNT_SEPARATOR = " из "
 private const val MAILTO_SCHEME = "mailto:"
 private const val TEL_SCHEME = "tel:"
 
@@ -129,9 +129,9 @@ internal fun DirectoryCountRow(
 ) {
     val palette = MpeixTheme.palette
     val label = if (isFiltered) {
-        "$FILTERED_COUNT_PREFIX$filteredCount$COUNT_SEPARATOR$totalCount"
+        stringResource(Res.string.bpub_dir_count_filtered, filteredCount, totalCount)
     } else {
-        "$COUNT_PREFIX$totalCount"
+        stringResource(Res.string.bpub_dir_count, totalCount)
     }
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -196,19 +196,19 @@ internal fun DynamicReportEmptyCard(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = EMPTY_DYNAMIC_TITLE,
+                text = stringResource(Res.string.bpub_dir_empty_dynamic_title),
                 style = typography.header4,
                 color = palette.content,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = EMPTY_DYNAMIC_BODY,
+                text = stringResource(Res.string.bpub_dir_empty_dynamic_body),
                 style = typography.paragraphNormal,
                 color = palette.contentVariant,
                 textAlign = TextAlign.Center,
             )
             MpeiPrimaryButton(
-                text = OPEN_PORTAL_LABEL,
+                text = stringResource(Res.string.bpub_open_portal),
                 onClick = onOpenPortal,
                 modifier = Modifier.fillMaxWidth(),
                 leadingIcon = {
@@ -220,7 +220,7 @@ internal fun DynamicReportEmptyCard(
                 },
             )
             MpeiGhostButton(
-                text = RETRY_LABEL,
+                text = stringResource(Res.string.bpub_retry),
                 onClick = onRetry,
             )
         }

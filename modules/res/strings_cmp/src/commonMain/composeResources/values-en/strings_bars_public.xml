@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared BARS public controls -->
+    <string name="bpub_cd_back">Back</string>
+    <string name="bpub_cd_refresh">Refresh</string>
+    <string name="bpub_cd_clear_search">Clear search</string>
+    <string name="bpub_open_portal">Open in BARS portal</string>
+    <string name="bpub_retry">Retry</string>
+    <string name="bpub_reset_search">Reset search</string>
+    <string name="bpub_search_empty_title">Nothing found</string>
+    <string name="bpub_email_copied">Email copied</string>
+
+    <!-- Employee schedules -->
+    <string name="bpub_emp_title">Faculty schedules</string>
+    <string name="bpub_emp_search_placeholder">Teacher, subject, or group</string>
+    <string name="bpub_emp_empty_title">No schedules found</string>
+    <string name="bpub_emp_empty_subtitle">No work or consultation schedule data is available for the selected institute.</string>
+    <string name="bpub_emp_search_empty_subtitle">No matches for “%1$s”.</string>
+    <string name="bpub_emp_fallback_error">Check your network connection and try again.</string>
+    <string name="bpub_emp_error_title">Could not load schedules</string>
+    <string name="bpub_emp_schedule_label">Schedule</string>
+    <string name="bpub_emp_preview_teacher">Class schedule</string>
+    <string name="bpub_emp_results_count">Records found: %1$d</string>
+    <string name="bpub_emp_results_filtered">Showing %1$d of %2$d</string>
+
+    <!-- BARS directory -->
+    <string name="bpub_dir_title">BARS directory</string>
+    <string name="bpub_dir_search_placeholder">Search by name, department, or contact</string>
+    <string name="bpub_dir_offline_banner">Offline. Showing a saved copy of the directory.</string>
+    <string name="bpub_dir_search_empty_subtitle">Change your query or reset the search filter.</string>
+    <string name="bpub_dir_error_title">Could not load directory</string>
+    <string name="bpub_dir_default_error">Check your network connection or open the report in the portal.</string>
+    <string name="bpub_dir_kind_coordinators">Coordinators</string>
+    <string name="bpub_dir_kind_sf_responsibles">SF responsibles</string>
+    <string name="bpub_dir_empty_dynamic_title">Data is generated in the portal</string>
+    <string name="bpub_dir_empty_dynamic_body">This report is generated dynamically on the BARS portal. Open it in the app\'s protected viewer.</string>
+    <string name="bpub_dir_count">Contacts: %1$d</string>
+    <string name="bpub_dir_count_filtered">Found: %1$d of %2$d</string>
+
+    <!-- QR attendance scanner -->
+    <string name="bpub_qr_scan_title">QR attendance</string>
+    <string name="bpub_qr_scan_cd_clear">Clear field</string>
+    <string name="bpub_qr_scan_cd_dismiss_error">Dismiss error</string>
+    <string name="bpub_qr_scan_preview_caption">Point the camera at the attendance QR code</string>
+    <string name="bpub_qr_scan_fallback_title">Camera unavailable — paste the link manually</string>
+    <string name="bpub_qr_scan_fallback_message">Camera scanning is unavailable on this device. Paste the BARS link into the field below.</string>
+    <string name="bpub_qr_scan_manual_title">Enter link manually</string>
+    <string name="bpub_qr_scan_open_button">Open</string>
+    <string name="bpub_qr_scan_portal_opened">Link verified and sent to the portal</string>
+    <string name="bpub_qr_scan_again">Scan again</string>
+    <string name="bpub_qr_scan_security_hint">Only https://bars.mpei.ru links are accepted</string>
+
+    <!-- QR attendance presenter -->
+    <string name="bpub_qr_pres_title">Class QR code</string>
+    <string name="bpub_qr_pres_cd_clear">Clear link</string>
+    <string name="bpub_qr_pres_url_label">Attendance link</string>
+    <string name="bpub_qr_pres_url_hint">Paste the link from BARS faculty portal (https://bars.mpei.ru only)</string>
+    <string name="bpub_qr_pres_empty_message">Open the class in the BARS faculty portal, copy the QR attendance link, and paste it above.</string>
+    <string name="bpub_qr_pres_too_long">The link exceeds the maximum QR code capacity (271 bytes for version 10-L). Shorten the link and try again.</string>
+    <string name="bpub_qr_pres_show_students">Show this screen to students to mark attendance</string>
+    <string name="bpub_qr_pres_light_card_hint">The background behind the QR code stays white in every theme so student cameras can scan it reliably.</string>
+    <string name="bpub_qr_pres_copy">Copy</string>
+    <string name="bpub_qr_pres_copied">Copied</string>
+    <string name="bpub_qr_pres_share">Share</string>
+    <string name="bpub_qr_pres_version_caption">QR version %1$d · %2$d×%3$d</string>
+    <string name="bpub_qr_pres_cd_code">QR code: %1$s, version %2$d, size %3$d by %4$d</string>
+</resources>

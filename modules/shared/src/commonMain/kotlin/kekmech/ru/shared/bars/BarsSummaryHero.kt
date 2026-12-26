@@ -41,9 +41,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kekmech.ru.lib_bars_parser.BarsRating
 import kekmech.ru.lib_bars_parser.BarsRatingItem
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.blks_rating_title
+import kekmech.ru.res_strings_cmp.blks_summary_avg_title
+import kekmech.ru.res_strings_cmp.blks_summary_of_five
+import kekmech.ru.res_strings_cmp.blks_summary_ring_cd
+import kekmech.ru.res_strings_cmp.blks_summary_ring_empty_cd
+import kekmech.ru.res_strings_cmp.blks_summary_stat_disciplines
+import kekmech.ru.res_strings_cmp.blks_summary_stat_finalized
+import kekmech.ru.res_strings_cmp.blks_summary_stat_graded
+import kekmech.ru.res_strings_cmp.blks_summary_sub_current_final
+import kekmech.ru.res_strings_cmp.blks_summary_sub_final
+import kekmech.ru.res_strings_cmp.blks_summary_sub_none
+import kekmech.ru.res_strings_cmp.blks_summary_sub_profile
+import kekmech.ru.res_strings_cmp.blks_summary_week
+import kekmech.ru.res_strings_cmp.blks_summary_weighted_cd
+import kekmech.ru.res_strings_cmp.blks_summary_weighted_label
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_theme.color.MpeixPalette
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private const val ExcellentThreshold = 4.25f
 private const val GoodThreshold = 3.25f
@@ -71,7 +88,7 @@ private val WeightedRowSpacing = 12.dp
 @Immutable
 internal data class SummaryHeroMetrics(
     val averageScore: Float?,
-    val averageSubtitle: String,
+    val averageSubtitleKind: SummaryAverageSubtitle,
     val totalDisciplines: Int,
     val gradedCount: Int,
     val finalizedCount: Int,
@@ -137,14 +154,20 @@ private fun SummaryHeroBody(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Средний балл",
+                    text = stringResource(Res.string.blks_summary_avg_title),
                     style = typography.header4,
                     color = palette.content,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val averageSubtitle = when (metrics.averageSubtitleKind) {
+                    SummaryAverageSubtitle.FINAL_MARKS -> stringResource(Res.string.blks_summary_sub_final)
+                    SummaryAverageSubtitle.CURRENT_AND_FINAL -> stringResource(Res.string.blks_summary_sub_current_final)
+                    SummaryAverageSubtitle.PROFILE_DATA -> stringResource(Res.string.blks_summary_sub_profile)
+                    SummaryAverageSubtitle.NO_MARKS -> stringResource(Res.string.blks_summary_sub_none)
+                }
                 Text(
-                    text = semesterLabel ?: metrics.averageSubtitle,
+                    text = semesterLabel ?: averageSubtitle,
                     style = typography.labelNormal,
                     color = palette.contentVariant,
                     maxLines = MetricSubtitleMaxLines,
@@ -160,13 +183,15 @@ private fun SummaryHeroBody(
                 horizontalArrangement = Arrangement.spacedBy(StatRowSpacing),
             ) {
                 HeroStatItem(
-                    label = "Дисциплин",
+                    label = stringResource(Res.string.blks_summary_stat_disciplines),
                     value = metrics.totalDisciplines.toString(),
                     modifier = Modifier.weight(1f),
                 )
                 val hasFinalized = metrics.finalizedCount > 0
                 HeroStatItem(
-                    label = if (hasFinalized) "Итогов" else "С оценкой",
+                    label = stringResource(
+                        if (hasFinalized) Res.string.blks_summary_stat_finalized else Res.string.blks_summary_stat_graded,
+                    ),
                     value = "${if (hasFinalized) metrics.finalizedCount else metrics.gradedCount}/${metrics.totalDisciplines}",
                     modifier = Modifier.weight(1f),
                 )
@@ -183,7 +208,7 @@ private fun SummaryHeroBody(
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
-                        text = "Неделя $week",
+                        text = stringResource(Res.string.blks_summary_week, week),
                         style = typography.numericSmall.copy(
                             fontFeatureSettings = TabularNumerals,
                             lineHeightStyle = CenteredTrimmedLineHeightStyle,
@@ -206,7 +231,7 @@ private fun WeightedGpaStrip(
     val typography = MpeixTheme.typography
     val formattedValue = formatAverageScore(weightedGpa)
     val valueColor = scoreAccentColor(score = weightedGpa, palette = palette)
-    val accessibilityText = "Взвешенный балл по зачётным единицам $formattedValue из 5"
+    val accessibilityText = stringResource(Res.string.blks_summary_weighted_cd, formattedValue)
 
     Row(
         modifier = modifier
@@ -219,7 +244,7 @@ private fun WeightedGpaStrip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Взвеш. по ЗЕ",
+            text = stringResource(Res.string.blks_summary_weighted_label),
             style = typography.labelNormal,
             color = palette.contentVariant,
             maxLines = 1,
@@ -299,9 +324,9 @@ private fun GpaProgressRing(
     val progressColor = scoreAccentColor(score = averageScore, palette = palette)
     val scoreText = averageScore?.let(::formatAverageScore) ?: EmptyPlaceholderDash
     val accessibilityText = if (averageScore != null) {
-        "Средний балл $scoreText из 5"
+        stringResource(Res.string.blks_summary_ring_cd, scoreText)
     } else {
-        "Средний балл отсутствует"
+        stringResource(Res.string.blks_summary_ring_empty_cd)
     }
 
     Box(
@@ -352,7 +377,7 @@ private fun GpaProgressRing(
                 softWrap = false,
             )
             Text(
-                text = "из 5,0",
+                text = stringResource(Res.string.blks_summary_of_five),
                 style = typography.labelMini.copy(
                     lineHeight = 12.sp,
                     fontFeatureSettings = TabularNumerals,
@@ -410,7 +435,7 @@ internal fun BarsRatingCard(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Рейтинг",
+                        text = stringResource(Res.string.blks_rating_title),
                         style = typography.paragraphBigAccent,
                         color = palette.content,
                         maxLines = 1,

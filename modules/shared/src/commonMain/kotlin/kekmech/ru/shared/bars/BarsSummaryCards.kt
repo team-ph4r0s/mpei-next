@@ -33,13 +33,29 @@ import kekmech.ru.lib_bars_parser.BarsMetaItem
 import kekmech.ru.lib_bars_parser.BarsSummaryPage
 import kekmech.ru.lib_bars_parser.BarsSummaryRow
 import kekmech.ru.lib_bars_parser.BarsSummaryWeek
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.blks_summary_cell_current
+import kekmech.ru.res_strings_cmp.blks_summary_cell_final
+import kekmech.ru.res_strings_cmp.blks_summary_cell_intermediate
+import kekmech.ru.res_strings_cmp.blks_summary_week_chip
+import kekmech.ru.res_strings_cmp.blks_unit_cu
 import kekmech.ru.ui_theme.color.MpeixPalette
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 private const val PillBorderAlpha = 0.28f
 private const val DisciplineTitleMaxLines = 2
-private const val MetaLineMaxLines = 1
+private const val MetaLineMaxLines = 2
+private const val BackendAverageScoreKey = "Средний балл"
+private val BarsUnitsRegex = Regex("""(\d+(?:[.,]\d+)?)\s*(?:з\.?\s*е\.?)(?!\p{L})""", RegexOption.IGNORE_CASE)
+
+internal enum class SummaryAverageSubtitle {
+    FINAL_MARKS,
+    CURRENT_AND_FINAL,
+    PROFILE_DATA,
+    NO_MARKS,
+}
 
 private val PillCornerRadius = 8.dp
 private val PillHorizontalPadding = 10.dp
@@ -71,10 +87,11 @@ internal fun SummaryDisciplineCard(
     val typography = MpeixTheme.typography
     val outlineColor = cardOutlineColor(palette)
     val primaryMark = row.finalMark ?: row.intermediate ?: row.currentScore
-    val metaText = remember(row.assessmentType, units) {
+    val unitLabel = stringResource(Res.string.blks_unit_cu)
+    val metaText = remember(row.assessmentType, units, unitLabel) {
         listOfNotNull(
             row.assessmentType?.trim()?.takeIf(String::isNotEmpty),
-            units?.trim()?.takeIf(String::isNotEmpty),
+            formatBarsUnits(units, unitLabel),
         ).joinToString(" · ")
     }
 
@@ -127,17 +144,17 @@ internal fun SummaryDisciplineCard(
                 horizontalArrangement = Arrangement.spacedBy(MetricGridSpacing),
             ) {
                 SummaryScoreCell(
-                    label = "ТБ",
+                    label = stringResource(Res.string.blks_summary_cell_current),
                     mark = row.currentScore,
                     modifier = Modifier.weight(1f),
                 )
                 SummaryScoreCell(
-                    label = "ПА",
+                    label = stringResource(Res.string.blks_summary_cell_intermediate),
                     mark = row.intermediate,
                     modifier = Modifier.weight(1f),
                 )
                 SummaryScoreCell(
-                    label = "Итог",
+                    label = stringResource(Res.string.blks_summary_cell_final),
                     mark = row.finalMark,
                     modifier = Modifier.weight(1f),
                 )
@@ -285,7 +302,7 @@ private fun WeeklyMarksStrip(
                 border = BorderStroke(SummaryCardBorderWidth, borderColor),
             ) {
                 Text(
-                    text = "Н${week.week}: $marksText",
+                    text = stringResource(Res.string.blks_summary_week_chip, week.week, marksText),
                     style = typography.labelNormal.copy(
                         fontFeatureSettings = TabularNumerals,
                         lineHeightStyle = CenteredTrimmedLineHeightStyle,
@@ -336,7 +353,8 @@ internal fun computeSummaryMetrics(
         it.finalMark != null || it.intermediate != null || it.currentScore != null
     }
     val metaAverage = if (rowScores.isEmpty()) {
-        meta.firstOrNull { it.description.contains("Средний балл", ignoreCase = true) }
+        // Backend meta key matcher for BARS Russian HTML label.
+        meta.firstOrNull { it.description.contains(BackendAverageScoreKey, ignoreCase = true) }
             ?.value
             ?.trim()
             ?.replace(',', '.')
@@ -347,21 +365,28 @@ internal fun computeSummaryMetrics(
     }
 
     val averageScore = if (rowScores.isNotEmpty()) rowScores.sum() / rowScores.size else metaAverage
-    val subtitle = when {
-        rowScores.isNotEmpty() && finalizedCount == rowScores.size -> "По итоговым оценкам"
-        rowScores.isNotEmpty() -> "По текущим и итоговым оценкам"
-        metaAverage != null -> "По данным профиля"
-        else -> "Оценки ещё не выставлены"
+    val subtitleKind = when {
+        rowScores.isNotEmpty() && finalizedCount == rowScores.size -> SummaryAverageSubtitle.FINAL_MARKS
+        rowScores.isNotEmpty() -> SummaryAverageSubtitle.CURRENT_AND_FINAL
+        metaAverage != null -> SummaryAverageSubtitle.PROFILE_DATA
+        else -> SummaryAverageSubtitle.NO_MARKS
     }
 
     return SummaryHeroMetrics(
         averageScore = averageScore,
-        averageSubtitle = subtitle,
+        averageSubtitleKind = subtitleKind,
         totalDisciplines = summary.rows.size,
         gradedCount = gradedCount,
         finalizedCount = finalizedCount,
         currentWeek = summary.currentWeek,
     )
+}
+
+internal fun formatBarsUnits(raw: String?, unitLabel: String): String? {
+    val trimmed = raw?.trim()?.takeIf(String::isNotEmpty) ?: return null
+    return BarsUnitsRegex.replace(trimmed) { match ->
+        "${match.groupValues[1]} $unitLabel"
+    }
 }
 
 internal fun buildDisciplineUnitsMap(

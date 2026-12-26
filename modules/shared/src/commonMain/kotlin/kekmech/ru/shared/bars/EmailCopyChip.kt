@@ -37,9 +37,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.bauth_email_copy_label
+import kekmech.ru.res_strings_cmp.bauth_email_open_mail
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 private val CompactCornerRadius = 8.dp
 private val FullWidthCornerRadius = 10.dp
@@ -56,9 +60,8 @@ private val MinTouchTarget = 48.dp
 private const val MAX_EMAIL_LENGTH = 254
 private const val COPIED_RESET_DELAY_MS = 1500L
 private const val EMAIL_MAX_LINES = 1
-private const val COPY_ACTION_LABEL = "Скопировать почту"
-private const val OPEN_MAIL_DESCRIPTION = "Написать письмо"
 
+// Compatibility fallback kept for BarsDirectoryScreen and EmployeeSchedulesScreen (outside Wave 7.1 scope).
 internal const val EMAIL_COPIED_MESSAGE = "Почта скопирована"
 
 private val ValidEmailRegex = Regex("""^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$""")
@@ -147,18 +150,20 @@ private fun EmailCopyBody(
     modifier: Modifier = Modifier,
 ) {
     val palette = MpeixTheme.palette
+    val copyActionLabel = stringResource(Res.string.bauth_email_copy_label)
+    val openMailDescription = stringResource(Res.string.bauth_email_open_mail)
     val clickModifier = if (onLongClick != null) {
         Modifier.combinedClickable(
             role = Role.Button,
-            onClickLabel = COPY_ACTION_LABEL,
-            onLongClickLabel = OPEN_MAIL_DESCRIPTION,
+            onClickLabel = copyActionLabel,
+            onLongClickLabel = openMailDescription,
             onClick = onCopy,
             onLongClick = onLongClick,
         )
     } else {
         Modifier.clickable(
             role = Role.Button,
-            onClickLabel = COPY_ACTION_LABEL,
+            onClickLabel = copyActionLabel,
             onClick = onCopy,
         )
     }
@@ -196,7 +201,7 @@ private fun EmailMailtoButton(onClick: () -> Unit) {
     ) {
         Icon(
             imageVector = MpeiIcons.Mail,
-            contentDescription = OPEN_MAIL_DESCRIPTION,
+            contentDescription = stringResource(Res.string.bauth_email_open_mail),
             tint = MpeixTheme.palette.primary,
             modifier = Modifier.size(MailIconSize),
         )
