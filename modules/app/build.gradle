@@ -45,7 +45,8 @@ android {
         lintConfig = rootProject.file("lint.xml")
     }
     buildFeatures {
-        viewBinding = true
+        viewBinding = false
+        compose = true
     }
     packaging {
         // Explicit excludes for duplicate metadata from Ktor (mock_server) and transitive deps
@@ -104,12 +105,9 @@ dependencies {
     implementation(project(":feature_app_update_impl"))
     implementation(project(":feature_bars_api"))
     implementation(project(":feature_bars_impl"))
-    implementation(project(":feature_dashboard_api"))
-    implementation(project(":feature_dashboard_impl"))
     implementation(project(":feature_favorite_schedule_api"))
     implementation(project(":feature_favorite_schedule_impl"))
     implementation(project(":feature_main_screen_api"))
-    implementation(project(":feature_main_screen_impl"))
     implementation(project(":feature_map_api"))
     implementation(project(":feature_map_impl"))
     implementation(project(":feature_notes_api"))

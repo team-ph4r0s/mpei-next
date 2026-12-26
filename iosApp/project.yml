@@ -22,13 +22,20 @@ targets:
     type: application
     platform: iOS
     sources:
+      # XcodeGen includes resources (including PrivacyInfo.xcprivacy) from iosApp/ automatically.
       - path: iosApp
     info:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: "МЭИ.Хаб"
+        CFBundleDevelopmentRegion: ru
+        CFBundleLocalizations:
+          - ru
+          - en
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSCameraUsageDescription: "Камера используется для сканирования QR-кода отметки посещаемости в БАРС МЭИ."
+        NSLocationWhenInUseUsageDescription: "Геолокация используется только по запросу, чтобы показать ваше положение на карте кампуса МЭИ."
         UILaunchScreen:
           UIColorName: LaunchBackground
           UIImageName: LaunchEmblem

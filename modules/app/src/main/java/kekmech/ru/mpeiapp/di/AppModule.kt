@@ -11,8 +11,6 @@ import kekmech.ru.lib_app_info.AppVersionName
 import kekmech.ru.lib_feature_toggles.RemoteConfigWrapper
 import kekmech.ru.mpeiapp.BuildConfig
 import kekmech.ru.mpeiapp.RepoRemoteConfig
-import kekmech.ru.mpeiapp.deeplink.di.DeeplinkModule
-import kekmech.ru.mpeiapp.ui.main.di.MainScreenModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,8 +43,6 @@ val AppModule = module {
 
     @Suppress("SpreadOperator")
     includes(
-        MainScreenModule,
-        DeeplinkModule,
         *FeatureModules,
         *LibraryModules,
     )
