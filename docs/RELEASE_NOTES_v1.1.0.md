@@ -53,6 +53,6 @@
 
 ## Статус проверки платформ
 
-- Автоматические проверки: предусмотрен прогон юнит-тестов, включая `CmpLocalizationParityTest`.
-- Android: проверка на физическом устройстве выполняется отдельно перед публикацией релиза.
-- iOS: сборка и архивация в Xcode ожидают доступности macOS-раннера; публикация в App Store не заявлена.
+- Автоматические проверки: `BarsControllerTest` (40/40), `NotesControllerTest` (25/25), `NotesRoundtripPersistenceTest` (7/7), `ClassCountdownTest` (12/12), `MapMarkerOidTest` (10/10), `CmpLocalizationParityTest` (6/6), `VersionConsistencyTest` (5/5), `ReleaseReadinessTest` (6/6), `detektCheck` (exit 0).
+- Android (R8 `qa` и `release`): сборка и проверка 16 KB выравнивания ELF64 (`ELF64_16KB_ALIGN_BAD=0` для всех 8 `.so`) пройдены; живые QA Pass 1 и Pass 2 на `OnePlus 8 Pro` (`adb install -r`, без `pm clear`) — `ZERO_FATAL_AND_ZERO_ANR`, офлайн-режим, RU/EN и масштаб шрифта `1.3x` проверены.
+- iOS: `:shared:compileIosMainKotlinMetadata` зелёный; сборка и архивация в Xcode ожидают доступности macOS-раннера; публикация в App Store не заявлена.
