@@ -56,6 +56,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_notes_shared.Note
 import kekmech.ru.feature_notes_shared.NotesController
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.notes_action_add
+import kekmech.ru.res_strings_cmp.notes_action_cancel
+import kekmech.ru.res_strings_cmp.notes_action_save
+import kekmech.ru.res_strings_cmp.notes_action_undo
+import kekmech.ru.res_strings_cmp.notes_cd_close
+import kekmech.ru.res_strings_cmp.notes_cd_delete
+import kekmech.ru.res_strings_cmp.notes_cd_dismiss_banner
+import kekmech.ru.res_strings_cmp.notes_cd_edit
+import kekmech.ru.res_strings_cmp.notes_class_empty_subtitle
+import kekmech.ru.res_strings_cmp.notes_class_empty_title
+import kekmech.ru.res_strings_cmp.notes_deleted_snackbar
+import kekmech.ru.res_strings_cmp.notes_edit_field_label
+import kekmech.ru.res_strings_cmp.notes_new_field_label
+import kekmech.ru.res_strings_cmp.notes_new_field_placeholder
 import kekmech.ru.shared.schedule.dayTitle
 import kekmech.ru.shared.schedule.formatTime
 import kekmech.ru.ui_icons.MpeiIcons
@@ -65,6 +80,7 @@ import kekmech.ru.ui_kit_buttons.MpeiSecondaryButton
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
+import org.jetbrains.compose.resources.stringResource
 
 private val SheetCornerRadius = 20.dp
 private val CardCornerRadius = 12.dp
@@ -268,7 +284,7 @@ private fun ClassNotesHeader(
         ) {
             Icon(
                 imageVector = MpeiIcons.Close,
-                contentDescription = "Закрыть",
+                contentDescription = stringResource(Res.string.notes_cd_close),
                 tint = palette.contentVariant,
                 modifier = Modifier.size(ActionIconSize),
             )
@@ -303,13 +319,13 @@ private fun EmptyClassNotesState() {
                 modifier = Modifier.size(EmptyIconSize),
             )
             Text(
-                text = "Заметок пока нет",
+                text = stringResource(Res.string.notes_class_empty_title),
                 style = typography.paragraphNormalAccent,
                 color = palette.content,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = "Запишите задание, вопрос к преподавателю или что взять на занятие.",
+                text = stringResource(Res.string.notes_class_empty_subtitle),
                 style = typography.labelNormal,
                 color = palette.contentVariant,
                 textAlign = TextAlign.Center,
@@ -351,7 +367,7 @@ private fun ClassNoteItem(
                 OutlinedTextField(
                     value = editText,
                     onValueChange = onEditTextChange,
-                    label = { Text("Текст заметки", style = typography.labelNormal) },
+                    label = { Text(stringResource(Res.string.notes_edit_field_label), style = typography.labelNormal) },
                     textStyle = typography.paragraphNormal,
                     minLines = EDIT_NOTE_MIN_LINES,
                     maxLines = EDIT_NOTE_MAX_LINES,
@@ -368,12 +384,12 @@ private fun ClassNoteItem(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     MpeiSecondaryButton(
-                        text = "Отмена",
+                        text = stringResource(Res.string.notes_action_cancel),
                         onClick = onCancelEdit,
                         modifier = Modifier.weight(1f),
                     )
                     MpeiPrimaryButton(
-                        text = "Сохранить",
+                        text = stringResource(Res.string.notes_action_save),
                         onClick = onSaveEdit,
                         enabled = editText.isNotBlank(),
                         modifier = Modifier.weight(1f),
@@ -409,7 +425,7 @@ private fun ClassNoteItem(
                     ) {
                         Icon(
                             imageVector = MpeiIcons.Edit,
-                            contentDescription = "Редактировать заметку",
+                            contentDescription = stringResource(Res.string.notes_cd_edit),
                             tint = palette.contentVariant,
                             modifier = Modifier.size(ActionIconSize),
                         )
@@ -420,7 +436,7 @@ private fun ClassNoteItem(
                     ) {
                         Icon(
                             imageVector = MpeiIcons.Delete,
-                            contentDescription = "Удалить заметку",
+                            contentDescription = stringResource(Res.string.notes_cd_delete),
                             tint = palette.error,
                             modifier = Modifier.size(ActionIconSize),
                         )
@@ -497,7 +513,7 @@ private fun UndoDeleteBanner(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Заметка удалена",
+                text = stringResource(Res.string.notes_deleted_snackbar),
                 style = typography.labelBig,
                 color = palette.content,
                 maxLines = 1,
@@ -505,7 +521,7 @@ private fun UndoDeleteBanner(
                 modifier = Modifier.weight(1f),
             )
             MpeiGhostButton(
-                text = "Отменить",
+                text = stringResource(Res.string.notes_action_undo),
                 onClick = onUndo,
             )
             IconButton(
@@ -514,7 +530,7 @@ private fun UndoDeleteBanner(
             ) {
                 Icon(
                     imageVector = MpeiIcons.Close,
-                    contentDescription = "Скрыть уведомление",
+                    contentDescription = stringResource(Res.string.notes_cd_dismiss_banner),
                     tint = palette.contentVariant,
                     modifier = Modifier.size(ActionIconSize),
                 )
@@ -539,10 +555,10 @@ private fun NewNoteComposer(
         OutlinedTextField(
             value = text,
             onValueChange = onTextChange,
-            label = { Text("Новая заметка", style = typography.labelNormal) },
+            label = { Text(stringResource(Res.string.notes_new_field_label), style = typography.labelNormal) },
             placeholder = {
                 Text(
-                    text = "Например, принести отчёт к защите",
+                    text = stringResource(Res.string.notes_new_field_placeholder),
                     style = typography.paragraphNormal,
                 )
             },
@@ -558,7 +574,7 @@ private fun NewNoteComposer(
             modifier = Modifier.fillMaxWidth(),
         )
         MpeiPrimaryButton(
-            text = "Добавить",
+            text = stringResource(Res.string.notes_action_add),
             onClick = onAdd,
             enabled = text.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),

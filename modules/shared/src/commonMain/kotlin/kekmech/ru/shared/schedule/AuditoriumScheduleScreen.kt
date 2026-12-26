@@ -45,6 +45,51 @@ import kekmech.ru.ext_datetime.moscowDate
 import kekmech.ru.feature_schedule_shared.ScheduleService
 import kekmech.ru.feature_schedule_shared.Week
 import kekmech.ru.feature_schedule_shared.WeekOfSemester
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.rooms_action_back
+import kekmech.ru.res_strings_cmp.rooms_action_refresh
+import kekmech.ru.res_strings_cmp.rooms_action_refresh_schedule
+import kekmech.ru.res_strings_cmp.rooms_action_retry
+import kekmech.ru.res_strings_cmp.rooms_cd_next_week
+import kekmech.ru.res_strings_cmp.rooms_cd_previous_week
+import kekmech.ru.res_strings_cmp.rooms_month_gen_apr
+import kekmech.ru.res_strings_cmp.rooms_month_gen_aug
+import kekmech.ru.res_strings_cmp.rooms_month_gen_dec
+import kekmech.ru.res_strings_cmp.rooms_month_gen_feb
+import kekmech.ru.res_strings_cmp.rooms_month_gen_jan
+import kekmech.ru.res_strings_cmp.rooms_month_gen_jul
+import kekmech.ru.res_strings_cmp.rooms_month_gen_jun
+import kekmech.ru.res_strings_cmp.rooms_month_gen_mar
+import kekmech.ru.res_strings_cmp.rooms_month_gen_may
+import kekmech.ru.res_strings_cmp.rooms_month_gen_nov
+import kekmech.ru.res_strings_cmp.rooms_month_gen_oct
+import kekmech.ru.res_strings_cmp.rooms_month_gen_sep
+import kekmech.ru.res_strings_cmp.rooms_month_short_apr
+import kekmech.ru.res_strings_cmp.rooms_month_short_aug
+import kekmech.ru.res_strings_cmp.rooms_month_short_dec
+import kekmech.ru.res_strings_cmp.rooms_month_short_feb
+import kekmech.ru.res_strings_cmp.rooms_month_short_jan
+import kekmech.ru.res_strings_cmp.rooms_month_short_jul
+import kekmech.ru.res_strings_cmp.rooms_month_short_jun
+import kekmech.ru.res_strings_cmp.rooms_month_short_mar
+import kekmech.ru.res_strings_cmp.rooms_month_short_may
+import kekmech.ru.res_strings_cmp.rooms_month_short_nov
+import kekmech.ru.res_strings_cmp.rooms_month_short_oct
+import kekmech.ru.res_strings_cmp.rooms_month_short_sep
+import kekmech.ru.res_strings_cmp.rooms_schedule_default_title
+import kekmech.ru.res_strings_cmp.rooms_schedule_empty_day_subtitle
+import kekmech.ru.res_strings_cmp.rooms_schedule_empty_day_title
+import kekmech.ru.res_strings_cmp.rooms_schedule_empty_no_data_subtitle
+import kekmech.ru.res_strings_cmp.rooms_schedule_empty_no_data_title
+import kekmech.ru.res_strings_cmp.rooms_schedule_empty_week_subtitle
+import kekmech.ru.res_strings_cmp.rooms_schedule_empty_week_title
+import kekmech.ru.res_strings_cmp.rooms_schedule_error_default_message
+import kekmech.ru.res_strings_cmp.rooms_schedule_error_title
+import kekmech.ru.res_strings_cmp.rooms_week_current
+import kekmech.ru.res_strings_cmp.rooms_week_non_studying
+import kekmech.ru.res_strings_cmp.rooms_week_offset_negative
+import kekmech.ru.res_strings_cmp.rooms_week_offset_positive
+import kekmech.ru.res_strings_cmp.rooms_week_studying
 import kekmech.ru.shared.ClassCard
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_topappbar.TopAppBar
@@ -54,6 +99,7 @@ import kekmech.ru.ui_shimmer.MpeiSkeletonCard
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.ExperimentalTime
 
 private val ScreenHorizontalPadding = 16.dp
@@ -68,15 +114,6 @@ private const val SKELETON_COUNT = 4
 private const val SKELETON_LINES = 3
 private const val TABULAR_NUMERALS = "tnum"
 private const val EN_DASH = "\u2013"
-
-private val MONTHS_GENITIVE = listOf(
-    "января", "февраля", "марта", "апреля", "мая", "июня",
-    "июля", "августа", "сентября", "октября", "ноября", "декабря",
-)
-private val MONTHS_SHORT = listOf(
-    "янв", "фев", "мар", "апр", "мая", "июн",
-    "июл", "авг", "сен", "окт", "ноя", "дек",
-)
 
 @Immutable
 private sealed interface AuditoriumLoadState {
@@ -122,8 +159,9 @@ public fun AuditoriumScheduleScreen(
 
     val activeWeek = (loadState as? AuditoriumLoadState.Ready)?.week
     val isLoading = loadState is AuditoriumLoadState.Loading
-    val displayTitle = name.ifBlank { "Аудитория" }
-    val displaySubtitle = if (name.isBlank()) null else "Аудитория"
+    val defaultRoomLabel = stringResource(Res.string.rooms_schedule_default_title)
+    val displayTitle = name.ifBlank { defaultRoomLabel }
+    val displaySubtitle = if (name.isBlank()) null else defaultRoomLabel
 
     Scaffold(
         modifier = Modifier
@@ -143,7 +181,7 @@ public fun AuditoriumScheduleScreen(
                     ) {
                         Icon(
                             imageVector = MpeiIcons.Back,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(Res.string.rooms_action_back),
                             tint = palette.content,
                             modifier = Modifier.size(ActionIconSize),
                         )
@@ -157,7 +195,7 @@ public fun AuditoriumScheduleScreen(
                     ) {
                         Icon(
                             imageVector = MpeiIcons.Refresh,
-                            contentDescription = "Обновить расписание",
+                            contentDescription = stringResource(Res.string.rooms_action_refresh_schedule),
                             tint = if (isLoading) palette.contentDisabled else palette.contentVariant,
                             modifier = Modifier.size(ActionIconSize),
                         )
@@ -175,7 +213,7 @@ public fun AuditoriumScheduleScreen(
         ) {
             AuditoriumWeekNavigationRow(
                 label = auditoriumWeekLabel(week = activeWeek, weekOffset = weekOffset),
-                dateRange = activeWeek?.let(::auditoriumWeekDateRange),
+                dateRange = if (activeWeek != null) auditoriumWeekDateRange(activeWeek) else null,
                 onPrevious = { weekOffset -= 1 },
                 onNext = { weekOffset += 1 },
             )
@@ -195,10 +233,10 @@ public fun AuditoriumScheduleScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     MpeiErrorState(
-                        title = "Не удалось загрузить расписание",
+                        title = stringResource(Res.string.rooms_schedule_error_title),
                         message = current.message?.takeIf { it.isNotBlank() }
-                            ?: "Проверьте подключение к сети и попробуйте снова.",
-                        retryLabel = "Повторить",
+                            ?: stringResource(Res.string.rooms_schedule_error_default_message),
+                        retryLabel = stringResource(Res.string.rooms_action_retry),
                         onRetry = { reloadTrigger += 1 },
                         icon = {
                             Icon(
@@ -247,7 +285,7 @@ private fun AuditoriumWeekNavigationRow(
         ) {
             Icon(
                 imageVector = MpeiIcons.ChevronRight,
-                contentDescription = "Предыдущая неделя",
+                contentDescription = stringResource(Res.string.rooms_cd_previous_week),
                 tint = palette.content,
                 modifier = Modifier
                     .size(ActionIconSize)
@@ -288,7 +326,7 @@ private fun AuditoriumWeekNavigationRow(
         ) {
             Icon(
                 imageVector = MpeiIcons.ChevronRight,
-                contentDescription = "Следующая неделя",
+                contentDescription = stringResource(Res.string.rooms_cd_next_week),
                 tint = palette.content,
                 modifier = Modifier.size(ActionIconSize),
             )
@@ -327,9 +365,9 @@ private fun AuditoriumWeekContent(
             contentAlignment = Alignment.Center,
         ) {
             MpeiEmptyState(
-                title = "Нет данных за неделю",
-                subtitle = "Попробуйте выбрать другую неделю или обновить расписание.",
-                actionLabel = "Обновить",
+                title = stringResource(Res.string.rooms_schedule_empty_no_data_title),
+                subtitle = stringResource(Res.string.rooms_schedule_empty_no_data_subtitle),
+                actionLabel = stringResource(Res.string.rooms_action_refresh),
                 onAction = onRefresh,
                 icon = {
                     Icon(
@@ -351,8 +389,8 @@ private fun AuditoriumWeekContent(
             contentAlignment = Alignment.Center,
         ) {
             MpeiEmptyState(
-                title = "На этой неделе занятий нет",
-                subtitle = "В этой аудитории нет запланированных занятий.",
+                title = stringResource(Res.string.rooms_schedule_empty_week_title),
+                subtitle = stringResource(Res.string.rooms_schedule_empty_week_subtitle),
                 icon = {
                     Icon(
                         imageVector = MpeiIcons.Calendar,
@@ -402,8 +440,8 @@ private fun AuditoriumWeekContent(
             if (day.classes.isEmpty()) {
                 item(key = "empty_day_${day.date}") {
                     MpeiEmptyState(
-                        title = "Занятий нет",
-                        subtitle = "В этот день аудитория свободна.",
+                        title = stringResource(Res.string.rooms_schedule_empty_day_title),
+                        subtitle = stringResource(Res.string.rooms_schedule_empty_day_subtitle),
                         icon = {
                             Icon(
                                 imageVector = MpeiIcons.Calendar,
@@ -429,26 +467,64 @@ private fun AuditoriumWeekContent(
     }
 }
 
+@Composable
 private fun auditoriumWeekLabel(week: Week?, weekOffset: Int): String {
     if (week == null) {
         return when {
-            weekOffset == 0 -> "Текущая неделя"
-            weekOffset > 0 -> "Неделя +$weekOffset"
-            else -> "Неделя $weekOffset"
+            weekOffset == 0 -> stringResource(Res.string.rooms_week_current)
+            weekOffset > 0 -> stringResource(Res.string.rooms_week_offset_positive, weekOffset)
+            else -> stringResource(Res.string.rooms_week_offset_negative, weekOffset)
         }
     }
     return when (val number = week.weekOfSemester) {
-        is WeekOfSemester.Studying -> "${number.num}-я неделя"
-        WeekOfSemester.NonStudying -> "Каникулы / сессия"
+        is WeekOfSemester.Studying -> stringResource(Res.string.rooms_week_studying, number.num)
+        WeekOfSemester.NonStudying -> stringResource(Res.string.rooms_week_non_studying)
     }
 }
 
+@Composable
 private fun auditoriumWeekDateRange(week: Week): String? {
     val first = week.days.firstOrNull()?.date ?: return null
     val last = week.days.lastOrNull()?.date ?: return null
     return if (first.month == last.month) {
-        "${first.day}$EN_DASH${last.day} ${MONTHS_GENITIVE[last.month.ordinal]}"
+        "${first.day}$EN_DASH${last.day} ${monthGenitive(last.month.ordinal)}"
     } else {
-        "${first.day} ${MONTHS_SHORT[first.month.ordinal]} $EN_DASH ${last.day} ${MONTHS_SHORT[last.month.ordinal]}"
+        "${first.day} ${monthShort(first.month.ordinal)} $EN_DASH ${last.day} ${monthShort(last.month.ordinal)}"
     }
 }
+
+@Composable
+private fun monthGenitive(monthIndex: Int): String = stringResource(
+    when (monthIndex) {
+        0 -> Res.string.rooms_month_gen_jan
+        1 -> Res.string.rooms_month_gen_feb
+        2 -> Res.string.rooms_month_gen_mar
+        3 -> Res.string.rooms_month_gen_apr
+        4 -> Res.string.rooms_month_gen_may
+        5 -> Res.string.rooms_month_gen_jun
+        6 -> Res.string.rooms_month_gen_jul
+        7 -> Res.string.rooms_month_gen_aug
+        8 -> Res.string.rooms_month_gen_sep
+        9 -> Res.string.rooms_month_gen_oct
+        10 -> Res.string.rooms_month_gen_nov
+        else -> Res.string.rooms_month_gen_dec
+    },
+)
+
+@Composable
+private fun monthShort(monthIndex: Int): String = stringResource(
+    when (monthIndex) {
+        0 -> Res.string.rooms_month_short_jan
+        1 -> Res.string.rooms_month_short_feb
+        2 -> Res.string.rooms_month_short_mar
+        3 -> Res.string.rooms_month_short_apr
+        4 -> Res.string.rooms_month_short_may
+        5 -> Res.string.rooms_month_short_jun
+        6 -> Res.string.rooms_month_short_jul
+        7 -> Res.string.rooms_month_short_aug
+        8 -> Res.string.rooms_month_short_sep
+        9 -> Res.string.rooms_month_short_oct
+        10 -> Res.string.rooms_month_short_nov
+        else -> Res.string.rooms_month_short_dec
+    },
+)

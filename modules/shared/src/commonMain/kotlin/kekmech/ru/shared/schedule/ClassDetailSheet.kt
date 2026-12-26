@@ -57,6 +57,27 @@ import kekmech.ru.feature_notes_shared.NotesController
 import kekmech.ru.feature_schedule_shared.Classes
 import kekmech.ru.feature_schedule_shared.ClassesType
 import kekmech.ru.feature_schedule_shared.expandMpeiGroups
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.cdet_cd_close
+import kekmech.ru.res_strings_cmp.cdet_default_class_type
+import kekmech.ru.res_strings_cmp.cdet_email_copied
+import kekmech.ru.res_strings_cmp.cdet_lesson_number
+import kekmech.ru.res_strings_cmp.cdet_link_fallback_indexed
+import kekmech.ru.res_strings_cmp.cdet_notes_add
+import kekmech.ru.res_strings_cmp.cdet_notes_count
+import kekmech.ru.res_strings_cmp.cdet_notes_count_zero
+import kekmech.ru.res_strings_cmp.cdet_notes_empty_hint
+import kekmech.ru.res_strings_cmp.cdet_notes_label
+import kekmech.ru.res_strings_cmp.cdet_notes_open
+import kekmech.ru.res_strings_cmp.cdet_open_in_bars
+import kekmech.ru.res_strings_cmp.cdet_section_details
+import kekmech.ru.res_strings_cmp.cdet_section_group_multiple
+import kekmech.ru.res_strings_cmp.cdet_section_group_single
+import kekmech.ru.res_strings_cmp.cdet_section_lecturer_multiple
+import kekmech.ru.res_strings_cmp.cdet_section_lecturer_single
+import kekmech.ru.res_strings_cmp.cdet_section_link_multiple
+import kekmech.ru.res_strings_cmp.cdet_section_link_single
+import kekmech.ru.res_strings_cmp.cdet_section_location
 import kekmech.ru.shared.bars.EmailCopyChip
 import kekmech.ru.shared.bars.validateSafeEmail
 import kekmech.ru.shared.typeTitle
@@ -67,6 +88,8 @@ import kekmech.ru.ui_kit_buttons.MpeiSecondaryButton
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val SheetCornerRadius = 20.dp
 private val CardCornerRadius = 12.dp
@@ -97,12 +120,6 @@ private const val HttpsScheme = "https://"
 private const val SpaceCode = 0x20
 private const val DelCode = 0x7F
 private const val NotePreviewMaxLines = 2
-private const val NotesButtonLabel = "Заметки"
-private const val OpenNotesActionLabel = "Открыть"
-private const val AddNoteActionLabel = "Добавить"
-private const val BarsButtonLabel = "Открыть в БАРС"
-private const val DefaultClassTypeLabel = "Занятие"
-private const val EmailCopiedMessage = "Почта скопирована"
 
 @Immutable
 private data class TypeBadgeColors(
@@ -113,7 +130,7 @@ private data class TypeBadgeColors(
 @Immutable
 private data class MeetingLink(
     val url: String,
-    val label: String,
+    val label: String?,
     val host: String,
 )
 
@@ -155,6 +172,7 @@ public fun ClassDetailSheet(
     val place = classes.place.trim().takeIf(String::isNotEmpty)
     val building = classes.building?.trim()?.takeIf(String::isNotEmpty)
     val detailInfo = classes.detailInfo?.trim()?.takeIf(String::isNotEmpty)
+    val emailCopiedMessage = stringResource(Res.string.cdet_email_copied)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -221,7 +239,7 @@ public fun ClassDetailSheet(
                                 scope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     snackbarHostState.showSnackbar(
-                                        message = EmailCopiedMessage,
+                                        message = emailCopiedMessage,
                                         duration = SnackbarDuration.Short,
                                     )
                                 }
@@ -305,7 +323,7 @@ private fun ClassDetailHeader(
             ) {
                 Icon(
                     imageVector = MpeiIcons.Close,
-                    contentDescription = "Закрыть",
+                    contentDescription = stringResource(Res.string.cdet_cd_close),
                     tint = palette.contentVariant,
                     modifier = Modifier.size(ActionIconSize),
                 )
@@ -336,7 +354,8 @@ private fun ClassDetailHeader(
 @Composable
 private fun ClassTypeBadge(classes: Classes) {
     val colors = classes.type.detailBadgeColors()
-    val label = typeTitle(classes.type, classes.rawType).ifBlank { DefaultClassTypeLabel }
+    val defaultTypeLabel = stringResource(Res.string.cdet_default_class_type)
+    val label = typeTitle(classes.type, classes.rawType).ifBlank { defaultTypeLabel }
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(BadgeCornerRadius))
@@ -366,7 +385,7 @@ private fun LessonNumberBadge(number: Int) {
             .padding(horizontal = 7.dp, vertical = 3.dp),
     ) {
         Text(
-            text = "$number пара",
+            text = stringResource(Res.string.cdet_lesson_number, number),
             style = MpeixTheme.typography.numericSmall.copy(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -385,7 +404,7 @@ private fun LocationSection(place: String?, building: String?) {
     val icon = if (place != null) MpeiIcons.Room else MpeiIcons.Building
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel(text = "Аудитория")
+        SectionLabel(text = stringResource(Res.string.cdet_section_location))
         InfoCard {
             Row(
                 modifier = Modifier
@@ -428,9 +447,19 @@ private fun MeetingLinksSection(
     val typography = MpeixTheme.typography
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel(text = if (links.size == 1) "Онлайн-ссылка" else "Онлайн-ссылки")
+        val sectionTitleRes = if (links.size == 1) {
+            Res.string.cdet_section_link_single
+        } else {
+            Res.string.cdet_section_link_multiple
+        }
+        SectionLabel(text = stringResource(sectionTitleRes))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            links.forEach { link ->
+            links.forEachIndexed { index, link ->
+                val displayLabel = link.label ?: if (links.size > 1) {
+                    stringResource(Res.string.cdet_link_fallback_indexed, index + 1)
+                } else {
+                    stringResource(Res.string.cdet_section_link_single)
+                }
                 Surface(
                     onClick = { onOpenLink(link.url) },
                     modifier = Modifier
@@ -461,7 +490,7 @@ private fun MeetingLinksSection(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             Text(
-                                text = link.label,
+                                text = displayLabel,
                                 style = typography.labelBig,
                                 color = palette.onPrimaryContainer,
                                 maxLines = 1,
@@ -494,7 +523,12 @@ private fun GroupsSection(
     onPreviewGroup: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel(text = if (groups.size == 1) "Группа" else "Группы")
+        val sectionTitleRes = if (groups.size == 1) {
+            Res.string.cdet_section_group_single
+        } else {
+            Res.string.cdet_section_group_multiple
+        }
+        SectionLabel(text = stringResource(sectionTitleRes))
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(ChipSpacing),
@@ -527,7 +561,12 @@ private fun LecturersSection(
     val isPlural = (if (primaryName != null) 1 else 0) + coLecturers.size > 1
 
     Column(verticalArrangement = Arrangement.spacedBy(LecturerItemSpacing)) {
-        SectionLabel(text = if (isPlural) "Преподаватели" else "Преподаватель")
+        val sectionTitleRes = if (isPlural) {
+            Res.string.cdet_section_lecturer_multiple
+        } else {
+            Res.string.cdet_section_lecturer_single
+        }
+        SectionLabel(text = stringResource(sectionTitleRes))
         if (primaryName != null) {
             Surface(
                 onClick = { onPreviewTeacher(primaryName) },
@@ -614,7 +653,7 @@ private fun DetailInfoSection(detailInfo: String) {
     val typography = MpeixTheme.typography
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel(text = "Подробности")
+        SectionLabel(text = stringResource(Res.string.cdet_section_details))
         InfoCard {
             Row(
                 modifier = Modifier
@@ -651,7 +690,7 @@ private fun NotesSummarySection(
     val typography = MpeixTheme.typography
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel(text = NotesButtonLabel)
+        SectionLabel(text = stringResource(Res.string.cdet_notes_label))
         Surface(
             onClick = onOpenNotes,
             modifier = Modifier
@@ -690,14 +729,16 @@ private fun NotesSummarySection(
                         overflow = TextOverflow.Ellipsis,
                     )
                     MpeiGhostButton(
-                        text = if (noteCount > 0) OpenNotesActionLabel else AddNoteActionLabel,
+                        text = stringResource(
+                            if (noteCount > 0) Res.string.cdet_notes_open else Res.string.cdet_notes_add,
+                        ),
                         onClick = onOpenNotes,
                     )
                 }
                 val previewText = if (latestNote != null) {
                     NotesController.preview(latestNote)
                 } else {
-                    "Добавьте задание или напоминание к этому занятию."
+                    stringResource(Res.string.cdet_notes_empty_hint)
                 }
                 Text(
                     text = previewText,
@@ -732,12 +773,12 @@ private fun ClassDetailFooter(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MpeiSecondaryButton(
-                text = NotesButtonLabel,
+                text = stringResource(Res.string.cdet_notes_label),
                 onClick = onOpenNotes,
                 modifier = Modifier.weight(FooterSecondaryWeight),
             )
             MpeiPrimaryButton(
-                text = BarsButtonLabel,
+                text = stringResource(Res.string.cdet_open_in_bars),
                 onClick = onOpenBars,
                 modifier = Modifier.weight(FooterPrimaryWeight),
             )
@@ -869,15 +910,10 @@ private fun extractMeetingLinks(classes: Classes): List<MeetingLink> {
         }
     }.distinctBy { it.first }
 
-    return sanitized.mapIndexed { index, (url, description, host) ->
-        val fallbackLabel = if (sanitized.size > 1) {
-            "Онлайн-ссылка ${index + 1}"
-        } else {
-            "Онлайн-ссылка"
-        }
+    return sanitized.map { (url, description, host) ->
         MeetingLink(
             url = url,
-            label = description ?: fallbackLabel,
+            label = description,
             host = host,
         )
     }
@@ -951,17 +987,11 @@ private fun isValidPort(portPart: String): Boolean {
 private fun latestNoteOf(classNotes: List<Note>): Note? =
     classNotes.maxWithOrNull(compareBy<Note>({ it.updatedAtMs }, { it.id ?: Long.MIN_VALUE }))
 
-private fun notesCountLabel(count: Int): String {
-    if (count == 0) return "Нет заметок"
-    val mod100 = count % 100
-    val mod10 = count % 10
-    val noun = when {
-        mod100 in 11..14 -> "заметок"
-        mod10 == 1 -> "заметка"
-        mod10 in 2..4 -> "заметки"
-        else -> "заметок"
-    }
-    return "$count $noun"
+@Composable
+private fun notesCountLabel(count: Int): String = if (count == 0) {
+    stringResource(Res.string.cdet_notes_count_zero)
+} else {
+    pluralStringResource(Res.plurals.cdet_notes_count, count, count)
 }
 
 @Composable

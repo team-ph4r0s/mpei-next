@@ -48,6 +48,12 @@ import kekmech.ru.feature_schedule_shared.ClassesType
 import kekmech.ru.feature_schedule_shared.Day
 import kekmech.ru.feature_schedule_shared.Time
 import kekmech.ru.feature_schedule_shared.Week
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.sched_grid_cell_extra
+import kekmech.ru.res_strings_cmp.sched_grid_corner_slot
+import kekmech.ru.res_strings_cmp.sched_grid_custom_slot
+import kekmech.ru.res_strings_cmp.sched_grid_empty_subtitle
+import kekmech.ru.res_strings_cmp.sched_grid_empty_title
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_shimmer.MpeiEmptyState
 import kekmech.ru.ui_theme.color.MpeixPalette
@@ -55,6 +61,7 @@ import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 
 private const val SUNDAY_DAY_OF_WEEK = 7
 private const val TABULAR_NUMERALS = "tnum"
@@ -81,8 +88,6 @@ private val PILL_BORDER_WIDTH = 1.dp
 private val PILL_PADDING_H = 6.dp
 private val PILL_PADDING_V = 5.dp
 private val OVERLAP_BADGE_CORNER = 4.dp
-
-private val SHORT_WEEKDAY_NAMES = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
 
 private val STANDARD_SLOTS = listOf(
     StandardSlotSpec(1, LocalTime(9, 20), LocalTime(10, 55)),
@@ -111,8 +116,8 @@ public fun WeeklyTimelineGrid(
 
     if (!grid.hasClasses) {
         MpeiEmptyState(
-            title = "На этой неделе занятий нет",
-            subtitle = "Выберите другую неделю или обновите расписание",
+            title = stringResource(Res.string.sched_grid_empty_title),
+            subtitle = stringResource(Res.string.sched_grid_empty_subtitle),
             icon = {
                 Icon(
                     imageVector = MpeiIcons.Calendar,
@@ -241,7 +246,7 @@ private fun TimeColumnCorner(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "Пара",
+            text = stringResource(Res.string.sched_grid_corner_slot),
             style = MpeixTheme.typography.labelMini.copy(fontWeight = FontWeight.Medium),
             color = palette.contentVariant,
             maxLines = 1,
@@ -257,7 +262,7 @@ private fun DayHeaderCell(
     hairlineColor: Color,
 ) {
     val palette = MpeixTheme.palette
-    val weekdayName = SHORT_WEEKDAY_NAMES.getOrElse(day.date.dayOfWeek.ordinal) { "" }
+    val weekdayName = weekdayShortName(day.date.dayOfWeek)
     val bgColor = if (isToday) palette.primary.copy(alpha = TODAY_HEADER_BG_ALPHA) else palette.surfacePlus1
 
     Box(
@@ -362,7 +367,7 @@ private fun TimeSlotLabelCell(
             )
         } else {
             Text(
-                text = "Доп.",
+                text = stringResource(Res.string.sched_grid_custom_slot),
                 style = MpeixTheme.typography.labelMini.copy(
                     fontSize = 9.sp,
                     lineHeight = 12.sp,
@@ -566,20 +571,17 @@ private fun tabularStyle(
     fontFeatureSettings = TABULAR_NUMERALS,
 )
 
-private fun buildCellDescription(primary: Classes, extraCount: Int): String = buildString {
-    append(primary.name)
-    val room = primary.place.trim()
-    if (room.isNotEmpty()) {
-        append(", ")
-        append(room)
-    }
-    append(", ")
-    append(formatTime(primary.time.start))
-    append(" - ")
-    append(formatTime(primary.time.end))
-    if (extraCount > 0) {
-        append(", еще занятий: ")
-        append(extraCount)
+@Composable
+private fun buildCellDescription(primary: Classes, extraCount: Int): String {
+    val base = listOfNotNull(
+        primary.name,
+        primary.place.trim().takeIf(String::isNotEmpty),
+        "${formatTime(primary.time.start)} - ${formatTime(primary.time.end)}",
+    ).joinToString(", ")
+    return if (extraCount > 0) {
+        stringResource(Res.string.sched_grid_cell_extra, base, extraCount)
+    } else {
+        base
     }
 }
 

@@ -70,8 +70,28 @@ import kekmech.ru.feature_map_shared.MapController
 import kekmech.ru.feature_map_shared.MapMarker
 import kekmech.ru.feature_map_shared.MapTabs
 import kekmech.ru.feature_map_shared.MarkerType
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.map_action_retry
+import kekmech.ru.res_strings_cmp.map_layer_satellite
+import kekmech.ru.res_strings_cmp.map_layer_scheme
+import kekmech.ru.res_strings_cmp.map_offline_markers_notice
+import kekmech.ru.res_strings_cmp.map_offline_unavailable
+import kekmech.ru.res_strings_cmp.map_places_collapse_cd
+import kekmech.ru.res_strings_cmp.map_places_collapsed
+import kekmech.ru.res_strings_cmp.map_places_count
+import kekmech.ru.res_strings_cmp.map_places_empty
+import kekmech.ru.res_strings_cmp.map_places_expand_cd
+import kekmech.ru.res_strings_cmp.map_places_expanded
+import kekmech.ru.res_strings_cmp.map_search_clear_cd
+import kekmech.ru.res_strings_cmp.map_search_placeholder
+import kekmech.ru.res_strings_cmp.map_tab_buildings
+import kekmech.ru.res_strings_cmp.map_tab_food
+import kekmech.ru.res_strings_cmp.map_tab_hostels
+import kekmech.ru.res_strings_cmp.map_tab_other
+import kekmech.ru.res_strings_cmp.map_tab_structures
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.jetbrains.compose.resources.stringResource
 
 private val SHEET_COLLAPSED_HEIGHT = 52.dp
 private val SHEET_EXPANDED_HEIGHT = 240.dp
@@ -95,8 +115,6 @@ private const val DARK_LUMINANCE_THRESHOLD = 0.5f
 private const val ICON_VIEWPORT = 24f
 private const val ICON_STROKE_WIDTH = 1.9f
 private const val SECONDARY_TEXT_ALPHA = 0.8f
-private const val OFFLINE_UNAVAILABLE_TEXT = "Офлайн-загрузка карты недоступна"
-private const val OFFLINE_MARKERS_TEXT = "Нет сети, места из сохранённой копии"
 
 /** The map of the campus: search and category tabs on top, map viewport with floating controls, and collapsible places sheet / detail card below. */
 @Composable
@@ -145,6 +163,7 @@ public fun MapScreen(
     val appearance = MapAppearance.fromCode(state.appearance)
     val visible = state.visible
     val isOfflineCached = cachedBytes > 0L || downloadState is OfflineDownloadState.Completed
+    val offlineUnavailableText = stringResource(Res.string.map_offline_unavailable)
     val colorScheme = MaterialTheme.colorScheme
     // the theme of the app, not of the system: the app can be dark on a light phone
     val dark = colorScheme.background.luminance() < DARK_LUMINANCE_THRESHOLD
@@ -198,7 +217,7 @@ public fun MapScreen(
                             cachedBytes = diskCache?.sizeBytes() ?: 0L
                             showOfflineSheet = true
                         } else {
-                            infoNotice = OFFLINE_UNAVAILABLE_TEXT
+                            infoNotice = offlineUnavailableText
                         }
                     },
                     onLocateMe = {
@@ -221,7 +240,7 @@ public fun MapScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (state.offline && !state.loading && state.error == null) {
-                        MapStatusBanner(text = OFFLINE_MARKERS_TEXT)
+                        MapStatusBanner(text = stringResource(Res.string.map_offline_markers_notice))
                     }
                     infoNotice?.let { message ->
                         MapStatusBanner(
@@ -287,7 +306,13 @@ public fun MapScreen(
 
     if (showOfflineSheet && offlineDownloader != null) {
         val primaryLayer = appearance.layers.first()
-        val layerName = if (appearance == MapAppearance.HYBRID) "Спутник" else "Схема"
+        val layerName = stringResource(
+            if (appearance == MapAppearance.HYBRID) {
+                Res.string.map_layer_satellite
+            } else {
+                Res.string.map_layer_scheme
+            },
+        )
         val estimatedTileCount = remember(offlineDownloader) { offlineDownloader.estimateTiles().size }
         OfflineMapSheet(
             state = downloadState,
@@ -322,7 +347,7 @@ private fun MapSearchAndTabs(
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = { Text("Поиск мест") },
+                placeholder = { Text(stringResource(Res.string.map_search_placeholder)) },
                 singleLine = true,
                 shape = RoundedCornerShape(SEARCH_CORNER_RADIUS),
                 leadingIcon = {
@@ -335,11 +360,12 @@ private fun MapSearchAndTabs(
                 },
                 trailingIcon = if (query.isNotEmpty()) {
                     {
+                        val clearSearchCd = stringResource(Res.string.map_search_clear_cd)
                         Box(
                             modifier = Modifier
                                 .size(CLEAR_TOUCH_SIZE)
                                 .clickable(role = Role.Button, onClick = { onQueryChange("") })
-                                .semantics { contentDescription = "Очистить поиск" },
+                                .semantics { contentDescription = clearSearchCd },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -423,7 +449,7 @@ private fun MapErrorCard(
                 color = colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Button(onClick = onRetry) { Text("Повторить") }
+            Button(onClick = onRetry) { Text(stringResource(Res.string.map_action_retry)) }
         }
     }
 }
@@ -448,6 +474,13 @@ private fun PlacesSheet(
         label = "placesSheetChevron",
     )
 
+    val toggleCd = stringResource(
+        if (expanded) Res.string.map_places_collapse_cd else Res.string.map_places_expand_cd,
+    )
+    val toggleState = stringResource(
+        if (expanded) Res.string.map_places_expanded else Res.string.map_places_collapsed,
+    )
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -465,8 +498,8 @@ private fun PlacesSheet(
                     .height(SHEET_HEADER_HEIGHT)
                     .clickable(role = Role.Button, onClick = onToggleExpanded)
                     .semantics {
-                        contentDescription = if (expanded) "Свернуть список мест" else "Развернуть список мест"
-                        stateDescription = if (expanded) "Развёрнуто" else "Свёрнуто"
+                        contentDescription = toggleCd
+                        stateDescription = toggleState
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -486,7 +519,7 @@ private fun PlacesSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "Места (${places.size})",
+                        text = stringResource(Res.string.map_places_count, places.size),
                         style = MaterialTheme.typography.titleSmall,
                         color = colorScheme.onSurface,
                     )
@@ -512,7 +545,7 @@ private fun PlacesSheet(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "Ничего не найдено",
+                            text = stringResource(Res.string.map_places_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colorScheme.onSurfaceVariant,
                         )
@@ -575,12 +608,13 @@ private fun PlaceListRow(
     }
 }
 
+@Composable
 private fun MarkerType.title(): String = when (this) {
-    MarkerType.FOOD -> "Еда"
-    MarkerType.BUILDING -> "Корпуса"
-    MarkerType.HOSTEL -> "Общежития"
-    MarkerType.STRUCTURE -> "Кафедры"
-    MarkerType.OTHER, MarkerType.UNDEFINED -> "Прочее"
+    MarkerType.FOOD -> stringResource(Res.string.map_tab_food)
+    MarkerType.BUILDING -> stringResource(Res.string.map_tab_buildings)
+    MarkerType.HOSTEL -> stringResource(Res.string.map_tab_hostels)
+    MarkerType.STRUCTURE -> stringResource(Res.string.map_tab_structures)
+    MarkerType.OTHER, MarkerType.UNDEFINED -> stringResource(Res.string.map_tab_other)
 }
 
 private val SearchIcon: ImageVector by lazy {

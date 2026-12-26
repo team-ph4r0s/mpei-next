@@ -24,9 +24,20 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_schedule_shared.WeeklyWorkloadSummary
-import kekmech.ru.feature_schedule_shared.pluralRu
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.classes_count
+import kekmech.ru.res_strings_cmp.sched_workload_academic_hours
+import kekmech.ru.res_strings_cmp.sched_workload_days
+import kekmech.ru.res_strings_cmp.sched_workload_groups
+import kekmech.ru.res_strings_cmp.sched_workload_labs
+import kekmech.ru.res_strings_cmp.sched_workload_lectures
+import kekmech.ru.res_strings_cmp.sched_workload_other
+import kekmech.ru.res_strings_cmp.sched_workload_practices
+import kekmech.ru.res_strings_cmp.sched_workload_title
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val CardCornerRadius = 12.dp
 private val CardBorderWidth = 1.dp
@@ -40,14 +51,6 @@ private val PillVerticalPadding = 4.dp
 private val PillSpacing = 6.dp
 
 private const val TABULAR_NUMERALS = "tnum"
-private const val CardTitle = "Нагрузка на неделю"
-private const val AcademicHoursSuffix = "ак. ч."
-private const val DaysSuffix = "дн."
-private const val LectureLabel = "Лекции"
-private const val PracticeLabel = "Практики"
-private const val LabLabel = "Лаб."
-private const val OtherLabel = "Прочее"
-private const val GroupsLabel = "Групп"
 
 /**
  * Compact flat card summarizing a teacher's weekly workload: total academic hours,
@@ -95,7 +98,7 @@ public fun TeacherWorkloadCard(
                         modifier = Modifier.size(HeaderIconSize),
                     )
                     Text(
-                        text = CardTitle,
+                        text = stringResource(Res.string.sched_workload_title),
                         style = typography.paragraphNormalAccent,
                         color = palette.content,
                         maxLines = 1,
@@ -104,7 +107,7 @@ public fun TeacherWorkloadCard(
                 }
 
                 WorkloadPill(
-                    text = "${summary.totalAcademicHours} $AcademicHoursSuffix",
+                    text = stringResource(Res.string.sched_workload_academic_hours, summary.totalAcademicHours),
                     containerColor = palette.primaryContainer,
                     contentColor = palette.onPrimaryContainer,
                     textStyle = hoursTextStyle,
@@ -117,38 +120,38 @@ public fun TeacherWorkloadCard(
                 verticalArrangement = Arrangement.spacedBy(PillSpacing),
             ) {
                 WorkloadPill(
-                    text = pluralRu(summary.totalClasses.toLong(), "пара", "пары", "пар"),
+                    text = pluralStringResource(Res.plurals.classes_count, summary.totalClasses, summary.totalClasses),
                     containerColor = palette.surfacePlus2,
                     contentColor = palette.content,
                     textStyle = pillTextStyle,
                 )
                 WorkloadPill(
-                    text = "${summary.busyDays} $DaysSuffix",
+                    text = stringResource(Res.string.sched_workload_days, summary.busyDays),
                     containerColor = palette.surfacePlus2,
                     contentColor = palette.content,
                     textStyle = pillTextStyle,
                 )
                 WorkloadPill(
-                    text = "$LectureLabel: ${summary.lectureCount}",
+                    text = stringResource(Res.string.sched_workload_lectures, summary.lectureCount),
                     containerColor = palette.classesTypeLectureBg,
                     contentColor = palette.classesTypeLecture,
                     textStyle = pillTextStyle,
                 )
                 WorkloadPill(
-                    text = "$PracticeLabel: ${summary.practiceCount}",
+                    text = stringResource(Res.string.sched_workload_practices, summary.practiceCount),
                     containerColor = palette.classesTypePracticeBg,
                     contentColor = palette.classesTypePractice,
                     textStyle = pillTextStyle,
                 )
                 WorkloadPill(
-                    text = "$LabLabel: ${summary.labCount}",
+                    text = stringResource(Res.string.sched_workload_labs, summary.labCount),
                     containerColor = palette.classesTypeLabBg,
                     contentColor = palette.classesTypeLab,
                     textStyle = pillTextStyle,
                 )
                 if (summary.otherCount > 0) {
                     WorkloadPill(
-                        text = "$OtherLabel: ${summary.otherCount}",
+                        text = stringResource(Res.string.sched_workload_other, summary.otherCount),
                         containerColor = palette.surfacePlus2,
                         contentColor = palette.contentVariant,
                         textStyle = pillTextStyle,
@@ -156,7 +159,7 @@ public fun TeacherWorkloadCard(
                 }
                 if (summary.distinctGroups.isNotEmpty()) {
                     WorkloadPill(
-                        text = "$GroupsLabel: ${summary.distinctGroups.size}",
+                        text = stringResource(Res.string.sched_workload_groups, summary.distinctGroups.size),
                         containerColor = palette.secondaryContainer,
                         contentColor = palette.onSecondaryContainer,
                         textStyle = pillTextStyle,

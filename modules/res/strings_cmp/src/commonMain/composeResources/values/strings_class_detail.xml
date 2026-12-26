@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Class detail sheet -->
+    <string name="cdet_notes_label">Заметки</string>
+    <string name="cdet_notes_open">Открыть</string>
+    <string name="cdet_notes_add">Добавить</string>
+    <string name="cdet_open_in_bars">Открыть в БАРС</string>
+    <string name="cdet_default_class_type">Занятие</string>
+    <string name="cdet_email_copied">Почта скопирована</string>
+    <string name="cdet_cd_close">Закрыть</string>
+    <string name="cdet_lesson_number">%1$d пара</string>
+    <string name="cdet_section_location">Аудитория</string>
+    <string name="cdet_section_link_single">Онлайн-ссылка</string>
+    <string name="cdet_section_link_multiple">Онлайн-ссылки</string>
+    <string name="cdet_link_fallback_indexed">Онлайн-ссылка %1$d</string>
+    <string name="cdet_section_group_single">Группа</string>
+    <string name="cdet_section_group_multiple">Группы</string>
+    <string name="cdet_section_lecturer_single">Преподаватель</string>
+    <string name="cdet_section_lecturer_multiple">Преподаватели</string>
+    <string name="cdet_section_details">Подробности</string>
+    <string name="cdet_notes_empty_hint">Добавьте задание или напоминание к этому занятию.</string>
+    <string name="cdet_notes_count_zero">Нет заметок</string>
+
+    <!-- Schedule preview sheet -->
+    <string name="cdet_preview_set_primary">Выбрать основным</string>
+    <string name="cdet_preview_add_favorite">В избранное</string>
+    <string name="cdet_preview_in_favorites">В избранном</string>
+    <string name="cdet_preview_error_not_found">Расписание не найдено в базе МЭИ. Проверьте название группы или фамилию.</string>
+    <string name="cdet_preview_error_generic">Не удалось загрузить расписание. Проверьте подключение к сети.</string>
+    <string name="cdet_preview_cd_close">Закрыть предпросмотр</string>
+    <string name="cdet_preview_cd_prev_week">Предыдущая неделя</string>
+    <string name="cdet_preview_cd_next_week">Следующая неделя</string>
+    <string name="cdet_preview_offline_banner">Нет сети. Показана сохранённая копия</string>
+    <string name="cdet_preview_error_title">Не удалось загрузить расписание</string>
+    <string name="cdet_preview_retry">Повторить</string>
+    <string name="cdet_preview_empty_week_title">Нет данных на эту неделю</string>
+    <string name="cdet_preview_empty_week_subtitle">Попробуйте выбрать другую неделю.</string>
+    <string name="cdet_preview_empty_day_title">Занятий нет</string>
+    <string name="cdet_preview_empty_day_subtitle">В этот день по расписанию свободно.</string>
+    <string name="cdet_preview_week_current">Текущая неделя</string>
+    <string name="cdet_preview_week_plus">Неделя +%1$d</string>
+    <string name="cdet_preview_week_offset">Неделя %1$d</string>
+    <string name="cdet_preview_week_studying">%1$d-я неделя</string>
+    <string name="cdet_preview_week_non_studying">Каникулы / сессия</string>
+
+    <!-- Plurals -->
+    <plurals name="cdet_notes_count">
+        <item quantity="one">%1$d заметка</item>
+        <item quantity="few">%1$d заметки</item>
+        <item quantity="many">%1$d заметок</item>
+        <item quantity="other">%1$d заметки</item>
+    </plurals>
+</resources>

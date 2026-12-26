@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes_deleted_snackbar">Заметка удалена</string>
+    <string name="notes_action_undo">Отменить</string>
+    <string name="notes_no_schedule_title">Расписание не выбрано</string>
+    <string name="notes_no_schedule_subtitle">Выберите группу или преподавателя на вкладке «Расписание».</string>
+    <string name="notes_empty_for_schedule_title">Заметок для %1$s пока нет</string>
+    <string name="notes_empty_for_schedule_subtitle">Чтобы добавить заметку, нажмите на пару в расписании.</string>
+    <string name="notes_action_reset_search">Сбросить поиск</string>
+    <string name="notes_search_empty_title">По запросу ничего не найдено</string>
+    <string name="notes_search_empty_subtitle">По запросу «%1$s» заметок нет.</string>
+    <string name="notes_section_upcoming">Актуальные</string>
+    <string name="notes_section_past">Прошедшие</string>
+    <string name="notes_search_placeholder">Поиск по тексту или предмету</string>
+    <string name="notes_cd_clear_search">Очистить поиск</string>
+    <string name="notes_state_completed">Выполнена</string>
+    <string name="notes_state_incomplete">Не выполнена</string>
+    <string name="notes_cd_mark_incomplete">Снять отметку выполнения</string>
+    <string name="notes_cd_mark_completed">Отметить заметку выполненной</string>
+    <string name="notes_cd_delete">Удалить заметку</string>
+    <string name="notes_cd_edit">Редактировать заметку</string>
+    <string name="notes_cd_close">Закрыть</string>
+    <string name="notes_cd_dismiss_banner">Скрыть уведомление</string>
+    <string name="notes_field_label">Заметка</string>
+    <string name="notes_edit_field_label">Текст заметки</string>
+    <string name="notes_new_field_label">Новая заметка</string>
+    <string name="notes_new_field_placeholder">Например, принести отчёт к защите</string>
+    <string name="notes_action_add">Добавить</string>
+    <string name="notes_action_delete">Удалить</string>
+    <string name="notes_action_cancel">Отмена</string>
+    <string name="notes_action_save">Сохранить</string>
+    <string name="notes_class_empty_title">Заметок пока нет</string>
+    <string name="notes_class_empty_subtitle">Запишите задание, вопрос к преподавателю или что взять на занятие.</string>
+</resources>

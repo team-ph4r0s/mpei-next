@@ -56,6 +56,35 @@ import kekmech.ru.feature_schedule_shared.Building
 import kekmech.ru.feature_schedule_shared.FreeAuditoriumResult
 import kekmech.ru.feature_schedule_shared.FreeAuditoriumsCalculator
 import kekmech.ru.feature_schedule_shared.TimeSlot
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.rooms_action_back
+import kekmech.ru.res_strings_cmp.rooms_action_clear_search
+import kekmech.ru.res_strings_cmp.rooms_action_reset_filters
+import kekmech.ru.res_strings_cmp.rooms_action_retry
+import kekmech.ru.res_strings_cmp.rooms_badge_computer
+import kekmech.ru.res_strings_cmp.rooms_badge_media
+import kekmech.ru.res_strings_cmp.rooms_capacity_few
+import kekmech.ru.res_strings_cmp.rooms_capacity_many
+import kekmech.ru.res_strings_cmp.rooms_capacity_one
+import kekmech.ru.res_strings_cmp.rooms_empty_buildings_subtitle
+import kekmech.ru.res_strings_cmp.rooms_empty_buildings_title
+import kekmech.ru.res_strings_cmp.rooms_empty_filtered_subtitle
+import kekmech.ru.res_strings_cmp.rooms_empty_filtered_title
+import kekmech.ru.res_strings_cmp.rooms_empty_no_free_subtitle
+import kekmech.ru.res_strings_cmp.rooms_empty_no_free_title
+import kekmech.ru.res_strings_cmp.rooms_empty_select_building_subtitle
+import kekmech.ru.res_strings_cmp.rooms_empty_select_building_title
+import kekmech.ru.res_strings_cmp.rooms_error_load_failed
+import kekmech.ru.res_strings_cmp.rooms_error_title
+import kekmech.ru.res_strings_cmp.rooms_filter_computer
+import kekmech.ru.res_strings_cmp.rooms_filter_media
+import kekmech.ru.res_strings_cmp.rooms_free_all_day
+import kekmech.ru.res_strings_cmp.rooms_free_count
+import kekmech.ru.res_strings_cmp.rooms_free_title
+import kekmech.ru.res_strings_cmp.rooms_free_until
+import kekmech.ru.res_strings_cmp.rooms_search_placeholder
+import kekmech.ru.res_strings_cmp.rooms_today
+import kekmech.ru.res_strings_cmp.rooms_tomorrow
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_segmented.SegmentedControl
 import kekmech.ru.ui_kit_topappbar.TopAppBar
@@ -67,6 +96,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.ExperimentalTime
 
 private val ScreenHorizontalPadding = 16.dp
@@ -99,14 +129,9 @@ private const val SkeletonCount = 4
 private const val SkeletonLines = 2
 private const val TabularNumerals = "tnum"
 private const val ErrorBorderAlpha = 0.35f
-private const val ScreenTitle = "Свободные аудитории"
-private const val TodayLabel = "Сегодня"
-private const val TomorrowLabel = "Завтра"
-private const val SearchPlaceholder = "Номер или тип аудитории"
-private const val ComputerFilterLabel = "Компьютеры"
-private const val MediaFilterLabel = "Проектор/медиа"
-private const val ComputerBadgeLabel = "ПК"
-private const val MediaBadgeLabel = "Медиа"
+// Domain error message returned by FreeAuditoriumsController.describeError (kept outside UI copy).
+private const val ControllerErrorLoadFailed =
+    "Не удалось загрузить данные. Проверьте подключение к интернету"
 
 /**
  * Finder screen displaying free MPEI auditoriums for a selected building, date, and lesson slot,
@@ -138,7 +163,7 @@ public fun FreeAuditoriumsScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = ScreenTitle,
+                title = stringResource(Res.string.rooms_free_title),
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
@@ -146,7 +171,7 @@ public fun FreeAuditoriumsScreen(
                     ) {
                         Icon(
                             imageVector = MpeiIcons.Back,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(Res.string.rooms_action_back),
                             tint = palette.content,
                         )
                     }
@@ -214,11 +239,13 @@ private fun FreeAuditoriumsControls(
                 onSelectBuilding = onSelectBuilding,
             )
         }
+        val todayLabel = stringResource(Res.string.rooms_today)
+        val tomorrowLabel = stringResource(Res.string.rooms_tomorrow)
         SegmentedControl(
             options = listOf(today, tomorrow),
             selected = state.selectedDate,
             onSelect = onSelectDate,
-            label = { date -> if (date == today) TodayLabel else TomorrowLabel },
+            label = { date -> if (date == today) todayLabel else tomorrowLabel },
             modifier = Modifier.padding(horizontal = ScreenHorizontalPadding),
         )
         SlotPickerRow(
@@ -319,7 +346,7 @@ private fun AuditoriumSearchField(
         textStyle = typography.paragraphNormal.copy(color = palette.content),
         placeholder = {
             Text(
-                text = SearchPlaceholder,
+                text = stringResource(Res.string.rooms_search_placeholder),
                 style = typography.paragraphNormal,
                 color = palette.contentDisabled,
                 maxLines = 1,
@@ -342,7 +369,7 @@ private fun AuditoriumSearchField(
                 ) {
                     Icon(
                         imageVector = MpeiIcons.Close,
-                        contentDescription = "Очистить поиск",
+                        contentDescription = stringResource(Res.string.rooms_action_clear_search),
                         tint = palette.contentVariant,
                         modifier = Modifier.size(ActionIconSize),
                     )
@@ -386,7 +413,7 @@ private fun EquipmentFilterRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AuditoriumChip(
-            label = ComputerFilterLabel,
+            label = stringResource(Res.string.rooms_filter_computer),
             selected = requireComputer,
             selectedContainerColor = palette.secondaryContainer,
             selectedLabelColor = palette.onSecondaryContainer,
@@ -395,7 +422,7 @@ private fun EquipmentFilterRow(
             onClick = onToggleComputer,
         )
         AuditoriumChip(
-            label = MediaFilterLabel,
+            label = stringResource(Res.string.rooms_filter_media),
             selected = requireMedia,
             selectedContainerColor = palette.secondaryContainer,
             selectedLabelColor = palette.onSecondaryContainer,
@@ -483,9 +510,9 @@ private fun FreeAuditoriumsContent(
             contentAlignment = Alignment.Center,
         ) {
             MpeiErrorState(
-                title = "Ошибка загрузки",
-                message = state.error,
-                retryLabel = "Повторить",
+                title = stringResource(Res.string.rooms_error_title),
+                message = localizedRoomsError(state.error),
+                retryLabel = stringResource(Res.string.rooms_action_retry),
                 onRetry = onRetry,
                 icon = {
                     Icon(
@@ -502,9 +529,9 @@ private fun FreeAuditoriumsContent(
             contentAlignment = Alignment.Center,
         ) {
             MpeiEmptyState(
-                title = "Корпуса не найдены",
-                subtitle = "Не удалось получить список корпусов. Попробуйте обновить.",
-                actionLabel = "Повторить",
+                title = stringResource(Res.string.rooms_empty_buildings_title),
+                subtitle = stringResource(Res.string.rooms_empty_buildings_subtitle),
+                actionLabel = stringResource(Res.string.rooms_action_retry),
                 onAction = onRetry,
                 icon = {
                     Icon(
@@ -521,8 +548,8 @@ private fun FreeAuditoriumsContent(
             contentAlignment = Alignment.Center,
         ) {
             MpeiEmptyState(
-                title = "Выберите корпус",
-                subtitle = "Нажмите на корпус выше, чтобы посмотреть свободные аудитории.",
+                title = stringResource(Res.string.rooms_empty_select_building_title),
+                subtitle = stringResource(Res.string.rooms_empty_select_building_subtitle),
                 icon = {
                     Icon(
                         imageVector = MpeiIcons.Building,
@@ -539,9 +566,9 @@ private fun FreeAuditoriumsContent(
         ) {
             if (hasActiveFilters) {
                 MpeiEmptyState(
-                    title = "Ничего не найдено",
-                    subtitle = "Попробуйте изменить запрос или сбросить фильтры оборудования.",
-                    actionLabel = "Сбросить фильтры",
+                    title = stringResource(Res.string.rooms_empty_filtered_title),
+                    subtitle = stringResource(Res.string.rooms_empty_filtered_subtitle),
+                    actionLabel = stringResource(Res.string.rooms_action_reset_filters),
                     onAction = onResetFilters,
                     icon = {
                         Icon(
@@ -554,8 +581,8 @@ private fun FreeAuditoriumsContent(
                 )
             } else {
                 MpeiEmptyState(
-                    title = "Нет свободных аудиторий",
-                    subtitle = "В выбранное время все аудитории корпуса заняты. Попробуйте другую пару или дату.",
+                    title = stringResource(Res.string.rooms_empty_no_free_title),
+                    subtitle = stringResource(Res.string.rooms_empty_no_free_subtitle),
                     icon = {
                         Icon(
                             imageVector = MpeiIcons.Room,
@@ -616,14 +643,14 @@ private fun FreeAuditoriumsList(
         if (errorBanner != null) {
             item(key = "error_banner") {
                 InlineErrorBanner(
-                    message = errorBanner,
+                    message = localizedRoomsError(errorBanner).orEmpty(),
                     onRetry = onRetry,
                 )
             }
         }
         item(key = "results_count") {
             Text(
-                text = "Свободно: ${results.size}",
+                text = stringResource(Res.string.rooms_free_count, results.size),
                 style = typography.labelNormal.copy(fontFeatureSettings = TabularNumerals),
                 color = palette.contentVariant,
             )
@@ -671,7 +698,7 @@ private fun InlineErrorBanner(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = "Повторить",
+                text = stringResource(Res.string.rooms_action_retry),
                 style = typography.labelBig,
                 color = palette.onErrorContainer,
             )
@@ -770,7 +797,7 @@ private fun FreeAuditoriumCard(
                     )
                     if (auditorium.hasComputer) {
                         StatusBadge(
-                            text = ComputerBadgeLabel,
+                            text = stringResource(Res.string.rooms_badge_computer),
                             containerColor = palette.primaryContainer,
                             contentColor = palette.onPrimaryContainer,
                             tabularNumerals = false,
@@ -778,7 +805,7 @@ private fun FreeAuditoriumCard(
                     }
                     if (auditorium.hasMedia) {
                         StatusBadge(
-                            text = MediaBadgeLabel,
+                            text = stringResource(Res.string.rooms_badge_media),
                             containerColor = palette.secondaryContainer,
                             contentColor = palette.onSecondaryContainer,
                             tabularNumerals = false,
@@ -838,21 +865,30 @@ private fun slotLabel(slot: TimeSlot): String =
         formatTime(slot.start)
     }
 
+@Composable
+private fun localizedRoomsError(rawError: String?): String? = when (rawError) {
+    null -> null
+    ControllerErrorLoadFailed -> stringResource(Res.string.rooms_error_load_failed)
+    else -> rawError
+}
+
+@Composable
 private fun freeUntilLabel(freeUntil: LocalTime?): String =
     if (freeUntil != null) {
-        "Свободна до ${formatTime(freeUntil)}"
+        stringResource(Res.string.rooms_free_until, formatTime(freeUntil))
     } else {
-        "Свободна до конца дня"
+        stringResource(Res.string.rooms_free_all_day)
     }
 
+@Composable
 private fun capacityLabel(capacity: Int): String {
     val mod100 = capacity % 100
     val mod10 = capacity % 10
-    val word = when {
-        mod100 in 11..14 -> "мест"
-        mod10 == 1 -> "место"
-        mod10 in 2..4 -> "места"
-        else -> "мест"
+    val resource = when {
+        mod100 in 11..14 -> Res.string.rooms_capacity_many
+        mod10 == 1 -> Res.string.rooms_capacity_one
+        mod10 in 2..4 -> Res.string.rooms_capacity_few
+        else -> Res.string.rooms_capacity_many
     }
-    return "$capacity $word"
+    return stringResource(resource, capacity)
 }

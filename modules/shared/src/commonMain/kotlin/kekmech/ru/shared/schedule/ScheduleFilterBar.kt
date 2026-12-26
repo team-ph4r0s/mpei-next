@@ -29,8 +29,19 @@ import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_schedule_shared.Classes
 import kekmech.ru.feature_schedule_shared.ClassesType
 import kekmech.ru.feature_schedule_shared.Week
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.sched_filter_all
+import kekmech.ru.res_strings_cmp.sched_filter_exam
+import kekmech.ru.res_strings_cmp.sched_filter_lab
+import kekmech.ru.res_strings_cmp.sched_filter_lab_cd
+import kekmech.ru.res_strings_cmp.sched_filter_lecture
+import kekmech.ru.res_strings_cmp.sched_filter_online
+import kekmech.ru.res_strings_cmp.sched_filter_practice
+import kekmech.ru.res_strings_cmp.sched_filter_reset
+import kekmech.ru.res_strings_cmp.sched_subgroup_label
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private val HorizontalPadding = 16.dp
 private val ChipSpacing = 6.dp
@@ -39,7 +50,6 @@ private val ChipBorderWidth = 1.dp
 private val ResetIconSize = 16.dp
 private val DividerWidth = 1.dp
 private val DividerHeight = 20.dp
-private const val ResetLabel = "Сбросить"
 private const val MinVisibleSubGroups = 2
 private const val OLED_SELECTED_CHIP_BORDER_ALPHA = 0.5f
 
@@ -240,7 +250,7 @@ private fun ResetFilterChip(onClick: () -> Unit) {
         },
         label = {
             Text(
-                text = ResetLabel,
+                text = stringResource(Res.string.sched_filter_reset),
                 style = typography.labelBig,
                 maxLines = 1,
             )
@@ -281,29 +291,32 @@ private fun matchesSubGroup(item: Classes, targetSubGroup: String?): Boolean {
     return itemSubGroup.isNullOrEmpty() || itemSubGroup.equals(targetSubGroup, ignoreCase = true)
 }
 
+@Composable
 private fun ClassFilterOption.label(): String =
     when (this) {
-        ClassFilterOption.ALL -> "Все"
-        ClassFilterOption.LECTURE -> "Лекции"
-        ClassFilterOption.PRACTICE -> "Практики"
-        ClassFilterOption.LAB -> "Лаб."
-        ClassFilterOption.EXAM -> "Экзамены"
-        ClassFilterOption.ONLINE -> "Онлайн"
+        ClassFilterOption.ALL -> stringResource(Res.string.sched_filter_all)
+        ClassFilterOption.LECTURE -> stringResource(Res.string.sched_filter_lecture)
+        ClassFilterOption.PRACTICE -> stringResource(Res.string.sched_filter_practice)
+        ClassFilterOption.LAB -> stringResource(Res.string.sched_filter_lab)
+        ClassFilterOption.EXAM -> stringResource(Res.string.sched_filter_exam)
+        ClassFilterOption.ONLINE -> stringResource(Res.string.sched_filter_online)
     }
 
+@Composable
 private fun ClassFilterOption.accessibilityLabel(): String? =
     when (this) {
-        ClassFilterOption.LAB -> "Лабораторные"
+        ClassFilterOption.LAB -> stringResource(Res.string.sched_filter_lab_cd)
         else -> null
     }
 
+@Composable
 private fun subGroupLabel(subGroup: String): String {
     val trimmed = subGroup.trim()
     val normalized = trimmed.lowercase()
     return if (normalized.contains("подгр") || normalized.contains("п/г")) {
         trimmed
     } else {
-        "Подгруппа $trimmed"
+        stringResource(Res.string.sched_subgroup_label, trimmed)
     }
 }
 

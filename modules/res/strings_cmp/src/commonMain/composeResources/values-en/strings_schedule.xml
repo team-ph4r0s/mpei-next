@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Schedule search & headers -->
+    <string name="sched_title">Schedule</string>
+    <string name="sched_action_cancel">Cancel</string>
+    <string name="sched_action_retry">Retry</string>
+    <string name="sched_action_refresh">Refresh</string>
+    <string name="sched_action_reset_filters">Reset filters</string>
+    <string name="sched_search_empty_hint">Enter a group number (for example, A-01-22) or a teacher\'s last name to open a schedule.</string>
+    <string name="sched_search_field_label">Group or teacher</string>
+    <string name="sched_cd_clear_search">Clear search</string>
+    <string name="sched_search_error_title">Search error</string>
+    <string name="sched_search_no_results_subtitle">Check the group number or teacher\'s last name.</string>
+    <string name="sched_favorites_header">Favorites</string>
+    <string name="sched_cd_add_favorite">Add to favorites</string>
+    <string name="sched_cd_remove_favorite">Remove from favorites</string>
+    <string name="sched_cd_refresh_schedule">Refresh schedule</string>
+    <string name="sched_cd_change_schedule">Change schedule</string>
+    <string name="sched_cd_previous_week">Previous week</string>
+    <string name="sched_cd_next_week">Next week</string>
+    <string name="sched_type_group">Group</string>
+    <string name="sched_type_person">Teacher</string>
+
+    <!-- View modes & banners -->
+    <string name="sched_mode_day">Day</string>
+    <string name="sched_mode_week">Week</string>
+    <string name="sched_offline_banner">Offline. Showing saved copy</string>
+
+    <!-- Errors & empty states -->
+    <string name="sched_error_load_title">Could not load schedule</string>
+    <string name="sched_error_load_message">Check your connection and try again.</string>
+    <string name="sched_empty_not_found_title">Nothing found</string>
+    <string name="sched_empty_week_data_title">No data for this week</string>
+    <string name="sched_empty_week_data_subtitle">Try another week or refresh the schedule.</string>
+    <string name="sched_empty_no_classes_title">No classes</string>
+    <string name="sched_empty_week_pending_subtitle">No data for this week yet.</string>
+    <string name="sched_empty_day_free_subtitle">Day off</string>
+    <string name="sched_empty_day_filtered_subtitle">No classes match the selected filters for this day.</string>
+    <string name="sched_empty_week_free_subtitle">No classes scheduled this week.</string>
+    <string name="sched_empty_week_filtered_subtitle">No classes match the selected filters this week.</string>
+
+    <!-- Week titles & date formatting -->
+    <string name="sched_week_this">This week</string>
+    <string name="sched_week_offset">Week %1$s</string>
+    <string name="sched_week_studying">Week %1$d</string>
+    <string name="sched_week_non_studying">Break / exams</string>
+    <string name="sched_date_range_same_month">%3$s %1$d–%2$d</string>
+    <string name="sched_date_range_diff_months">%2$s %1$d – %4$s %3$d</string>
+    <string name="sched_day_title">%1$s, %3$s %2$d</string>
+
+    <!-- Weekdays (short) -->
+    <string name="sched_weekday_short_mon">Mon</string>
+    <string name="sched_weekday_short_tue">Tue</string>
+    <string name="sched_weekday_short_wed">Wed</string>
+    <string name="sched_weekday_short_thu">Thu</string>
+    <string name="sched_weekday_short_fri">Fri</string>
+    <string name="sched_weekday_short_sat">Sat</string>
+    <string name="sched_weekday_short_sun">Sun</string>
+
+    <!-- Weekdays (full) -->
+    <string name="sched_weekday_full_mon">Monday</string>
+    <string name="sched_weekday_full_tue">Tuesday</string>
+    <string name="sched_weekday_full_wed">Wednesday</string>
+    <string name="sched_weekday_full_thu">Thursday</string>
+    <string name="sched_weekday_full_fri">Friday</string>
+    <string name="sched_weekday_full_sat">Saturday</string>
+    <string name="sched_weekday_full_sun">Sunday</string>
+
+    <!-- Months (genitive in Russian / full in English) -->
+    <string name="sched_month_gen_jan">January</string>
+    <string name="sched_month_gen_feb">February</string>
+    <string name="sched_month_gen_mar">March</string>
+    <string name="sched_month_gen_apr">April</string>
+    <string name="sched_month_gen_may">May</string>
+    <string name="sched_month_gen_jun">June</string>
+    <string name="sched_month_gen_jul">July</string>
+    <string name="sched_month_gen_aug">August</string>
+    <string name="sched_month_gen_sep">September</string>
+    <string name="sched_month_gen_oct">October</string>
+    <string name="sched_month_gen_nov">November</string>
+    <string name="sched_month_gen_dec">December</string>
+
+    <!-- Months (short) -->
+    <string name="sched_month_short_jan">Jan</string>
+    <string name="sched_month_short_feb">Feb</string>
+    <string name="sched_month_short_mar">Mar</string>
+    <string name="sched_month_short_apr">Apr</string>
+    <string name="sched_month_short_may">May</string>
+    <string name="sched_month_short_jun">Jun</string>
+    <string name="sched_month_short_jul">Jul</string>
+    <string name="sched_month_short_aug">Aug</string>
+    <string name="sched_month_short_sep">Sep</string>
+    <string name="sched_month_short_oct">Oct</string>
+    <string name="sched_month_short_nov">Nov</string>
+    <string name="sched_month_short_dec">Dec</string>
+
+    <!-- Day selector accessibility -->
+    <string name="sched_cd_day_today_with_classes">%1$s, today, classes scheduled</string>
+    <string name="sched_cd_day_today_no_classes">%1$s, today, no classes</string>
+    <string name="sched_cd_day_with_classes">%1$s, classes scheduled</string>
+    <string name="sched_cd_day_no_classes">%1$s, no classes</string>
+
+    <!-- Filter bar -->
+    <string name="sched_filter_reset">Reset</string>
+    <string name="sched_filter_all">All</string>
+    <string name="sched_filter_lecture">Lectures</string>
+    <string name="sched_filter_practice">Practice</string>
+    <string name="sched_filter_lab">Labs</string>
+    <string name="sched_filter_lab_cd">Lab classes</string>
+    <string name="sched_filter_exam">Exams</string>
+    <string name="sched_filter_online">Online</string>
+    <string name="sched_subgroup_label">Subgroup %1$s</string>
+
+    <!-- Weekly timeline grid -->
+    <string name="sched_grid_empty_title">No classes this week</string>
+    <string name="sched_grid_empty_subtitle">Pick another week or refresh the schedule</string>
+    <string name="sched_grid_corner_slot">Slot</string>
+    <string name="sched_grid_custom_slot">Extra</string>
+    <string name="sched_grid_cell_extra">%1$s, %2$d more classes</string>
+
+    <!-- Teacher workload card -->
+    <string name="sched_workload_title">Weekly workload</string>
+    <string name="sched_workload_academic_hours">%1$d acad. hr</string>
+    <string name="sched_workload_days">%1$d d</string>
+    <string name="sched_workload_lectures">Lectures: %1$d</string>
+    <string name="sched_workload_practices">Practice: %1$d</string>
+    <string name="sched_workload_labs">Labs: %1$d</string>
+    <string name="sched_workload_other">Other: %1$d</string>
+    <string name="sched_workload_groups">Groups: %1$d</string>
+</resources>

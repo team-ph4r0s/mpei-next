@@ -55,6 +55,29 @@ import kekmech.ru.feature_schedule_shared.SelectedSchedule
 import kekmech.ru.feature_schedule_shared.Week
 import kekmech.ru.feature_schedule_shared.WeekLoader
 import kekmech.ru.feature_schedule_shared.WeekOfSemester
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.cdet_preview_add_favorite
+import kekmech.ru.res_strings_cmp.cdet_preview_cd_close
+import kekmech.ru.res_strings_cmp.cdet_preview_cd_next_week
+import kekmech.ru.res_strings_cmp.cdet_preview_cd_prev_week
+import kekmech.ru.res_strings_cmp.cdet_preview_empty_day_subtitle
+import kekmech.ru.res_strings_cmp.cdet_preview_empty_day_title
+import kekmech.ru.res_strings_cmp.cdet_preview_empty_week_subtitle
+import kekmech.ru.res_strings_cmp.cdet_preview_empty_week_title
+import kekmech.ru.res_strings_cmp.cdet_preview_error_generic
+import kekmech.ru.res_strings_cmp.cdet_preview_error_not_found
+import kekmech.ru.res_strings_cmp.cdet_preview_error_title
+import kekmech.ru.res_strings_cmp.cdet_preview_in_favorites
+import kekmech.ru.res_strings_cmp.cdet_preview_offline_banner
+import kekmech.ru.res_strings_cmp.cdet_preview_retry
+import kekmech.ru.res_strings_cmp.cdet_preview_set_primary
+import kekmech.ru.res_strings_cmp.cdet_preview_week_current
+import kekmech.ru.res_strings_cmp.cdet_preview_week_non_studying
+import kekmech.ru.res_strings_cmp.cdet_preview_week_offset
+import kekmech.ru.res_strings_cmp.cdet_preview_week_plus
+import kekmech.ru.res_strings_cmp.cdet_preview_week_studying
+import kekmech.ru.res_strings_cmp.cdet_section_group_single
+import kekmech.ru.res_strings_cmp.cdet_section_lecturer_single
 import kekmech.ru.shared.ClassCard
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiPrimaryButton
@@ -66,6 +89,7 @@ import kekmech.ru.ui_shimmer.MpeiSkeletonCard
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.ExperimentalTime
 
 private val SheetCornerRadius = 20.dp
@@ -88,13 +112,6 @@ private val TouchTargetSize = 48.dp
 private val ActionIconSize = 20.dp
 private const val FlipRotationDegrees = 180f
 private const val OfflineBorderAlpha = 0.35f
-private const val SetPrimaryLabel = "Выбрать основным"
-private const val AddFavoriteLabel = "В избранное"
-private const val InFavoritesLabel = "В избранном"
-private const val PreviewErrorNotFoundMessage =
-    "Расписание не найдено в базе МЭИ. Проверьте название группы или фамилию."
-private const val PreviewErrorGenericMessage =
-    "Не удалось загрузить расписание. Проверьте подключение к сети."
 
 @Immutable
 private sealed interface PreviewLoadState {
@@ -285,7 +302,7 @@ private fun PreviewSheetHeader(
         ) {
             Icon(
                 imageVector = MpeiIcons.Close,
-                contentDescription = "Закрыть предпросмотр",
+                contentDescription = stringResource(Res.string.cdet_preview_cd_close),
                 tint = palette.contentVariant,
                 modifier = Modifier.size(ActionIconSize),
             )
@@ -369,7 +386,7 @@ private fun WeekNavigationRow(
         ) {
             Icon(
                 imageVector = MpeiIcons.ChevronRight,
-                contentDescription = "Предыдущая неделя",
+                contentDescription = stringResource(Res.string.cdet_preview_cd_prev_week),
                 tint = palette.content,
                 modifier = Modifier
                     .size(ActionIconSize)
@@ -393,7 +410,7 @@ private fun WeekNavigationRow(
         ) {
             Icon(
                 imageVector = MpeiIcons.ChevronRight,
-                contentDescription = "Следующая неделя",
+                contentDescription = stringResource(Res.string.cdet_preview_cd_next_week),
                 tint = palette.content,
                 modifier = Modifier.size(ActionIconSize),
             )
@@ -427,7 +444,7 @@ private fun OfflineNoticeBanner(modifier: Modifier = Modifier) {
                 modifier = Modifier.size(BannerIconSize),
             )
             Text(
-                text = "Нет сети. Показана сохранённая копия",
+                text = stringResource(Res.string.cdet_preview_offline_banner),
                 style = MpeixTheme.typography.labelNormal,
                 color = palette.content,
                 maxLines = 2,
@@ -461,9 +478,9 @@ private fun PreviewErrorContent(
 ) {
     val palette = MpeixTheme.palette
     MpeiErrorState(
-        title = "Не удалось загрузить расписание",
+        title = stringResource(Res.string.cdet_preview_error_title),
         message = formatPreviewErrorMessage(message),
-        retryLabel = "Повторить",
+        retryLabel = stringResource(Res.string.cdet_preview_retry),
         onRetry = onRetry,
         icon = {
             Icon(
@@ -485,8 +502,8 @@ private fun PreviewReadyWeekContent(
     val palette = MpeixTheme.palette
     if (week == null || week.days.isEmpty()) {
         MpeiEmptyState(
-            title = "Нет данных на эту неделю",
-            subtitle = "Попробуйте выбрать другую неделю.",
+            title = stringResource(Res.string.cdet_preview_empty_week_title),
+            subtitle = stringResource(Res.string.cdet_preview_empty_week_subtitle),
             icon = {
                 Icon(
                     imageVector = MpeiIcons.Calendar,
@@ -535,8 +552,8 @@ private fun PreviewReadyWeekContent(
             if (day.classes.isEmpty()) {
                 item(key = "empty_day_${day.date}") {
                     MpeiEmptyState(
-                        title = "Занятий нет",
-                        subtitle = "В этот день по расписанию свободно.",
+                        title = stringResource(Res.string.cdet_preview_empty_day_title),
+                        subtitle = stringResource(Res.string.cdet_preview_empty_day_subtitle),
                         icon = {
                             Icon(
                                 imageVector = MpeiIcons.Calendar,
@@ -585,7 +602,7 @@ private fun PreviewActionFooter(
             verticalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
         ) {
             MpeiPrimaryButton(
-                text = SetPrimaryLabel,
+                text = stringResource(Res.string.cdet_preview_set_primary),
                 onClick = onSetPrimary,
                 modifier = Modifier.fillMaxWidth(),
                 leadingIcon = {
@@ -596,7 +613,9 @@ private fun PreviewActionFooter(
                 },
             )
             MpeiSecondaryButton(
-                text = if (isFavorite) InFavoritesLabel else AddFavoriteLabel,
+                text = stringResource(
+                    if (isFavorite) Res.string.cdet_preview_in_favorites else Res.string.cdet_preview_add_favorite,
+                ),
                 onClick = onToggleFavorite,
                 modifier = Modifier.fillMaxWidth(),
                 leadingIcon = {
@@ -611,30 +630,33 @@ private fun PreviewActionFooter(
     }
 }
 
+@Composable
 private fun scheduleTypeLabel(type: ScheduleType): String = when (type) {
-    ScheduleType.GROUP -> "Группа"
-    ScheduleType.PERSON -> "Преподаватель"
+    ScheduleType.GROUP -> stringResource(Res.string.cdet_section_group_single)
+    ScheduleType.PERSON -> stringResource(Res.string.cdet_section_lecturer_single)
 }
 
+@Composable
 private fun formatPreviewErrorMessage(rawMessage: String?): String {
     val normalized = rawMessage?.trim().orEmpty()
     return if (normalized.contains("not found", ignoreCase = true)) {
-        PreviewErrorNotFoundMessage
+        stringResource(Res.string.cdet_preview_error_not_found)
     } else {
-        PreviewErrorGenericMessage
+        stringResource(Res.string.cdet_preview_error_generic)
     }
 }
 
+@Composable
 private fun weekLabel(week: Week?, weekOffset: Int): String {
     if (week == null) {
         return when {
-            weekOffset == 0 -> "Текущая неделя"
-            weekOffset > 0 -> "Неделя +$weekOffset"
-            else -> "Неделя $weekOffset"
+            weekOffset == 0 -> stringResource(Res.string.cdet_preview_week_current)
+            weekOffset > 0 -> stringResource(Res.string.cdet_preview_week_plus, weekOffset)
+            else -> stringResource(Res.string.cdet_preview_week_offset, weekOffset)
         }
     }
     return when (val number = week.weekOfSemester) {
-        is WeekOfSemester.Studying -> "${number.num}-я неделя"
-        WeekOfSemester.NonStudying -> "Каникулы / сессия"
+        is WeekOfSemester.Studying -> stringResource(Res.string.cdet_preview_week_studying, number.num)
+        WeekOfSemester.NonStudying -> stringResource(Res.string.cdet_preview_week_non_studying)
     }
 }

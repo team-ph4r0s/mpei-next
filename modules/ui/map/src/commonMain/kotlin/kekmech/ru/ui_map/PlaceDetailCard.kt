@@ -38,6 +38,16 @@ import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_map_shared.Location
 import kekmech.ru.feature_map_shared.MapMarker
 import kekmech.ru.feature_map_shared.MarkerType
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.map_detail_close_cd
+import kekmech.ru.res_strings_cmp.map_detail_free_rooms
+import kekmech.ru.res_strings_cmp.map_detail_open_navigator
+import kekmech.ru.res_strings_cmp.map_detail_type_building
+import kekmech.ru.res_strings_cmp.map_detail_type_food
+import kekmech.ru.res_strings_cmp.map_detail_type_hostel
+import kekmech.ru.res_strings_cmp.map_detail_type_other
+import kekmech.ru.res_strings_cmp.map_detail_type_structure
+import org.jetbrains.compose.resources.stringResource
 
 private val CardCornerRadius = 16.dp
 private val CardBorderWidth = 1.dp
@@ -135,11 +145,12 @@ public fun PlaceDetailCard(
                     }
                 }
 
+                val closeCd = stringResource(Res.string.map_detail_close_cd)
                 IconButton(
                     onClick = onClose,
                     modifier = Modifier
                         .size(CloseButtonSize)
-                        .semantics { contentDescription = "Закрыть" },
+                        .semantics { contentDescription = closeCd },
                 ) {
                     Icon(
                         imageVector = CloseIcon,
@@ -165,7 +176,7 @@ public fun PlaceDetailCard(
                         shape = ActionButtonShape,
                     ) {
                         Text(
-                            text = "Свободные аудитории",
+                            text = stringResource(Res.string.map_detail_free_rooms),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -186,7 +197,7 @@ public fun PlaceDetailCard(
                     border = BorderStroke(CardBorderWidth, colorScheme.outlineVariant),
                 ) {
                     Text(
-                        text = "Открыть в навигаторе",
+                        text = stringResource(Res.string.map_detail_open_navigator),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -238,12 +249,13 @@ private fun MarkerCategoryRow(
     }
 }
 
+@Composable
 private fun MarkerType.detailLabel(): String = when (this) {
-    MarkerType.BUILDING -> "Учебный корпус"
-    MarkerType.FOOD -> "Питание"
-    MarkerType.HOSTEL -> "Общежитие"
-    MarkerType.STRUCTURE -> "Структура МЭИ"
-    MarkerType.OTHER, MarkerType.UNDEFINED -> "Объект"
+    MarkerType.BUILDING -> stringResource(Res.string.map_detail_type_building)
+    MarkerType.FOOD -> stringResource(Res.string.map_detail_type_food)
+    MarkerType.HOSTEL -> stringResource(Res.string.map_detail_type_hostel)
+    MarkerType.STRUCTURE -> stringResource(Res.string.map_detail_type_structure)
+    MarkerType.OTHER, MarkerType.UNDEFINED -> stringResource(Res.string.map_detail_type_other)
 }
 
 private fun buildYandexMapsUri(location: Location): String? {

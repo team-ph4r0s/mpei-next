@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common actions -->
+    <string name="rooms_action_back">Back</string>
+    <string name="rooms_action_retry">Retry</string>
+    <string name="rooms_action_refresh">Refresh</string>
+    <string name="rooms_action_refresh_schedule">Refresh schedule</string>
+    <string name="rooms_action_clear_search">Clear search</string>
+    <string name="rooms_action_reset_filters">Reset filters</string>
+
+    <!-- Free auditoriums screen -->
+    <string name="rooms_free_title">Free rooms</string>
+    <string name="rooms_today">Today</string>
+    <string name="rooms_tomorrow">Tomorrow</string>
+    <string name="rooms_search_placeholder">Room number or type</string>
+    <string name="rooms_filter_computer">Computers</string>
+    <string name="rooms_filter_media">Projector/media</string>
+    <string name="rooms_badge_computer">PC</string>
+    <string name="rooms_badge_media">Media</string>
+    <string name="rooms_error_title">Loading error</string>
+    <string name="rooms_error_load_failed">Couldn\'t load data. Check your internet connection.</string>
+    <string name="rooms_empty_buildings_title">No buildings found</string>
+    <string name="rooms_empty_buildings_subtitle">Couldn\'t load the building list. Try refreshing.</string>
+    <string name="rooms_empty_select_building_title">Select a building</string>
+    <string name="rooms_empty_select_building_subtitle">Choose a building above to see free rooms.</string>
+    <string name="rooms_empty_filtered_title">No results found</string>
+    <string name="rooms_empty_filtered_subtitle">Try changing your search or clearing equipment filters.</string>
+    <string name="rooms_empty_no_free_title">No free rooms</string>
+    <string name="rooms_empty_no_free_subtitle">All rooms in this building are occupied at this time. Try another class period or date.</string>
+    <string name="rooms_free_count">Free: %1$d</string>
+    <string name="rooms_free_until">Free until %1$s</string>
+    <string name="rooms_free_all_day">Free until end of day</string>
+    <string name="rooms_capacity_one">%1$d seat</string>
+    <string name="rooms_capacity_few">%1$d seats</string>
+    <string name="rooms_capacity_many">%1$d seats</string>
+
+    <!-- Auditorium schedule screen -->
+    <string name="rooms_schedule_default_title">Room</string>
+    <string name="rooms_schedule_error_title">Couldn\'t load schedule</string>
+    <string name="rooms_schedule_error_default_message">Check your internet connection and try again.</string>
+    <string name="rooms_cd_previous_week">Previous week</string>
+    <string name="rooms_cd_next_week">Next week</string>
+    <string name="rooms_schedule_empty_no_data_title">No data for this week</string>
+    <string name="rooms_schedule_empty_no_data_subtitle">Try selecting another week or refreshing the schedule.</string>
+    <string name="rooms_schedule_empty_week_title">No classes this week</string>
+    <string name="rooms_schedule_empty_week_subtitle">No classes are scheduled in this room.</string>
+    <string name="rooms_schedule_empty_day_title">No classes</string>
+    <string name="rooms_schedule_empty_day_subtitle">This room is free all day.</string>
+    <string name="rooms_week_current">Current week</string>
+    <string name="rooms_week_offset_positive">Week +%1$d</string>
+    <string name="rooms_week_offset_negative">Week %1$d</string>
+    <string name="rooms_week_studying">Week %1$d</string>
+    <string name="rooms_week_non_studying">Break / exams</string>
+
+    <!-- Month names (genitive) -->
+    <string name="rooms_month_gen_jan">January</string>
+    <string name="rooms_month_gen_feb">February</string>
+    <string name="rooms_month_gen_mar">March</string>
+    <string name="rooms_month_gen_apr">April</string>
+    <string name="rooms_month_gen_may">May</string>
+    <string name="rooms_month_gen_jun">June</string>
+    <string name="rooms_month_gen_jul">July</string>
+    <string name="rooms_month_gen_aug">August</string>
+    <string name="rooms_month_gen_sep">September</string>
+    <string name="rooms_month_gen_oct">October</string>
+    <string name="rooms_month_gen_nov">November</string>
+    <string name="rooms_month_gen_dec">December</string>
+
+    <!-- Month names (short) -->
+    <string name="rooms_month_short_jan">Jan</string>
+    <string name="rooms_month_short_feb">Feb</string>
+    <string name="rooms_month_short_mar">Mar</string>
+    <string name="rooms_month_short_apr">Apr</string>
+    <string name="rooms_month_short_may">May</string>
+    <string name="rooms_month_short_jun">Jun</string>
+    <string name="rooms_month_short_jul">Jul</string>
+    <string name="rooms_month_short_aug">Aug</string>
+    <string name="rooms_month_short_sep">Sep</string>
+    <string name="rooms_month_short_oct">Oct</string>
+    <string name="rooms_month_short_nov">Nov</string>
+    <string name="rooms_month_short_dec">Dec</string>
+</resources>

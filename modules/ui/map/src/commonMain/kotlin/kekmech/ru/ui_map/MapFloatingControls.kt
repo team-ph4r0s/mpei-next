@@ -36,6 +36,23 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.map_control_locate_me_cd
+import kekmech.ru.res_strings_cmp.map_control_location_active_state
+import kekmech.ru.res_strings_cmp.map_control_location_none_state
+import kekmech.ru.res_strings_cmp.map_control_location_unavailable_cd
+import kekmech.ru.res_strings_cmp.map_control_offline_cached_state
+import kekmech.ru.res_strings_cmp.map_control_offline_download_cd
+import kekmech.ru.res_strings_cmp.map_control_offline_not_cached_state
+import kekmech.ru.res_strings_cmp.map_control_recenter_cd
+import kekmech.ru.res_strings_cmp.map_control_switch_to_satellite_cd
+import kekmech.ru.res_strings_cmp.map_control_switch_to_scheme_cd
+import kekmech.ru.res_strings_cmp.map_control_zoom_in_cd
+import kekmech.ru.res_strings_cmp.map_control_zoom_out_cd
+import kekmech.ru.res_strings_cmp.map_layer_satellite
+import kekmech.ru.res_strings_cmp.map_layer_scheme
+import kekmech.ru.res_strings_cmp.map_offline_title
+import org.jetbrains.compose.resources.stringResource
 
 private val ControlSize = 44.dp
 private val ControlCornerRadius = 12.dp
@@ -94,14 +111,26 @@ public fun MapFloatingControls(
 
         MapControlButton(
             icon = RecenterIcon,
-            description = "Центрировать на кампусе",
+            description = stringResource(Res.string.map_control_recenter_cd),
             onClick = onRecenter,
         )
 
         MapControlButton(
             icon = LayersIcon,
-            description = if (isSatellite) "Переключить на схему" else "Переключить на спутник",
-            stateLabel = if (isSatellite) "Спутник" else "Схема",
+            description = stringResource(
+                if (isSatellite) {
+                    Res.string.map_control_switch_to_scheme_cd
+                } else {
+                    Res.string.map_control_switch_to_satellite_cd
+                },
+            ),
+            stateLabel = stringResource(
+                if (isSatellite) {
+                    Res.string.map_layer_satellite
+                } else {
+                    Res.string.map_layer_scheme
+                },
+            ),
             containerColor = if (isSatellite) colorScheme.primaryContainer else colorScheme.surface,
             contentColor = if (isSatellite) colorScheme.onPrimaryContainer else colorScheme.onSurface,
             borderColor = if (isSatellite) {
@@ -114,12 +143,20 @@ public fun MapFloatingControls(
 
         MapControlButton(
             icon = DownloadIcon,
-            description = if (isOfflineCached) {
-                "Офлайн-карта кампуса"
-            } else {
-                "Скачать офлайн-карту кампуса"
-            },
-            stateLabel = if (isOfflineCached) "Скачана" else "Не скачана",
+            description = stringResource(
+                if (isOfflineCached) {
+                    Res.string.map_offline_title
+                } else {
+                    Res.string.map_control_offline_download_cd
+                },
+            ),
+            stateLabel = stringResource(
+                if (isOfflineCached) {
+                    Res.string.map_control_offline_cached_state
+                } else {
+                    Res.string.map_control_offline_not_cached_state
+                },
+            ),
             onClick = onOpenOffline,
             badge = if (isOfflineCached) {
                 {
@@ -139,12 +176,20 @@ public fun MapFloatingControls(
 
         MapControlButton(
             icon = LocateIcon,
-            description = if (hasLocation) {
-                "Показать моё местоположение"
-            } else {
-                "Местоположение недоступно"
-            },
-            stateLabel = if (hasLocation) "Геолокация активна" else "Нет данных геолокации",
+            description = stringResource(
+                if (hasLocation) {
+                    Res.string.map_control_locate_me_cd
+                } else {
+                    Res.string.map_control_location_unavailable_cd
+                },
+            ),
+            stateLabel = stringResource(
+                if (hasLocation) {
+                    Res.string.map_control_location_active_state
+                } else {
+                    Res.string.map_control_location_none_state
+                },
+            ),
             contentColor = if (hasLocation) {
                 colorScheme.primary
             } else {
@@ -178,7 +223,7 @@ private fun ZoomCapsule(
         Column(modifier = Modifier.fillMaxWidth()) {
             CapsuleIconSlot(
                 icon = ZoomInIcon,
-                description = "Приблизить карту",
+                description = stringResource(Res.string.map_control_zoom_in_cd),
                 tint = colorScheme.onSurface,
                 onClick = onZoomIn,
             )
@@ -188,7 +233,7 @@ private fun ZoomCapsule(
             )
             CapsuleIconSlot(
                 icon = ZoomOutIcon,
-                description = "Отдалить карту",
+                description = stringResource(Res.string.map_control_zoom_out_cd),
                 tint = colorScheme.onSurface,
                 onClick = onZoomOut,
             )

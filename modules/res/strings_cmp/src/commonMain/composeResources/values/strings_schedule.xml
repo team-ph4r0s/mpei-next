@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Schedule search & headers -->
+    <string name="sched_title">Расписание</string>
+    <string name="sched_action_cancel">Отмена</string>
+    <string name="sched_action_retry">Повторить</string>
+    <string name="sched_action_refresh">Обновить</string>
+    <string name="sched_action_reset_filters">Сбросить фильтры</string>
+    <string name="sched_search_empty_hint">Введите номер группы (например, А-01-22) или фамилию преподавателя, чтобы открыть расписание.</string>
+    <string name="sched_search_field_label">Группа или преподаватель</string>
+    <string name="sched_cd_clear_search">Очистить поиск</string>
+    <string name="sched_search_error_title">Ошибка поиска</string>
+    <string name="sched_search_no_results_subtitle">Проверьте написание номера группы или фамилии преподавателя.</string>
+    <string name="sched_favorites_header">Избранное</string>
+    <string name="sched_cd_add_favorite">Добавить в избранное</string>
+    <string name="sched_cd_remove_favorite">Убрать из избранного</string>
+    <string name="sched_cd_refresh_schedule">Обновить расписание</string>
+    <string name="sched_cd_change_schedule">Сменить расписание</string>
+    <string name="sched_cd_previous_week">Предыдущая неделя</string>
+    <string name="sched_cd_next_week">Следующая неделя</string>
+    <string name="sched_type_group">Группа</string>
+    <string name="sched_type_person">Преподаватель</string>
+
+    <!-- View modes & banners -->
+    <string name="sched_mode_day">День</string>
+    <string name="sched_mode_week">Неделя</string>
+    <string name="sched_offline_banner">Нет сети, показана сохранённая копия</string>
+
+    <!-- Errors & empty states -->
+    <string name="sched_error_load_title">Не удалось загрузить расписание</string>
+    <string name="sched_error_load_message">Проверьте подключение к сети и попробуйте снова.</string>
+    <string name="sched_empty_not_found_title">Ничего не найдено</string>
+    <string name="sched_empty_week_data_title">Нет данных за неделю</string>
+    <string name="sched_empty_week_data_subtitle">Попробуйте выбрать другую неделю или обновить расписание.</string>
+    <string name="sched_empty_no_classes_title">Занятий нет</string>
+    <string name="sched_empty_week_pending_subtitle">На этой неделе пока нет данных.</string>
+    <string name="sched_empty_day_free_subtitle">Можно отдохнуть</string>
+    <string name="sched_empty_day_filtered_subtitle">По выбранным фильтрам в этот день занятий нет.</string>
+    <string name="sched_empty_week_free_subtitle">На этой неделе можно отдохнуть.</string>
+    <string name="sched_empty_week_filtered_subtitle">По выбранным фильтрам на этой неделе занятий нет.</string>
+
+    <!-- Week titles & date formatting -->
+    <string name="sched_week_this">Эта неделя</string>
+    <string name="sched_week_offset">Неделя %1$s</string>
+    <string name="sched_week_studying">%1$d-я неделя</string>
+    <string name="sched_week_non_studying">Каникулы / сессия</string>
+    <string name="sched_date_range_same_month">%1$d–%2$d %3$s</string>
+    <string name="sched_date_range_diff_months">%1$d %2$s – %3$d %4$s</string>
+    <string name="sched_day_title">%1$s, %2$d %3$s</string>
+
+    <!-- Weekdays (short) -->
+    <string name="sched_weekday_short_mon">Пн</string>
+    <string name="sched_weekday_short_tue">Вт</string>
+    <string name="sched_weekday_short_wed">Ср</string>
+    <string name="sched_weekday_short_thu">Чт</string>
+    <string name="sched_weekday_short_fri">Пт</string>
+    <string name="sched_weekday_short_sat">Сб</string>
+    <string name="sched_weekday_short_sun">Вс</string>
+
+    <!-- Weekdays (full) -->
+    <string name="sched_weekday_full_mon">Понедельник</string>
+    <string name="sched_weekday_full_tue">Вторник</string>
+    <string name="sched_weekday_full_wed">Среда</string>
+    <string name="sched_weekday_full_thu">Четверг</string>
+    <string name="sched_weekday_full_fri">Пятница</string>
+    <string name="sched_weekday_full_sat">Суббота</string>
+    <string name="sched_weekday_full_sun">Воскресенье</string>
+
+    <!-- Months (genitive in Russian / full in English) -->
+    <string name="sched_month_gen_jan">января</string>
+    <string name="sched_month_gen_feb">февраля</string>
+    <string name="sched_month_gen_mar">марта</string>
+    <string name="sched_month_gen_apr">апреля</string>
+    <string name="sched_month_gen_may">мая</string>
+    <string name="sched_month_gen_jun">июня</string>
+    <string name="sched_month_gen_jul">июля</string>
+    <string name="sched_month_gen_aug">августа</string>
+    <string name="sched_month_gen_sep">сентября</string>
+    <string name="sched_month_gen_oct">октября</string>
+    <string name="sched_month_gen_nov">ноября</string>
+    <string name="sched_month_gen_dec">декабря</string>
+
+    <!-- Months (short) -->
+    <string name="sched_month_short_jan">янв</string>
+    <string name="sched_month_short_feb">фев</string>
+    <string name="sched_month_short_mar">мар</string>
+    <string name="sched_month_short_apr">апр</string>
+    <string name="sched_month_short_may">мая</string>
+    <string name="sched_month_short_jun">июн</string>
+    <string name="sched_month_short_jul">июл</string>
+    <string name="sched_month_short_aug">авг</string>
+    <string name="sched_month_short_sep">сен</string>
+    <string name="sched_month_short_oct">окт</string>
+    <string name="sched_month_short_nov">ноя</string>
+    <string name="sched_month_short_dec">дек</string>
+
+    <!-- Day selector accessibility -->
+    <string name="sched_cd_day_today_with_classes">%1$s, сегодня, есть занятия</string>
+    <string name="sched_cd_day_today_no_classes">%1$s, сегодня, занятий нет</string>
+    <string name="sched_cd_day_with_classes">%1$s, есть занятия</string>
+    <string name="sched_cd_day_no_classes">%1$s, занятий нет</string>
+
+    <!-- Filter bar -->
+    <string name="sched_filter_reset">Сбросить</string>
+    <string name="sched_filter_all">Все</string>
+    <string name="sched_filter_lecture">Лекции</string>
+    <string name="sched_filter_practice">Практики</string>
+    <string name="sched_filter_lab">Лаб.</string>
+    <string name="sched_filter_lab_cd">Лабораторные</string>
+    <string name="sched_filter_exam">Экзамены</string>
+    <string name="sched_filter_online">Онлайн</string>
+    <string name="sched_subgroup_label">Подгруппа %1$s</string>
+
+    <!-- Weekly timeline grid -->
+    <string name="sched_grid_empty_title">На этой неделе занятий нет</string>
+    <string name="sched_grid_empty_subtitle">Выберите другую неделю или обновите расписание</string>
+    <string name="sched_grid_corner_slot">Пара</string>
+    <string name="sched_grid_custom_slot">Доп.</string>
+    <string name="sched_grid_cell_extra">%1$s, ещё занятий: %2$d</string>
+
+    <!-- Teacher workload card -->
+    <string name="sched_workload_title">Нагрузка на неделю</string>
+    <string name="sched_workload_academic_hours">%1$d ак. ч.</string>
+    <string name="sched_workload_days">%1$d дн.</string>
+    <string name="sched_workload_lectures">Лекции: %1$d</string>
+    <string name="sched_workload_practices">Практики: %1$d</string>
+    <string name="sched_workload_labs">Лаб.: %1$d</string>
+    <string name="sched_workload_other">Прочее: %1$d</string>
+    <string name="sched_workload_groups">Групп: %1$d</string>
+</resources>

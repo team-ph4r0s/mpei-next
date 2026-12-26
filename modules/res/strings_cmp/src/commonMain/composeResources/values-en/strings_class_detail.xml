@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Class detail sheet -->
+    <string name="cdet_notes_label">Notes</string>
+    <string name="cdet_notes_open">Open</string>
+    <string name="cdet_notes_add">Add</string>
+    <string name="cdet_open_in_bars">Open in BARS</string>
+    <string name="cdet_default_class_type">Class</string>
+    <string name="cdet_email_copied">Email copied</string>
+    <string name="cdet_cd_close">Close</string>
+    <string name="cdet_lesson_number">Period %1$d</string>
+    <string name="cdet_section_location">Room</string>
+    <string name="cdet_section_link_single">Online link</string>
+    <string name="cdet_section_link_multiple">Online links</string>
+    <string name="cdet_link_fallback_indexed">Online link %1$d</string>
+    <string name="cdet_section_group_single">Group</string>
+    <string name="cdet_section_group_multiple">Groups</string>
+    <string name="cdet_section_lecturer_single">Teacher</string>
+    <string name="cdet_section_lecturer_multiple">Teachers</string>
+    <string name="cdet_section_details">Details</string>
+    <string name="cdet_notes_empty_hint">Add an assignment or reminder for this class.</string>
+    <string name="cdet_notes_count_zero">No notes</string>
+
+    <!-- Schedule preview sheet -->
+    <string name="cdet_preview_set_primary">Set as primary</string>
+    <string name="cdet_preview_add_favorite">Add to favorites</string>
+    <string name="cdet_preview_in_favorites">In favorites</string>
+    <string name="cdet_preview_error_not_found">Schedule not found in MPEI database. Check the group name or surname.</string>
+    <string name="cdet_preview_error_generic">Could not load schedule. Check your network connection.</string>
+    <string name="cdet_preview_cd_close">Close preview</string>
+    <string name="cdet_preview_cd_prev_week">Previous week</string>
+    <string name="cdet_preview_cd_next_week">Next week</string>
+    <string name="cdet_preview_offline_banner">Offline. Showing saved copy</string>
+    <string name="cdet_preview_error_title">Could not load schedule</string>
+    <string name="cdet_preview_retry">Retry</string>
+    <string name="cdet_preview_empty_week_title">No data for this week</string>
+    <string name="cdet_preview_empty_week_subtitle">Try selecting another week.</string>
+    <string name="cdet_preview_empty_day_title">No classes</string>
+    <string name="cdet_preview_empty_day_subtitle">No classes scheduled for this day.</string>
+    <string name="cdet_preview_week_current">Current week</string>
+    <string name="cdet_preview_week_plus">Week +%1$d</string>
+    <string name="cdet_preview_week_offset">Week %1$d</string>
+    <string name="cdet_preview_week_studying">Week %1$d</string>
+    <string name="cdet_preview_week_non_studying">Break / exams</string>
+
+    <!-- Plurals -->
+    <plurals name="cdet_notes_count">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+</resources>

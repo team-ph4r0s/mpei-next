@@ -22,6 +22,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.map_action_retry
+import kekmech.ru.res_strings_cmp.map_offline_action_cancel
+import kekmech.ru.res_strings_cmp.map_offline_action_clear_cache
+import kekmech.ru.res_strings_cmp.map_offline_action_download
+import kekmech.ru.res_strings_cmp.map_offline_action_update
+import kekmech.ru.res_strings_cmp.map_offline_attribution
+import kekmech.ru.res_strings_cmp.map_offline_coverage
+import kekmech.ru.res_strings_cmp.map_offline_downloaded
+import kekmech.ru.res_strings_cmp.map_offline_downloaded_before_error
+import kekmech.ru.res_strings_cmp.map_offline_downloaded_session
+import kekmech.ru.res_strings_cmp.map_offline_error_default
+import kekmech.ru.res_strings_cmp.map_offline_layer
+import kekmech.ru.res_strings_cmp.map_offline_progress_state
+import kekmech.ru.res_strings_cmp.map_offline_saved_on_device
+import kekmech.ru.res_strings_cmp.map_offline_saved_tiles
+import kekmech.ru.res_strings_cmp.map_offline_size_kb
+import kekmech.ru.res_strings_cmp.map_offline_size_mb
+import kekmech.ru.res_strings_cmp.map_offline_size_mb_decimal
+import kekmech.ru.res_strings_cmp.map_offline_tiles_estimate
+import kekmech.ru.res_strings_cmp.map_offline_title
+import org.jetbrains.compose.resources.stringResource
 
 private val SheetHorizontalPadding = 20.dp
 private val SheetBottomPadding = 24.dp
@@ -34,9 +56,6 @@ private const val TABULAR_NUMERALS = "tnum"
 private const val BYTES_PER_KB = 1024L
 private const val BYTES_PER_MB = 1024L * 1024L
 private const val TENTHS_FACTOR = 10L
-
-private const val COVERAGE_TEXT = "Кампус МЭИ в Лефортово (масштабы 15–18)"
-private const val ATTRIBUTION_TEXT = "Данные карт: OpenStreetMap contributors / Esri"
 
 /**
  * Modal bottom sheet presenting Lefortovo campus offline map coverage, current cache usage,
@@ -91,7 +110,7 @@ public fun OfflineMapSheet(
             HorizontalDivider(color = colorScheme.outlineVariant)
 
             Text(
-                text = ATTRIBUTION_TEXT,
+                text = stringResource(Res.string.map_offline_attribution),
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.onSurfaceVariant,
             )
@@ -105,13 +124,13 @@ private fun SheetHeader(layerName: String) {
     val typography = MaterialTheme.typography
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = "Офлайн-карта кампуса",
+            text = stringResource(Res.string.map_offline_title),
             style = typography.titleLarge,
             color = colorScheme.onSurface,
         )
         if (layerName.isNotBlank()) {
             Text(
-                text = "Слой: $layerName",
+                text = stringResource(Res.string.map_offline_layer, layerName),
                 style = typography.bodyMedium,
                 color = colorScheme.onSurfaceVariant,
             )
@@ -130,17 +149,17 @@ private fun OfflineSummarySection(
     )
     Column(verticalArrangement = Arrangement.spacedBy(SummarySpacing)) {
         Text(
-            text = COVERAGE_TEXT,
+            text = stringResource(Res.string.map_offline_coverage),
             style = MaterialTheme.typography.bodyMedium,
             color = colorScheme.onSurface,
         )
         Text(
-            text = "Тайлов: $estimatedTileCount (обычно 8–14 МБ)",
+            text = stringResource(Res.string.map_offline_tiles_estimate, estimatedTileCount),
             style = tabularBody,
             color = colorScheme.onSurfaceVariant,
         )
         Text(
-            text = "Сохранено на устройстве: ${formatByteSize(cachedBytes)}",
+            text = stringResource(Res.string.map_offline_saved_on_device, formatByteSize(cachedBytes)),
             style = tabularBody,
             color = colorScheme.onSurfaceVariant,
         )
@@ -193,7 +212,7 @@ private fun IdleActions(
                 .fillMaxWidth()
                 .heightIn(min = ButtonMinHeight),
         ) {
-            Text(text = "Скачать карту кампуса")
+            Text(text = stringResource(Res.string.map_offline_action_download))
         }
         if (hasCache) {
             OutlinedButton(
@@ -202,7 +221,7 @@ private fun IdleActions(
                     .fillMaxWidth()
                     .heightIn(min = ButtonMinHeight),
             ) {
-                Text(text = "Очистить кэш")
+                Text(text = stringResource(Res.string.map_offline_action_clear_cache))
             }
         }
     }
@@ -223,6 +242,12 @@ private fun DownloadingContent(
         0f
     }
 
+    val progressStateDescription = stringResource(
+        Res.string.map_offline_progress_state,
+        state.done,
+        state.total,
+    )
+
     Column(verticalArrangement = Arrangement.spacedBy(ItemSpacing)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -235,7 +260,7 @@ private fun DownloadingContent(
                 color = colorScheme.onSurface,
             )
             Text(
-                text = "Загружено: ${formatByteSize(state.bytes)}",
+                text = stringResource(Res.string.map_offline_downloaded, formatByteSize(state.bytes)),
                 style = tabularBody,
                 color = colorScheme.onSurfaceVariant,
             )
@@ -245,7 +270,7 @@ private fun DownloadingContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics {
-                    stateDescription = "${state.done} из ${state.total}"
+                    stateDescription = progressStateDescription
                 },
         )
         OutlinedButton(
@@ -254,7 +279,7 @@ private fun DownloadingContent(
                 .fillMaxWidth()
                 .heightIn(min = ButtonMinHeight),
         ) {
-            Text(text = "Отменить")
+            Text(text = stringResource(Res.string.map_offline_action_cancel))
         }
     }
 }
@@ -271,13 +296,13 @@ private fun CompletedContent(
     Column(verticalArrangement = Arrangement.spacedBy(ItemSpacing)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Сохранено: ${state.total} тайлов",
+                text = stringResource(Res.string.map_offline_saved_tiles, state.total),
                 style = typography.titleSmall.copy(fontFeatureSettings = TABULAR_NUMERALS),
                 color = colorScheme.primary,
             )
             if (state.bytes > 0L) {
                 Text(
-                    text = "Загружено за сессию: ${formatByteSize(state.bytes)}",
+                    text = stringResource(Res.string.map_offline_downloaded_session, formatByteSize(state.bytes)),
                     style = typography.bodySmall.copy(fontFeatureSettings = TABULAR_NUMERALS),
                     color = colorScheme.onSurfaceVariant,
                 )
@@ -289,7 +314,7 @@ private fun CompletedContent(
                 .fillMaxWidth()
                 .heightIn(min = ButtonMinHeight),
         ) {
-            Text(text = "Обновить")
+            Text(text = stringResource(Res.string.map_offline_action_update))
         }
         OutlinedButton(
             onClick = onClearCache,
@@ -297,7 +322,7 @@ private fun CompletedContent(
                 .fillMaxWidth()
                 .heightIn(min = ButtonMinHeight),
         ) {
-            Text(text = "Очистить кэш")
+            Text(text = stringResource(Res.string.map_offline_action_clear_cache))
         }
     }
 }
@@ -309,7 +334,7 @@ private fun ErrorContent(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    val errorText = state.message.ifBlank { "Не удалось загрузить карту кампуса" }
+    val errorText = state.message.ifBlank { stringResource(Res.string.map_offline_error_default) }
 
     Column(verticalArrangement = Arrangement.spacedBy(ItemSpacing)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -320,7 +345,7 @@ private fun ErrorContent(
             )
             if (state.total > 0) {
                 Text(
-                    text = "Загружено до ошибки: ${state.done} / ${state.total}",
+                    text = stringResource(Res.string.map_offline_downloaded_before_error, state.done, state.total),
                     style = typography.bodySmall.copy(fontFeatureSettings = TABULAR_NUMERALS),
                     color = colorScheme.onSurfaceVariant,
                 )
@@ -332,20 +357,25 @@ private fun ErrorContent(
                 .fillMaxWidth()
                 .heightIn(min = ButtonMinHeight),
         ) {
-            Text(text = "Повторить")
+            Text(text = stringResource(Res.string.map_action_retry))
         }
     }
 }
 
+@Composable
 private fun formatByteSize(bytes: Long): String {
-    if (bytes <= 0L) return "0 МБ"
+    if (bytes <= 0L) return stringResource(Res.string.map_offline_size_mb, 0)
     if (bytes < BYTES_PER_MB) {
         val kb = ((bytes + BYTES_PER_KB - 1L) / BYTES_PER_KB).coerceAtLeast(1L)
-        if (kb >= BYTES_PER_KB) return "1 МБ"
-        return "$kb КБ"
+        if (kb >= BYTES_PER_KB) return stringResource(Res.string.map_offline_size_mb, 1)
+        return stringResource(Res.string.map_offline_size_kb, kb)
     }
     val tenths = (bytes * TENTHS_FACTOR + BYTES_PER_MB / 2L) / BYTES_PER_MB
     val whole = tenths / TENTHS_FACTOR
     val frac = tenths % TENTHS_FACTOR
-    return if (frac == 0L) "$whole МБ" else "$whole,$frac МБ"
+    return if (frac == 0L) {
+        stringResource(Res.string.map_offline_size_mb, whole)
+    } else {
+        stringResource(Res.string.map_offline_size_mb_decimal, whole, frac)
+    }
 }

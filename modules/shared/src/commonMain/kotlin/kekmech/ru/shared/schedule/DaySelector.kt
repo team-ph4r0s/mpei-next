@@ -30,11 +30,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_schedule_shared.Day
 import kekmech.ru.feature_schedule_shared.Week
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.sched_cd_day_no_classes
+import kekmech.ru.res_strings_cmp.sched_cd_day_today_no_classes
+import kekmech.ru.res_strings_cmp.sched_cd_day_today_with_classes
+import kekmech.ru.res_strings_cmp.sched_cd_day_with_classes
+import kekmech.ru.res_strings_cmp.sched_weekday_short_fri
+import kekmech.ru.res_strings_cmp.sched_weekday_short_mon
+import kekmech.ru.res_strings_cmp.sched_weekday_short_sat
+import kekmech.ru.res_strings_cmp.sched_weekday_short_sun
+import kekmech.ru.res_strings_cmp.sched_weekday_short_thu
+import kekmech.ru.res_strings_cmp.sched_weekday_short_tue
+import kekmech.ru.res_strings_cmp.sched_weekday_short_wed
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
-private val DAY_SHORT_NAMES = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
 private val RowHorizontalPadding = 8.dp
 private val RowVerticalPadding = 4.dp
 private val ItemVerticalPadding = 4.dp
@@ -88,7 +100,7 @@ private fun DaySelectorItem(
     val palette = MpeixTheme.palette
     val hasClasses = day.classes.isNotEmpty()
     val isEmptySunday = day.date.dayOfWeek == DayOfWeek.SUNDAY && !hasClasses && !isSelected && !isToday
-    val dayShortName = DAY_SHORT_NAMES[day.date.dayOfWeek.ordinal]
+    val dayShortName = weekdayShortName(day.date.dayOfWeek)
     val description = dayAccessibilityDescription(day.date, isToday = isToday, hasClasses = hasClasses)
 
     val labelColor = when {
@@ -168,12 +180,29 @@ private fun DaySelectorItem(
     }
 }
 
+@Composable
+internal fun weekdayShortName(dayOfWeek: DayOfWeek): String = when (dayOfWeek) {
+    DayOfWeek.MONDAY -> stringResource(Res.string.sched_weekday_short_mon)
+    DayOfWeek.TUESDAY -> stringResource(Res.string.sched_weekday_short_tue)
+    DayOfWeek.WEDNESDAY -> stringResource(Res.string.sched_weekday_short_wed)
+    DayOfWeek.THURSDAY -> stringResource(Res.string.sched_weekday_short_thu)
+    DayOfWeek.FRIDAY -> stringResource(Res.string.sched_weekday_short_fri)
+    DayOfWeek.SATURDAY -> stringResource(Res.string.sched_weekday_short_sat)
+    DayOfWeek.SUNDAY -> stringResource(Res.string.sched_weekday_short_sun)
+}
+
+@Composable
 private fun dayAccessibilityDescription(
     date: LocalDate,
     isToday: Boolean,
     hasClasses: Boolean,
-): String = buildString {
-    append(dayTitle(date))
-    if (isToday) append(", сегодня")
-    append(if (hasClasses) ", есть занятия" else ", занятий нет")
+): String {
+    val title = dayTitle(date)
+    val res = when {
+        isToday && hasClasses -> Res.string.sched_cd_day_today_with_classes
+        isToday -> Res.string.sched_cd_day_today_no_classes
+        hasClasses -> Res.string.sched_cd_day_with_classes
+        else -> Res.string.sched_cd_day_no_classes
+    }
+    return stringResource(res, title)
 }

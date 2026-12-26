@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common actions -->
+    <string name="rooms_action_back">Назад</string>
+    <string name="rooms_action_retry">Повторить</string>
+    <string name="rooms_action_refresh">Обновить</string>
+    <string name="rooms_action_refresh_schedule">Обновить расписание</string>
+    <string name="rooms_action_clear_search">Очистить поиск</string>
+    <string name="rooms_action_reset_filters">Сбросить фильтры</string>
+
+    <!-- Free auditoriums screen -->
+    <string name="rooms_free_title">Свободные аудитории</string>
+    <string name="rooms_today">Сегодня</string>
+    <string name="rooms_tomorrow">Завтра</string>
+    <string name="rooms_search_placeholder">Номер или тип аудитории</string>
+    <string name="rooms_filter_computer">Компьютеры</string>
+    <string name="rooms_filter_media">Проектор/медиа</string>
+    <string name="rooms_badge_computer">ПК</string>
+    <string name="rooms_badge_media">Медиа</string>
+    <string name="rooms_error_title">Ошибка загрузки</string>
+    <string name="rooms_error_load_failed">Не удалось загрузить данные. Проверьте подключение к интернету</string>
+    <string name="rooms_empty_buildings_title">Корпуса не найдены</string>
+    <string name="rooms_empty_buildings_subtitle">Не удалось получить список корпусов. Попробуйте обновить.</string>
+    <string name="rooms_empty_select_building_title">Выберите корпус</string>
+    <string name="rooms_empty_select_building_subtitle">Нажмите на корпус выше, чтобы посмотреть свободные аудитории.</string>
+    <string name="rooms_empty_filtered_title">Ничего не найдено</string>
+    <string name="rooms_empty_filtered_subtitle">Попробуйте изменить запрос или сбросить фильтры оборудования.</string>
+    <string name="rooms_empty_no_free_title">Нет свободных аудиторий</string>
+    <string name="rooms_empty_no_free_subtitle">В выбранное время все аудитории корпуса заняты. Попробуйте другую пару или дату.</string>
+    <string name="rooms_free_count">Свободно: %1$d</string>
+    <string name="rooms_free_until">Свободна до %1$s</string>
+    <string name="rooms_free_all_day">Свободна до конца дня</string>
+    <string name="rooms_capacity_one">%1$d место</string>
+    <string name="rooms_capacity_few">%1$d места</string>
+    <string name="rooms_capacity_many">%1$d мест</string>
+
+    <!-- Auditorium schedule screen -->
+    <string name="rooms_schedule_default_title">Аудитория</string>
+    <string name="rooms_schedule_error_title">Не удалось загрузить расписание</string>
+    <string name="rooms_schedule_error_default_message">Проверьте подключение к сети и попробуйте снова.</string>
+    <string name="rooms_cd_previous_week">Предыдущая неделя</string>
+    <string name="rooms_cd_next_week">Следующая неделя</string>
+    <string name="rooms_schedule_empty_no_data_title">Нет данных за неделю</string>
+    <string name="rooms_schedule_empty_no_data_subtitle">Попробуйте выбрать другую неделю или обновить расписание.</string>
+    <string name="rooms_schedule_empty_week_title">На этой неделе занятий нет</string>
+    <string name="rooms_schedule_empty_week_subtitle">В этой аудитории нет запланированных занятий.</string>
+    <string name="rooms_schedule_empty_day_title">Занятий нет</string>
+    <string name="rooms_schedule_empty_day_subtitle">В этот день аудитория свободна.</string>
+    <string name="rooms_week_current">Текущая неделя</string>
+    <string name="rooms_week_offset_positive">Неделя +%1$d</string>
+    <string name="rooms_week_offset_negative">Неделя %1$d</string>
+    <string name="rooms_week_studying">%1$d-я неделя</string>
+    <string name="rooms_week_non_studying">Каникулы / сессия</string>
+
+    <!-- Month names (genitive) -->
+    <string name="rooms_month_gen_jan">января</string>
+    <string name="rooms_month_gen_feb">февраля</string>
+    <string name="rooms_month_gen_mar">марта</string>
+    <string name="rooms_month_gen_apr">апреля</string>
+    <string name="rooms_month_gen_may">мая</string>
+    <string name="rooms_month_gen_jun">июня</string>
+    <string name="rooms_month_gen_jul">июля</string>
+    <string name="rooms_month_gen_aug">августа</string>
+    <string name="rooms_month_gen_sep">сентября</string>
+    <string name="rooms_month_gen_oct">октября</string>
+    <string name="rooms_month_gen_nov">ноября</string>
+    <string name="rooms_month_gen_dec">декабря</string>
+
+    <!-- Month names (short) -->
+    <string name="rooms_month_short_jan">янв</string>
+    <string name="rooms_month_short_feb">фев</string>
+    <string name="rooms_month_short_mar">мар</string>
+    <string name="rooms_month_short_apr">апр</string>
+    <string name="rooms_month_short_may">мая</string>
+    <string name="rooms_month_short_jun">июн</string>
+    <string name="rooms_month_short_jul">июл</string>
+    <string name="rooms_month_short_aug">авг</string>
+    <string name="rooms_month_short_sep">сен</string>
+    <string name="rooms_month_short_oct">окт</string>
+    <string name="rooms_month_short_nov">ноя</string>
+    <string name="rooms_month_short_dec">дек</string>
+</resources>

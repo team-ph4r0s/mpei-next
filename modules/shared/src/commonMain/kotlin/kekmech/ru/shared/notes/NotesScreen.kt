@@ -60,6 +60,29 @@ import androidx.compose.ui.unit.dp
 import kekmech.ru.ext_datetime.moscowDate
 import kekmech.ru.feature_notes_shared.Note
 import kekmech.ru.feature_notes_shared.NotesController
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.notes_action_cancel
+import kekmech.ru.res_strings_cmp.notes_action_delete
+import kekmech.ru.res_strings_cmp.notes_action_reset_search
+import kekmech.ru.res_strings_cmp.notes_action_save
+import kekmech.ru.res_strings_cmp.notes_action_undo
+import kekmech.ru.res_strings_cmp.notes_cd_clear_search
+import kekmech.ru.res_strings_cmp.notes_cd_delete
+import kekmech.ru.res_strings_cmp.notes_cd_mark_completed
+import kekmech.ru.res_strings_cmp.notes_cd_mark_incomplete
+import kekmech.ru.res_strings_cmp.notes_deleted_snackbar
+import kekmech.ru.res_strings_cmp.notes_empty_for_schedule_subtitle
+import kekmech.ru.res_strings_cmp.notes_empty_for_schedule_title
+import kekmech.ru.res_strings_cmp.notes_field_label
+import kekmech.ru.res_strings_cmp.notes_no_schedule_subtitle
+import kekmech.ru.res_strings_cmp.notes_no_schedule_title
+import kekmech.ru.res_strings_cmp.notes_search_empty_subtitle
+import kekmech.ru.res_strings_cmp.notes_search_empty_title
+import kekmech.ru.res_strings_cmp.notes_search_placeholder
+import kekmech.ru.res_strings_cmp.notes_section_past
+import kekmech.ru.res_strings_cmp.notes_section_upcoming
+import kekmech.ru.res_strings_cmp.notes_state_completed
+import kekmech.ru.res_strings_cmp.notes_state_incomplete
 import kekmech.ru.shared.schedule.dayTitle
 import kekmech.ru.shared.schedule.formatTime
 import kekmech.ru.ui_icons.MpeiIcons
@@ -67,6 +90,7 @@ import kekmech.ru.ui_shimmer.MpeiEmptyState
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private val ScreenHorizontalPadding = 16.dp
 private val ScreenTopPadding = 12.dp
@@ -138,13 +162,15 @@ public fun NotesScreen(
         upcoming to past
     }
 
+    val deletedSnackbarMessage = stringResource(Res.string.notes_deleted_snackbar)
+    val undoActionLabel = stringResource(Res.string.notes_action_undo)
     val deleteWithUndo: (Note) -> Unit = { target ->
         controller.delete(target)
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
-                message = "Заметка удалена",
-                actionLabel = "Отменить",
+                message = deletedSnackbarMessage,
+                actionLabel = undoActionLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -196,15 +222,15 @@ public fun NotesScreen(
             when {
                 scheduleName.isNullOrBlank() -> NotesEmptyContainer {
                     MpeiEmptyState(
-                        title = "Расписание не выбрано",
-                        subtitle = "Выберите группу или преподавателя на вкладке «Расписание».",
+                        title = stringResource(Res.string.notes_no_schedule_title),
+                        subtitle = stringResource(Res.string.notes_no_schedule_subtitle),
                         icon = { EmptyNotesIcon() },
                     )
                 }
                 notes.isEmpty() && searchQuery.isEmpty() -> NotesEmptyContainer {
                     MpeiEmptyState(
-                        title = "Заметок для $scheduleName пока нет",
-                        subtitle = "Чтобы добавить заметку, нажмите на пару в расписании.",
+                        title = stringResource(Res.string.notes_empty_for_schedule_title, scheduleName),
+                        subtitle = stringResource(Res.string.notes_empty_for_schedule_subtitle),
                         icon = { EmptyNotesIcon() },
                     )
                 }
@@ -217,23 +243,25 @@ public fun NotesScreen(
                     when {
                         notes.isEmpty() -> NotesEmptyContainer {
                             MpeiEmptyState(
-                                title = "Заметок для $scheduleName пока нет",
-                                subtitle = "Чтобы добавить заметку, нажмите на пару в расписании.",
-                                actionLabel = "Сбросить поиск",
+                                title = stringResource(Res.string.notes_empty_for_schedule_title, scheduleName),
+                                subtitle = stringResource(Res.string.notes_empty_for_schedule_subtitle),
+                                actionLabel = stringResource(Res.string.notes_action_reset_search),
                                 onAction = { searchQuery = "" },
                                 icon = { EmptyNotesIcon() },
                             )
                         }
                         filteredNotes.isEmpty() -> NotesEmptyContainer {
                             MpeiEmptyState(
-                                title = "По запросу ничего не найдено",
-                                subtitle = "По запросу «$trimmedQuery» заметок нет.",
-                                actionLabel = "Сбросить поиск",
+                                title = stringResource(Res.string.notes_search_empty_title),
+                                subtitle = stringResource(Res.string.notes_search_empty_subtitle, trimmedQuery),
+                                actionLabel = stringResource(Res.string.notes_action_reset_search),
                                 onAction = { searchQuery = "" },
                                 icon = { EmptySearchIcon() },
                             )
                         }
                         else -> {
+                            val upcomingSectionTitle = stringResource(Res.string.notes_section_upcoming)
+                            val pastSectionTitle = stringResource(Res.string.notes_section_past)
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(
@@ -244,7 +272,7 @@ public fun NotesScreen(
                             ) {
                                 noteSection(
                                     key = "header_actual",
-                                    title = "Актуальные",
+                                    title = upcomingSectionTitle,
                                     count = actualNotes.size,
                                     emphasized = true,
                                     items = actualNotes,
@@ -254,7 +282,7 @@ public fun NotesScreen(
                                 )
                                 noteSection(
                                     key = "header_past",
-                                    title = "Прошедшие",
+                                    title = pastSectionTitle,
                                     count = pastNotes.size,
                                     emphasized = false,
                                     items = pastNotes,
@@ -355,7 +383,7 @@ private fun NotesSearchField(
         textStyle = typography.paragraphNormal.copy(color = palette.content),
         placeholder = {
             Text(
-                text = "Поиск по тексту или предмету",
+                text = stringResource(Res.string.notes_search_placeholder),
                 style = typography.paragraphNormal,
                 color = palette.contentDisabled,
                 maxLines = 1,
@@ -378,7 +406,7 @@ private fun NotesSearchField(
                 ) {
                     Icon(
                         imageVector = MpeiIcons.Close,
-                        contentDescription = "Очистить поиск",
+                        contentDescription = stringResource(Res.string.notes_cd_clear_search),
                         tint = palette.contentVariant,
                         modifier = Modifier.size(ActionIconSize),
                     )
@@ -460,6 +488,13 @@ private fun NoteListItem(
     val bodyColor = if (completed) palette.contentDisabled else palette.contentVariant
     val titleDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None
 
+    val completionStateDescription = stringResource(
+        if (completed) Res.string.notes_state_completed else Res.string.notes_state_incomplete,
+    )
+    val completionActionDescription = stringResource(
+        if (completed) Res.string.notes_cd_mark_incomplete else Res.string.notes_cd_mark_completed,
+    )
+
     Surface(
         onClick = onClick,
         modifier = Modifier
@@ -482,12 +517,8 @@ private fun NoteListItem(
                     .size(MinTouchTarget)
                     .semantics {
                         role = Role.Checkbox
-                        stateDescription = if (completed) "Выполнена" else "Не выполнена"
-                        contentDescription = if (completed) {
-                            "Снять отметку выполнения"
-                        } else {
-                            "Отметить заметку выполненной"
-                        }
+                        stateDescription = completionStateDescription
+                        contentDescription = completionActionDescription
                     },
             ) {
                 CompletionCircle(completed = completed)
@@ -527,7 +558,7 @@ private fun NoteListItem(
             ) {
                 Icon(
                     imageVector = MpeiIcons.Delete,
-                    contentDescription = "Удалить заметку",
+                    contentDescription = stringResource(Res.string.notes_cd_delete),
                     tint = palette.contentVariant,
                     modifier = Modifier.size(ActionIconSize),
                 )
@@ -663,7 +694,7 @@ private fun EditNoteDialog(
                 textStyle = typography.paragraphNormal.copy(color = palette.content),
                 label = {
                     Text(
-                        text = "Заметка",
+                        text = stringResource(Res.string.notes_field_label),
                         style = typography.labelNormal,
                     )
                 },
@@ -694,7 +725,7 @@ private fun EditNoteDialog(
                     modifier = Modifier.heightIn(min = MinTouchTarget),
                 ) {
                     Text(
-                        text = "Удалить",
+                        text = stringResource(Res.string.notes_action_delete),
                         style = typography.labelBig,
                         color = palette.error,
                         maxLines = 1,
@@ -707,7 +738,7 @@ private fun EditNoteDialog(
                     modifier = Modifier.heightIn(min = MinTouchTarget),
                 ) {
                     Text(
-                        text = "Отмена",
+                        text = stringResource(Res.string.notes_action_cancel),
                         style = typography.labelBig,
                         color = palette.contentVariant,
                         maxLines = 1,
@@ -719,7 +750,7 @@ private fun EditNoteDialog(
                     modifier = Modifier.heightIn(min = MinTouchTarget),
                 ) {
                     Text(
-                        text = "Сохранить",
+                        text = stringResource(Res.string.notes_action_save),
                         style = typography.labelBig,
                         color = palette.primary,
                         maxLines = 1,

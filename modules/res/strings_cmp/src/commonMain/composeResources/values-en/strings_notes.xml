@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes_deleted_snackbar">Note deleted</string>
+    <string name="notes_action_undo">Undo</string>
+    <string name="notes_no_schedule_title">No schedule selected</string>
+    <string name="notes_no_schedule_subtitle">Select a group or teacher on the Schedule tab.</string>
+    <string name="notes_empty_for_schedule_title">No notes for %1$s yet</string>
+    <string name="notes_empty_for_schedule_subtitle">Tap a class in your schedule to add a note.</string>
+    <string name="notes_action_reset_search">Reset search</string>
+    <string name="notes_search_empty_title">No matching notes</string>
+    <string name="notes_search_empty_subtitle">No notes found for “%1$s”.</string>
+    <string name="notes_section_upcoming">Upcoming</string>
+    <string name="notes_section_past">Past</string>
+    <string name="notes_search_placeholder">Search by text or subject</string>
+    <string name="notes_cd_clear_search">Clear search</string>
+    <string name="notes_state_completed">Completed</string>
+    <string name="notes_state_incomplete">Not completed</string>
+    <string name="notes_cd_mark_incomplete">Mark as incomplete</string>
+    <string name="notes_cd_mark_completed">Mark note as completed</string>
+    <string name="notes_cd_delete">Delete note</string>
+    <string name="notes_cd_edit">Edit note</string>
+    <string name="notes_cd_close">Close</string>
+    <string name="notes_cd_dismiss_banner">Dismiss notification</string>
+    <string name="notes_field_label">Note</string>
+    <string name="notes_edit_field_label">Note text</string>
+    <string name="notes_new_field_label">New note</string>
+    <string name="notes_new_field_placeholder">For example, bring the report for defense</string>
+    <string name="notes_action_add">Add</string>
+    <string name="notes_action_delete">Delete</string>
+    <string name="notes_action_cancel">Cancel</string>
+    <string name="notes_action_save">Save</string>
+    <string name="notes_class_empty_title">No notes yet</string>
+    <string name="notes_class_empty_subtitle">Jot down an assignment, a question for the teacher, or what to bring to class.</string>
+</resources>
