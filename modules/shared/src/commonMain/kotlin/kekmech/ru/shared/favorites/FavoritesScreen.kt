@@ -55,12 +55,33 @@ import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_schedule_shared.FavoriteSchedules
 import kekmech.ru.feature_schedule_shared.ScheduleType
 import kekmech.ru.feature_schedule_shared.SelectedSchedule
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.fav_action_cancel
+import kekmech.ru.res_strings_cmp.fav_action_delete
+import kekmech.ru.res_strings_cmp.fav_action_edit_description
+import kekmech.ru.res_strings_cmp.fav_action_move_down
+import kekmech.ru.res_strings_cmp.fav_action_move_up
+import kekmech.ru.res_strings_cmp.fav_action_save
+import kekmech.ru.res_strings_cmp.fav_active_badge
+import kekmech.ru.res_strings_cmp.fav_add_schedule
+import kekmech.ru.res_strings_cmp.fav_edit_description_label
+import kekmech.ru.res_strings_cmp.fav_edit_description_placeholder
+import kekmech.ru.res_strings_cmp.fav_edit_description_supporting
+import kekmech.ru.res_strings_cmp.fav_edit_dialog_title
+import kekmech.ru.res_strings_cmp.fav_empty_subtitle
+import kekmech.ru.res_strings_cmp.fav_empty_title
+import kekmech.ru.res_strings_cmp.fav_removed_snackbar
+import kekmech.ru.res_strings_cmp.fav_screen_title
+import kekmech.ru.res_strings_cmp.fav_type_group
+import kekmech.ru.res_strings_cmp.fav_type_person
+import kekmech.ru.res_strings_cmp.fav_undo
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiPrimaryButton
 import kekmech.ru.ui_kit_topappbar.TopAppBar
 import kekmech.ru.ui_shimmer.MpeiEmptyState
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private val ScreenHorizontalPadding = 16.dp
 private val ListVerticalPadding = 12.dp
@@ -81,8 +102,6 @@ private val SnackbarCornerRadius = 10.dp
 private const val ActiveBorderAlpha = 0.5f
 private const val FlipRotationDegrees = 180f
 private const val MaxDescriptionLength = 120
-private const val ScreenTitle = "Избранные расписания"
-private const val AddScheduleLabel = "Добавить расписание"
 
 @Immutable
 private data class FavoriteItem(
@@ -131,7 +150,7 @@ public fun FavoritesScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = ScreenTitle,
+                title = stringResource(Res.string.fav_screen_title),
                 navigationIcon = { BackIconButton(onBack) },
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 showDivider = true,
@@ -170,6 +189,8 @@ public fun FavoritesScreen(
                     items = items,
                     key = { _, item -> scheduleKey(item.schedule) },
                 ) { index, item ->
+                    val removedMessage = stringResource(Res.string.fav_removed_snackbar, item.schedule.name)
+                    val undoLabel = stringResource(Res.string.fav_undo)
                     FavoriteScheduleCard(
                         item = item,
                         isActive = selected != null && sameSchedule(item.schedule, selected),
@@ -193,8 +214,8 @@ public fun FavoritesScreen(
                             coroutineScope.launch {
                                 snackbarHostState.currentSnackbarData?.dismiss()
                                 val result = snackbarHostState.showSnackbar(
-                                    message = "Удалено: ${item.schedule.name}",
-                                    actionLabel = "Отменить",
+                                    message = removedMessage,
+                                    actionLabel = undoLabel,
                                     duration = SnackbarDuration.Short,
                                 )
                                 if (result == SnackbarResult.ActionPerformed) {
@@ -226,8 +247,8 @@ private fun EmptyFavoritesContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         MpeiEmptyState(
-            title = "В избранном пока пусто",
-            subtitle = "Добавьте группу или преподавателя, чтобы быстро переключаться между расписаниями.",
+            title = stringResource(Res.string.fav_empty_title),
+            subtitle = stringResource(Res.string.fav_empty_subtitle),
             icon = {
                 Icon(
                     imageVector = MpeiIcons.Bookmark,
@@ -238,7 +259,7 @@ private fun EmptyFavoritesContent(
             },
         )
         MpeiPrimaryButton(
-            text = AddScheduleLabel,
+            text = stringResource(Res.string.fav_add_schedule),
             onClick = onAddSchedule,
             modifier = Modifier.fillMaxWidth(),
             leadingIcon = {
@@ -268,7 +289,7 @@ private fun AddScheduleFooter(
                 .padding(horizontal = ScreenHorizontalPadding, vertical = FooterVerticalPadding),
         ) {
             MpeiPrimaryButton(
-                text = AddScheduleLabel,
+                text = stringResource(Res.string.fav_add_schedule),
                 onClick = onAddSchedule,
                 modifier = Modifier.fillMaxWidth(),
                 leadingIcon = {
@@ -303,8 +324,8 @@ private fun FavoriteScheduleCard(
         ScheduleType.PERSON -> MpeiIcons.Person
     }
     val typeLabel = when (item.schedule.type) {
-        ScheduleType.GROUP -> "Группа"
-        ScheduleType.PERSON -> "Преподаватель"
+        ScheduleType.GROUP -> stringResource(Res.string.fav_type_group)
+        ScheduleType.PERSON -> stringResource(Res.string.fav_type_person)
     }
 
     Surface(
@@ -413,7 +434,7 @@ private fun ActiveBadge() {
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
         Text(
-            text = "Активно",
+            text = stringResource(Res.string.fav_active_badge),
             style = MpeixTheme.typography.labelNormal,
             color = palette.onPrimaryContainer,
             maxLines = 1,
@@ -444,7 +465,7 @@ private fun FavoriteCardActions(
         ) {
             Icon(
                 imageVector = MpeiIcons.ChevronDown,
-                contentDescription = "Переместить вверх",
+                contentDescription = stringResource(Res.string.fav_action_move_up),
                 tint = if (canMoveUp) palette.contentVariant else palette.contentDisabled,
                 modifier = Modifier
                     .size(ActionIconSize)
@@ -458,7 +479,7 @@ private fun FavoriteCardActions(
         ) {
             Icon(
                 imageVector = MpeiIcons.ChevronDown,
-                contentDescription = "Переместить вниз",
+                contentDescription = stringResource(Res.string.fav_action_move_down),
                 tint = if (canMoveDown) palette.contentVariant else palette.contentDisabled,
                 modifier = Modifier.size(ActionIconSize),
             )
@@ -470,7 +491,7 @@ private fun FavoriteCardActions(
         ) {
             Icon(
                 imageVector = MpeiIcons.Edit,
-                contentDescription = "Изменить описание",
+                contentDescription = stringResource(Res.string.fav_action_edit_description),
                 tint = palette.contentVariant,
                 modifier = Modifier.size(ActionIconSize),
             )
@@ -481,7 +502,7 @@ private fun FavoriteCardActions(
         ) {
             Icon(
                 imageVector = MpeiIcons.Delete,
-                contentDescription = "Удалить из избранного",
+                contentDescription = stringResource(Res.string.fav_action_delete),
                 tint = palette.error,
                 modifier = Modifier.size(ActionIconSize),
             )
@@ -517,7 +538,7 @@ private fun EditDescriptionDialog(
         tonalElevation = 0.dp,
         title = {
             Text(
-                text = "Описание расписания",
+                text = stringResource(Res.string.fav_edit_dialog_title),
                 style = MpeixTheme.typography.header4,
             )
         },
@@ -535,9 +556,9 @@ private fun EditDescriptionDialog(
                             draft = value
                         }
                     },
-                    label = { Text("Описание") },
-                    placeholder = { Text("Например: основная группа") },
-                    supportingText = { Text("Оставьте пустым, чтобы убрать описание") },
+                    label = { Text(stringResource(Res.string.fav_edit_description_label)) },
+                    placeholder = { Text(stringResource(Res.string.fav_edit_description_placeholder)) },
+                    supportingText = { Text(stringResource(Res.string.fav_edit_description_supporting)) },
                     minLines = 2,
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth(),
@@ -556,7 +577,7 @@ private fun EditDescriptionDialog(
         confirmButton = {
             TextButton(onClick = { onSave(draft) }) {
                 Text(
-                    text = "Сохранить",
+                    text = stringResource(Res.string.fav_action_save),
                     style = MpeixTheme.typography.labelBig,
                     color = palette.primary,
                 )
@@ -565,7 +586,7 @@ private fun EditDescriptionDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = "Отмена",
+                    text = stringResource(Res.string.fav_action_cancel),
                     style = MpeixTheme.typography.labelBig,
                     color = palette.contentVariant,
                 )

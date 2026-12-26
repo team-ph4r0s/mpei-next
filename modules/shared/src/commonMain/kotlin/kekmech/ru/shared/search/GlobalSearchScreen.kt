@@ -61,6 +61,39 @@ import kekmech.ru.feature_notes_shared.NotesController
 import kekmech.ru.feature_schedule_shared.ScheduleType
 import kekmech.ru.feature_schedule_shared.SearchResult
 import kekmech.ru.feature_schedule_shared.SelectedSchedule
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.search_action_back
+import kekmech.ru.res_strings_cmp.search_action_clear
+import kekmech.ru.res_strings_cmp.search_action_retry
+import kekmech.ru.res_strings_cmp.search_category_all
+import kekmech.ru.res_strings_cmp.search_category_campus
+import kekmech.ru.res_strings_cmp.search_category_groups
+import kekmech.ru.res_strings_cmp.search_category_notes
+import kekmech.ru.res_strings_cmp.search_category_teachers
+import kekmech.ru.res_strings_cmp.search_empty_campus_subtitle
+import kekmech.ru.res_strings_cmp.search_empty_campus_title
+import kekmech.ru.res_strings_cmp.search_empty_initial_subtitle
+import kekmech.ru.res_strings_cmp.search_empty_initial_title
+import kekmech.ru.res_strings_cmp.search_empty_no_results_subtitle
+import kekmech.ru.res_strings_cmp.search_empty_no_results_title
+import kekmech.ru.res_strings_cmp.search_empty_notes_subtitle
+import kekmech.ru.res_strings_cmp.search_empty_notes_title
+import kekmech.ru.res_strings_cmp.search_empty_too_short_subtitle
+import kekmech.ru.res_strings_cmp.search_empty_too_short_title
+import kekmech.ru.res_strings_cmp.search_error_load_failed
+import kekmech.ru.res_strings_cmp.search_error_not_found
+import kekmech.ru.res_strings_cmp.search_error_title
+import kekmech.ru.res_strings_cmp.search_field_placeholder
+import kekmech.ru.res_strings_cmp.search_inline_error_title
+import kekmech.ru.res_strings_cmp.search_marker_building
+import kekmech.ru.res_strings_cmp.search_marker_food
+import kekmech.ru.res_strings_cmp.search_marker_hostel
+import kekmech.ru.res_strings_cmp.search_marker_structure
+import kekmech.ru.res_strings_cmp.search_result_group
+import kekmech.ru.res_strings_cmp.search_result_note
+import kekmech.ru.res_strings_cmp.search_result_teacher
+import kekmech.ru.res_strings_cmp.search_select_schedule_cd
+import kekmech.ru.res_strings_cmp.search_title
 import kekmech.ru.shared.schedule.dayTitle
 import kekmech.ru.shared.schedule.formatTime
 import kekmech.ru.ui_icons.MpeiIcons
@@ -69,6 +102,8 @@ import kekmech.ru.ui_shimmer.MpeiEmptyState
 import kekmech.ru.ui_shimmer.MpeiErrorState
 import kekmech.ru.ui_shimmer.MpeiSkeletonCard
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val ScreenHorizontalPadding = 16.dp
 private val SearchTopPadding = 12.dp
@@ -97,7 +132,10 @@ private const val MinNetworkQueryLength = 2
 private const val SkeletonCount = 3
 private const val InlineSkeletonCount = 2
 private const val NotePreviewMaxLines = 2
-private const val ScreenTitle = "Поиск"
+// Domain error messages returned by GlobalSearchController.describeError (kept outside UI copy).
+private const val ControllerErrorNotFound = "Расписание не найдено"
+private const val ControllerErrorLoadFailed =
+    "Не удалось загрузить данные. Проверьте подключение к интернету"
 
 /**
  * Global search across groups, teachers, campus places, and personal notes.
@@ -143,7 +181,7 @@ public fun GlobalSearchScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = ScreenTitle,
+                title = stringResource(Res.string.search_title),
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
@@ -151,7 +189,7 @@ public fun GlobalSearchScreen(
                     ) {
                         Icon(
                             imageVector = MpeiIcons.Back,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(Res.string.search_action_back),
                             tint = palette.content,
                         )
                     }
@@ -189,9 +227,9 @@ public fun GlobalSearchScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     MpeiErrorState(
-                        title = "Ошибка поиска",
-                        message = state.error,
-                        retryLabel = "Повторить",
+                        title = stringResource(Res.string.search_error_title),
+                        message = localizedSearchError(state.error),
+                        retryLabel = stringResource(Res.string.search_action_retry),
                         onRetry = controller::retry,
                         icon = {
                             Icon(
@@ -247,7 +285,7 @@ private fun GlobalSearchField(
         textStyle = typography.paragraphNormal.copy(color = palette.content),
         placeholder = {
             Text(
-                text = "Группа, преподаватель, корпус или заметка",
+                text = stringResource(Res.string.search_field_placeholder),
                 style = typography.paragraphNormal,
                 color = palette.contentDisabled,
                 maxLines = 1,
@@ -270,7 +308,7 @@ private fun GlobalSearchField(
                 ) {
                     Icon(
                         imageVector = MpeiIcons.Close,
-                        contentDescription = "Очистить поиск",
+                        contentDescription = stringResource(Res.string.search_action_clear),
                         tint = palette.contentVariant,
                         modifier = Modifier.size(ActionIconSize),
                     )
@@ -378,8 +416,8 @@ private fun SearchEmptyView(
     ) {
         when {
             trimmedQuery.isEmpty() && category == SearchCategory.NOTES -> MpeiEmptyState(
-                title = "Введите запрос",
-                subtitle = "Поиск ищет по названию предмета и тексту заметок.",
+                title = stringResource(Res.string.search_empty_notes_title),
+                subtitle = stringResource(Res.string.search_empty_notes_subtitle),
                 icon = {
                     Icon(
                         imageVector = MpeiIcons.Note,
@@ -390,9 +428,9 @@ private fun SearchEmptyView(
                 },
             )
             trimmedQuery.isEmpty() && category == SearchCategory.CAMPUS -> MpeiEmptyState(
-                title = "Места кампуса не загружены",
-                subtitle = "Проверьте подключение к интернету и попробуйте снова.",
-                actionLabel = "Повторить",
+                title = stringResource(Res.string.search_empty_campus_title),
+                subtitle = stringResource(Res.string.search_empty_campus_subtitle),
+                actionLabel = stringResource(Res.string.search_action_retry),
                 onAction = onRetry,
                 icon = {
                     Icon(
@@ -404,8 +442,8 @@ private fun SearchEmptyView(
                 },
             )
             trimmedQuery.isEmpty() -> MpeiEmptyState(
-                title = "Начните ввод",
-                subtitle = "Введите не менее 2 символов, чтобы найти группу, преподавателя, корпус или заметку.",
+                title = stringResource(Res.string.search_empty_initial_title),
+                subtitle = stringResource(Res.string.search_empty_initial_subtitle, MinNetworkQueryLength),
                 icon = {
                     Icon(
                         imageVector = MpeiIcons.Search,
@@ -417,8 +455,8 @@ private fun SearchEmptyView(
             )
             trimmedQuery.length < MinNetworkQueryLength &&
                 (category == SearchCategory.GROUPS || category == SearchCategory.TEACHERS) -> MpeiEmptyState(
-                title = "Слишком короткий запрос",
-                subtitle = "Введите минимум 2 символа для поиска расписаний.",
+                title = stringResource(Res.string.search_empty_too_short_title),
+                subtitle = stringResource(Res.string.search_empty_too_short_subtitle, MinNetworkQueryLength),
                 icon = {
                     Icon(
                         imageVector = MpeiIcons.Search,
@@ -429,9 +467,9 @@ private fun SearchEmptyView(
                 },
             )
             else -> MpeiEmptyState(
-                title = "Ничего не найдено",
-                subtitle = "По запросу «$trimmedQuery» результатов нет.",
-                actionLabel = "Очистить поиск",
+                title = stringResource(Res.string.search_empty_no_results_title),
+                subtitle = stringResource(Res.string.search_empty_no_results_subtitle, trimmedQuery),
+                actionLabel = stringResource(Res.string.search_action_clear),
                 onAction = onClearQuery,
                 icon = {
                     Icon(
@@ -483,9 +521,9 @@ private fun SearchResultsList(
         } else if (isNetworkCategory && state.error != null) {
             item(key = "inline_error") {
                 MpeiErrorState(
-                    title = "Не удалось загрузить расписания",
-                    message = state.error,
-                    retryLabel = "Повторить",
+                    title = stringResource(Res.string.search_inline_error_title),
+                    message = localizedSearchError(state.error),
+                    retryLabel = stringResource(Res.string.search_action_retry),
                     onRetry = onRetry,
                 )
             }
@@ -495,7 +533,7 @@ private fun SearchResultsList(
         if (showGroups) {
             scheduleSection(
                 sectionKey = "groups",
-                title = "Группы",
+                titleRes = Res.string.search_category_groups,
                 results = state.groups,
                 addTopSpacing = hasSectionBefore,
                 onPreviewSchedule = onPreviewSchedule,
@@ -506,7 +544,7 @@ private fun SearchResultsList(
         if (showTeachers) {
             scheduleSection(
                 sectionKey = "teachers",
-                title = "Преподаватели",
+                titleRes = Res.string.search_category_teachers,
                 results = state.teachers,
                 addTopSpacing = hasSectionBefore,
                 onPreviewSchedule = onPreviewSchedule,
@@ -534,7 +572,7 @@ private fun SearchResultsList(
 
 private fun LazyListScope.scheduleSection(
     sectionKey: String,
-    title: String,
+    titleRes: StringResource,
     results: List<SearchResult>,
     addTopSpacing: Boolean,
     onPreviewSchedule: (SelectedSchedule) -> Unit,
@@ -542,7 +580,7 @@ private fun LazyListScope.scheduleSection(
 ) {
     item(key = "header_$sectionKey") {
         SearchSectionHeader(
-            title = title,
+            title = stringResource(titleRes),
             count = results.size,
             modifier = if (addTopSpacing) Modifier.padding(top = SectionTopPadding) else Modifier,
         )
@@ -567,7 +605,7 @@ private fun LazyListScope.campusSection(
 ) {
     item(key = "header_campus") {
         SearchSectionHeader(
-            title = "Кампус",
+            title = stringResource(Res.string.search_category_campus),
             count = markers.size,
             modifier = if (addTopSpacing) Modifier.padding(top = SectionTopPadding) else Modifier,
         )
@@ -590,7 +628,7 @@ private fun LazyListScope.notesSection(
 ) {
     item(key = "header_notes") {
         SearchSectionHeader(
-            title = "Заметки",
+            title = stringResource(Res.string.search_category_notes),
             count = notes.size,
             modifier = if (addTopSpacing) Modifier.padding(top = SectionTopPadding) else Modifier,
         )
@@ -655,7 +693,9 @@ private fun ScheduleResultCard(
     val typography = MpeixTheme.typography
     val isGroup = result.type == ScheduleType.GROUP
     val icon = if (isGroup) MpeiIcons.Group else MpeiIcons.Person
-    val fallbackSubtitle = if (isGroup) "Группа" else "Преподаватель"
+    val fallbackSubtitle = stringResource(
+        if (isGroup) Res.string.search_result_group else Res.string.search_result_teacher,
+    )
     val subtitle = result.description.ifBlank { fallbackSubtitle }
 
     SearchResultCardShell(
@@ -670,7 +710,7 @@ private fun ScheduleResultCard(
             ) {
                 Icon(
                     imageVector = MpeiIcons.Check,
-                    contentDescription = "Выбрать расписание ${result.name}",
+                    contentDescription = stringResource(Res.string.search_select_schedule_cd, result.name),
                     tint = palette.primary,
                     modifier = Modifier.size(ActionIconSize),
                 )
@@ -744,7 +784,7 @@ private fun NoteResultCard(
 
     SearchResultCardShell(
         icon = MpeiIcons.Note,
-        iconContentDescription = "Заметка",
+        iconContentDescription = stringResource(Res.string.search_result_note),
         onClick = onClick,
     ) {
         Text(
@@ -848,18 +888,32 @@ private fun ResultIconBadge(
     }
 }
 
-private fun SearchCategory.label(): String = when (this) {
-    SearchCategory.ALL -> "Все"
-    SearchCategory.GROUPS -> "Группы"
-    SearchCategory.TEACHERS -> "Преподаватели"
-    SearchCategory.CAMPUS -> "Кампус"
-    SearchCategory.NOTES -> "Заметки"
+@Composable
+private fun localizedSearchError(rawError: String?): String? = when (rawError) {
+    null -> null
+    ControllerErrorNotFound -> stringResource(Res.string.search_error_not_found)
+    ControllerErrorLoadFailed -> stringResource(Res.string.search_error_load_failed)
+    else -> rawError
 }
 
-private fun markerTypeLabel(type: MarkerType): String = when (type) {
-    MarkerType.FOOD -> "Еда"
-    MarkerType.BUILDING -> "Корпус"
-    MarkerType.HOSTEL -> "Общежитие"
-    MarkerType.STRUCTURE -> "Кафедра"
-    MarkerType.OTHER, MarkerType.UNDEFINED -> "Кампус"
-}
+@Composable
+private fun SearchCategory.label(): String = stringResource(
+    when (this) {
+        SearchCategory.ALL -> Res.string.search_category_all
+        SearchCategory.GROUPS -> Res.string.search_category_groups
+        SearchCategory.TEACHERS -> Res.string.search_category_teachers
+        SearchCategory.CAMPUS -> Res.string.search_category_campus
+        SearchCategory.NOTES -> Res.string.search_category_notes
+    },
+)
+
+@Composable
+private fun markerTypeLabel(type: MarkerType): String = stringResource(
+    when (type) {
+        MarkerType.FOOD -> Res.string.search_marker_food
+        MarkerType.BUILDING -> Res.string.search_marker_building
+        MarkerType.HOSTEL -> Res.string.search_marker_hostel
+        MarkerType.STRUCTURE -> Res.string.search_marker_structure
+        MarkerType.OTHER, MarkerType.UNDEFINED -> Res.string.search_category_campus
+    },
+)

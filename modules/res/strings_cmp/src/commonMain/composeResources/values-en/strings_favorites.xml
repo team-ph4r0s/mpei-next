@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fav_screen_title">Favorite schedules</string>
+    <string name="fav_add_schedule">Add schedule</string>
+    <string name="fav_removed_snackbar">Removed: %1$s</string>
+    <string name="fav_undo">Undo</string>
+    <string name="fav_empty_title">No favorites yet</string>
+    <string name="fav_empty_subtitle">Add a group or teacher to quickly switch between schedules.</string>
+    <string name="fav_type_group">Group</string>
+    <string name="fav_type_person">Teacher</string>
+    <string name="fav_active_badge">Active</string>
+    <string name="fav_action_move_up">Move up</string>
+    <string name="fav_action_move_down">Move down</string>
+    <string name="fav_action_edit_description">Edit description</string>
+    <string name="fav_action_delete">Remove from favorites</string>
+    <string name="fav_edit_dialog_title">Schedule description</string>
+    <string name="fav_edit_description_label">Description</string>
+    <string name="fav_edit_description_placeholder">For example: main group</string>
+    <string name="fav_edit_description_supporting">Leave empty to remove the description</string>
+    <string name="fav_action_save">Save</string>
+    <string name="fav_action_cancel">Cancel</string>
+</resources>

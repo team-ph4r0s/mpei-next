@@ -37,9 +37,21 @@ import kekmech.ru.feature_notes_shared.Note
 import kekmech.ru.feature_notes_shared.NotesController
 import kekmech.ru.feature_schedule_shared.Classes
 import kekmech.ru.feature_schedule_shared.ClassesType
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.shell_class_notes_action
+import kekmech.ru.res_strings_cmp.shell_class_notes_count_short
+import kekmech.ru.res_strings_cmp.shell_class_online
+import kekmech.ru.res_strings_cmp.shell_class_type_consultation
+import kekmech.ru.res_strings_cmp.shell_class_type_course
+import kekmech.ru.res_strings_cmp.shell_class_type_default
+import kekmech.ru.res_strings_cmp.shell_class_type_exam
+import kekmech.ru.res_strings_cmp.shell_class_type_lab
+import kekmech.ru.res_strings_cmp.shell_class_type_lecture
+import kekmech.ru.res_strings_cmp.shell_class_type_practice
 import kekmech.ru.shared.schedule.formatTime
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private val CardCornerRadius = 12.dp
 private val CardBorderWidth = 1.dp
@@ -57,7 +69,6 @@ private val MinNoteTouchTarget = 48.dp
 private const val TABULAR_NUMERALS = "tnum"
 private const val TIME_SEPARATOR = "\u2013"
 private const val META_SEPARATOR = " \u00B7 "
-private const val NOTES_ACTION_LABEL = "Заметки"
 
 private data class TypeBadgeColors(
     val foreground: Color,
@@ -342,7 +353,7 @@ private fun OnlineBadge() {
             modifier = Modifier.size(OnlineIconSize),
         )
         Text(
-            text = "Онлайн",
+            text = stringResource(Res.string.shell_class_online),
             style = MpeixTheme.typography.labelNormal.copy(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.sp,
@@ -360,7 +371,8 @@ private fun TypeBadge(
     colors: TypeBadgeColors,
     modifier: Modifier = Modifier,
 ) {
-    val label = typeTitle(classes.type, classes.rawType).ifBlank { "Занятие" }
+    val label = typeTitle(classes.type, classes.rawType)
+        .ifBlank { stringResource(Res.string.shell_class_type_default) }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(BadgeCornerRadius))
@@ -408,7 +420,11 @@ private fun NotePreviewBlock(
     ) {
         Icon(
             imageVector = MpeiIcons.Note,
-            contentDescription = if (onClick != null) NOTES_ACTION_LABEL else null,
+            contentDescription = if (onClick != null) {
+                stringResource(Res.string.shell_class_notes_action)
+            } else {
+                null
+            },
             tint = palette.contentVariant,
             modifier = Modifier.size(NoteIconSize),
         )
@@ -433,7 +449,7 @@ private fun NotePreviewBlock(
                     .padding(horizontal = 6.dp, vertical = 2.dp),
             ) {
                 Text(
-                    text = "$noteCount зам.",
+                    text = stringResource(Res.string.shell_class_notes_count_short, noteCount),
                     style = MpeixTheme.typography.numericSmall.copy(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -468,7 +484,7 @@ private fun AddNoteActionRow(onClick: () -> Unit) {
             modifier = Modifier.size(NoteIconSize),
         )
         Text(
-            text = NOTES_ACTION_LABEL,
+            text = stringResource(Res.string.shell_class_notes_action),
             style = MpeixTheme.typography.labelNormal.copy(fontWeight = FontWeight.Medium),
             color = palette.contentVariant,
             maxLines = 1,
@@ -476,13 +492,14 @@ private fun AddNoteActionRow(onClick: () -> Unit) {
     }
 }
 
+@Composable
 internal fun typeTitle(type: ClassesType, raw: String?): String = when (type) {
-    ClassesType.LECTURE -> "Лекция"
-    ClassesType.PRACTICE -> "Практика"
-    ClassesType.LAB -> "Лабораторная"
-    ClassesType.COURSE -> "Курсовая"
-    ClassesType.EXAM -> "Экзамен"
-    ClassesType.CONSULTATION -> "Консультация"
+    ClassesType.LECTURE -> stringResource(Res.string.shell_class_type_lecture)
+    ClassesType.PRACTICE -> stringResource(Res.string.shell_class_type_practice)
+    ClassesType.LAB -> stringResource(Res.string.shell_class_type_lab)
+    ClassesType.COURSE -> stringResource(Res.string.shell_class_type_course)
+    ClassesType.EXAM -> stringResource(Res.string.shell_class_type_exam)
+    ClassesType.CONSULTATION -> stringResource(Res.string.shell_class_type_consultation)
     ClassesType.UNDEFINED -> raw.orEmpty()
 }
 

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profile & Settings -->
+    <string name="prof_title">Profile</string>
+    <string name="prof_section_profile">Profile</string>
+    <string name="prof_role_title">University role</string>
+    <string name="prof_role_description">Helps tailor schedule flows and tips</string>
+    <string name="prof_role_student">Student</string>
+    <string name="prof_role_staff">Staff</string>
+
+    <!-- Appearance & Language -->
+    <string name="prof_section_appearance">Appearance</string>
+    <string name="prof_theme_title">Theme</string>
+    <string name="prof_theme_description">Light, dark, OLED, or match system settings</string>
+    <string name="prof_theme_system">System</string>
+    <string name="prof_theme_light">Light</string>
+    <string name="prof_theme_dark">Dark</string>
+    <string name="prof_theme_oled">OLED</string>
+    <string name="prof_language_title">Language</string>
+    <string name="prof_language_description">Saved locally and applied to supported strings</string>
+    <string name="prof_language_system">System</string>
+    <string name="prof_language_ru">Russian</string>
+    <string name="prof_language_en">English</string>
+
+    <!-- Data & Schedule -->
+    <string name="prof_section_data_schedule">Data &amp; schedule</string>
+    <string name="prof_export_schedule_title">Export schedule (.ics)</string>
+    <string name="prof_export_schedule_subtitle_ready">Save the current week and share the file</string>
+    <string name="prof_export_schedule_subtitle_empty">Select a group or teacher first</string>
+    <string name="prof_clear_cache_title">Clear cache</string>
+    <string name="prof_clear_cache_subtitle">Remove saved offline week copies</string>
+    <string name="prof_clear_cache_dialog_title">Clear schedule cache?</string>
+    <string name="prof_clear_cache_dialog_message">Saved offline weeks will be deleted. Favorites, notes, and your selected group will stay.</string>
+    <string name="prof_clear_cache_confirm">Clear</string>
+
+    <!-- Notifications -->
+    <string name="prof_section_notifications">Notifications</string>
+    <string name="prof_change_alerts_title">Schedule changes</string>
+    <string name="prof_change_alerts_subtitle">Alerts when a class in the next three weeks is replaced, canceled, or moved. The system chooses when to check, usually several times a day.</string>
+    <string name="prof_reminders_title">Class reminders</string>
+    <string name="prof_reminders_subtitle">Practical and lab classes. Quiet hours apply from 23:00 to 07:00: reminders are delivered at 07:00.</string>
+    <string name="prof_reminder_day_before">24 hours before</string>
+    <string name="prof_reminder_hours_before">5 hours before</string>
+    <string name="prof_notifications_permission_denied">Notifications for MPEI.Hub are disabled, so reminders will not appear. Enable them in your device notification settings.</string>
+    <string name="prof_reminders_hint_no_schedule">Select a group or teacher on the Schedule tab.</string>
+    <string name="prof_reminders_hint_none">No matching classes in the next three weeks.</string>
+    <string name="prof_reminders_hint_planned">Scheduled reminders: %1$d. They update each time you open the app.</string>
+
+    <!-- BARS -->
+    <string name="prof_section_bars">BARS</string>
+    <string name="prof_bars_logout_title">Sign out of BARS</string>
+    <string name="prof_bars_logout_subtitle">Remove the saved session from this device</string>
+    <string name="prof_bars_logout_dialog_title">Sign out of BARS?</string>
+    <string name="prof_bars_logout_dialog_message">Your current session will be removed from this device. You will need to sign in again to view grades.</string>
+    <string name="prof_bars_logout_confirm">Sign out</string>
+
+    <!-- About -->
+    <string name="prof_section_about">About</string>
+    <string name="prof_about_privacy_title">About &amp; privacy</string>
+    <string name="prof_about_privacy_subtitle">Local data storage, source code, and licenses</string>
+    <string name="prof_repo_title">MPEI.Hub repository</string>
+    <string name="prof_issues_title">Open an Issue or Pull Request</string>
+    <string name="prof_issues_subtitle">Bugs and feature requests</string>
+    <string name="prof_original_repo_title">Original project (MpeiX)</string>
+
+    <!-- Dialog Actions -->
+    <string name="prof_cancel">Cancel</string>
+</resources>

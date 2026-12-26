@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shell profile status messages -->
+    <string name="shell_status_bars_signed_out">Вы вышли из БАРС</string>
+    <string name="shell_status_select_schedule_first">Сначала выберите расписание</string>
+    <string name="shell_status_preparing_file">Подготовка файла...</string>
+    <string name="shell_status_file_ready">Файл готов</string>
+    <string name="shell_status_share_failed">Не удалось поделиться</string>
+    <string name="shell_status_export_failed">Не удалось экспортировать расписание</string>
+    <string name="shell_status_cache_cleared">Кэш очищен</string>
+    <string name="shell_status_cache_clear_failed">Не удалось очистить кэш</string>
+
+    <!-- Class card -->
+    <string name="shell_class_notes_action">Заметки</string>
+    <string name="shell_class_online">Онлайн</string>
+    <string name="shell_class_type_default">Занятие</string>
+    <string name="shell_class_notes_count_short">%1$d зам.</string>
+    <string name="shell_class_type_lecture">Лекция</string>
+    <string name="shell_class_type_practice">Практика</string>
+    <string name="shell_class_type_lab">Лабораторная</string>
+    <string name="shell_class_type_course">Курсовая</string>
+    <string name="shell_class_type_exam">Экзамен</string>
+    <string name="shell_class_type_consultation">Консультация</string>
+</resources>

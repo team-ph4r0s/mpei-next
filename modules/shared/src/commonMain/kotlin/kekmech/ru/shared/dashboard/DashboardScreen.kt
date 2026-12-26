@@ -51,6 +51,37 @@ import kekmech.ru.feature_schedule_shared.formatTimeLeft
 import kekmech.ru.feature_schedule_shared.isLunchTime
 import kekmech.ru.feature_schedule_shared.minutesUntilStart
 import kekmech.ru.feature_schedule_shared.upcomingCaption
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.dash_action_choose_schedule
+import kekmech.ru.res_strings_cmp.dash_action_manage
+import kekmech.ru.res_strings_cmp.dash_action_retry
+import kekmech.ru.res_strings_cmp.dash_action_show_all
+import kekmech.ru.res_strings_cmp.dash_cd_settings
+import kekmech.ru.res_strings_cmp.dash_empty_schedule_subtitle
+import kekmech.ru.res_strings_cmp.dash_empty_schedule_title
+import kekmech.ru.res_strings_cmp.dash_error_schedule_title
+import kekmech.ru.res_strings_cmp.dash_favorites_header
+import kekmech.ru.res_strings_cmp.dash_favorites_subtitle
+import kekmech.ru.res_strings_cmp.dash_lunch_subtitle
+import kekmech.ru.res_strings_cmp.dash_lunch_title
+import kekmech.ru.res_strings_cmp.dash_notes_empty_subtitle
+import kekmech.ru.res_strings_cmp.dash_notes_empty_title
+import kekmech.ru.res_strings_cmp.dash_notes_header
+import kekmech.ru.res_strings_cmp.dash_offline_banner
+import kekmech.ru.res_strings_cmp.dash_schedule_group_title
+import kekmech.ru.res_strings_cmp.dash_schedule_switch_hint
+import kekmech.ru.res_strings_cmp.dash_search_hint
+import kekmech.ru.res_strings_cmp.dash_title_home
+import kekmech.ru.res_strings_cmp.dash_today
+import kekmech.ru.res_strings_cmp.dash_upcoming_caption_in_progress
+import kekmech.ru.res_strings_cmp.dash_upcoming_empty_subtitle
+import kekmech.ru.res_strings_cmp.dash_upcoming_empty_title
+import kekmech.ru.res_strings_cmp.dash_upcoming_header
+import kekmech.ru.res_strings_cmp.dash_upcoming_in_progress
+import kekmech.ru.res_strings_cmp.dash_upcoming_starts_in
+import kekmech.ru.res_strings_cmp.dash_upcoming_until
+import kekmech.ru.res_strings_cmp.dash_week_non_studying
+import kekmech.ru.res_strings_cmp.dash_week_studying
 import kekmech.ru.shared.ClassCard
 import kekmech.ru.shared.NoteCard
 import kekmech.ru.shared.schedule.dayTitle
@@ -61,6 +92,7 @@ import kekmech.ru.ui_shimmer.MpeiErrorState
 import kekmech.ru.ui_shimmer.MpeiSkeletonCard
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.datetime.LocalDateTime
+import org.jetbrains.compose.resources.stringResource
 
 private val ScreenHorizontalPadding = 16.dp
 private val ScreenVerticalPadding = 12.dp
@@ -180,15 +212,19 @@ private fun LazyListScope.noScheduleItems(
     onOpenNotes: () -> Unit,
 ) {
     item(key = "topbar") {
-        TopBar(title = "Главная", subtitle = null, onOpenSettings = onOpenSettings)
+        TopBar(
+            title = stringResource(Res.string.dash_title_home),
+            subtitle = null,
+            onOpenSettings = onOpenSettings,
+        )
     }
     item(key = "search") {
         SearchField(onClick = onOpenSearch)
     }
     item(key = "empty_schedule") {
         MpeiEmptyState(
-            title = "Расписание не выбрано",
-            subtitle = "Выберите группу или преподавателя, чтобы видеть ближайшие пары.",
+            title = stringResource(Res.string.dash_empty_schedule_title),
+            subtitle = stringResource(Res.string.dash_empty_schedule_subtitle),
             icon = {
                 Icon(
                     imageVector = MpeiIcons.Schedule,
@@ -201,7 +237,7 @@ private fun LazyListScope.noScheduleItems(
     }
     item(key = "choose_schedule_cta") {
         PrimaryDashboardButton(
-            text = "Выбрать расписание",
+            text = stringResource(Res.string.dash_action_choose_schedule),
             onClick = onChooseSchedule,
         )
     }
@@ -222,7 +258,11 @@ private fun LazyListScope.loadingItems(
     onOpenSettings: () -> Unit,
 ) {
     item(key = "topbar") {
-        TopBar(title = "Главная", subtitle = null, onOpenSettings = onOpenSettings)
+        TopBar(
+            title = stringResource(Res.string.dash_title_home),
+            subtitle = null,
+            onOpenSettings = onOpenSettings,
+        )
     }
     item(key = "search") {
         SearchField(onClick = onOpenSearch)
@@ -244,7 +284,11 @@ private fun LazyListScope.failedItems(
     onRetry: () -> Unit,
 ) {
     item(key = "topbar") {
-        TopBar(title = "Главная", subtitle = null, onOpenSettings = onOpenSettings)
+        TopBar(
+            title = stringResource(Res.string.dash_title_home),
+            subtitle = null,
+            onOpenSettings = onOpenSettings,
+        )
     }
     item(key = "search") {
         SearchField(onClick = onOpenSearch)
@@ -254,9 +298,9 @@ private fun LazyListScope.failedItems(
     }
     item(key = "error") {
         MpeiErrorState(
-            title = "Не удалось загрузить расписание",
+            title = stringResource(Res.string.dash_error_schedule_title),
             message = message,
-            retryLabel = "Повторить",
+            retryLabel = stringResource(Res.string.dash_action_retry),
             onRetry = onRetry,
             icon = {
                 Icon(
@@ -321,15 +365,15 @@ private fun LazyListScope.contentItems(
 
     item(key = "upcoming_header") {
         SectionHeader(
-            title = "Ближайшие события",
+            title = stringResource(Res.string.dash_upcoming_header),
             subtitle = state.upcoming.firstOrNull()?.let { upcomingCaption(state.today, it.date) },
         )
     }
     if (state.upcoming.isEmpty()) {
         item(key = "upcoming_empty") {
             EmptySectionCard(
-                title = "Пар нет",
-                subtitle = "На ближайшие $UPCOMING_DAYS дней занятий нет",
+                title = stringResource(Res.string.dash_upcoming_empty_title),
+                subtitle = stringResource(Res.string.dash_upcoming_empty_subtitle, UPCOMING_DAYS),
                 icon = MpeiIcons.Calendar,
             )
         }
@@ -341,8 +385,8 @@ private fun LazyListScope.contentItems(
         if (first.inProgress) {
             item(key = "upcoming_countdown") {
                 UpcomingStatusRow(
-                    label = "Идёт сейчас",
-                    value = "до ${formatTime(first.classes.time.end)}",
+                    label = stringResource(Res.string.dash_upcoming_in_progress),
+                    value = stringResource(Res.string.dash_upcoming_until, formatTime(first.classes.time.end)),
                     timeRange = timeRange,
                     active = true,
                 )
@@ -350,7 +394,7 @@ private fun LazyListScope.contentItems(
         } else if (left.isNotEmpty()) {
             item(key = "upcoming_countdown") {
                 UpcomingStatusRow(
-                    label = "Пара начнется через",
+                    label = stringResource(Res.string.dash_upcoming_starts_in),
                     value = left,
                     timeRange = timeRange,
                     active = false,
@@ -372,16 +416,16 @@ private fun LazyListScope.contentItems(
     val actual = NotesController.actual(notes, state.today)
     item(key = "notes_header") {
         SectionHeader(
-            title = "Заметки",
-            action = "Показать все",
+            title = stringResource(Res.string.dash_notes_header),
+            action = stringResource(Res.string.dash_action_show_all),
             onAction = onOpenNotes,
         )
     }
     if (actual.isEmpty()) {
         item(key = "notes_empty") {
             EmptySectionCard(
-                title = "Нет актуальных заметок",
-                subtitle = "Нажмите на любую пару в расписании, чтобы добавить заметку",
+                title = stringResource(Res.string.dash_notes_empty_title),
+                subtitle = stringResource(Res.string.dash_notes_empty_subtitle),
                 icon = MpeiIcons.Note,
             )
         }
@@ -394,9 +438,9 @@ private fun LazyListScope.contentItems(
     if (favorites.isNotEmpty()) {
         item(key = "favorites_header") {
             SectionHeader(
-                title = "Избранные расписания",
-                subtitle = "Нажмите для переключения",
-                action = "Настроить",
+                title = stringResource(Res.string.dash_favorites_header),
+                subtitle = stringResource(Res.string.dash_favorites_subtitle),
+                action = stringResource(Res.string.dash_action_manage),
                 onAction = onOpenFavorites,
             )
         }
@@ -411,9 +455,10 @@ private fun LazyListScope.contentItems(
     }
 }
 
+@Composable
 private fun weekText(week: WeekOfSemester?): String? = when (week) {
-    is WeekOfSemester.Studying -> "Идёт ${week.num}-я учебная неделя"
-    WeekOfSemester.NonStudying -> "Неучебная неделя"
+    is WeekOfSemester.Studying -> stringResource(Res.string.dash_week_studying, week.num)
+    WeekOfSemester.NonStudying -> stringResource(Res.string.dash_week_non_studying)
     null -> null
 }
 
@@ -458,7 +503,7 @@ private fun TopBar(
         ) {
             Icon(
                 imageVector = MpeiIcons.Settings,
-                contentDescription = "Настройки",
+                contentDescription = stringResource(Res.string.dash_cd_settings),
                 tint = palette.contentVariant,
             )
         }
@@ -494,7 +539,7 @@ private fun SearchField(onClick: () -> Unit) {
                 modifier = Modifier.size(BadgeIconSize),
             )
             Text(
-                text = "Искать в МЭИ…",
+                text = stringResource(Res.string.dash_search_hint),
                 style = MpeixTheme.typography.paragraphBig,
                 color = palette.contentVariant,
                 maxLines = 1,
@@ -549,14 +594,18 @@ private fun ScheduleCard(selected: SelectedSchedule, onClick: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = if (selected.type == ScheduleType.GROUP) "Группа ${selected.name}" else selected.name,
+                    text = if (selected.type == ScheduleType.GROUP) {
+                        stringResource(Res.string.dash_schedule_group_title, selected.name)
+                    } else {
+                        selected.name
+                    },
                     style = MpeixTheme.typography.header4,
                     color = palette.content,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "Нажмите, чтобы сменить расписание",
+                    text = stringResource(Res.string.dash_schedule_switch_hint),
                     style = MpeixTheme.typography.labelNormal,
                     color = palette.contentVariant,
                     maxLines = 2,
@@ -597,7 +646,7 @@ private fun OfflineBanner() {
                 modifier = Modifier.size(SmallIconSize),
             )
             Text(
-                text = "Нет сети. Показана сохранённая копия",
+                text = stringResource(Res.string.dash_offline_banner),
                 style = MpeixTheme.typography.labelBig,
                 color = palette.onErrorContainer,
             )
@@ -637,12 +686,12 @@ private fun LunchBanner(onClick: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = "Обеденный перерыв",
+                    text = stringResource(Res.string.dash_lunch_title),
                     style = MpeixTheme.typography.paragraphNormalAccent,
                     color = palette.onSecondaryContainer,
                 )
                 Text(
-                    text = "Найти столовые на карте",
+                    text = stringResource(Res.string.dash_lunch_subtitle),
                     style = MpeixTheme.typography.labelNormal,
                     color = palette.secondary,
                 )
@@ -854,12 +903,16 @@ private fun UpcomingView(
     noteCount: Int,
     onClick: () -> Unit,
 ) {
-    val dayLabel = if (today) "Сегодня" else dayTitle(upcoming.date)
+    val dayLabel = if (today) stringResource(Res.string.dash_today) else dayTitle(upcoming.date)
     ClassCard(
         classes = upcoming.classes,
         note = note,
         noteCount = noteCount,
-        caption = if (upcoming.inProgress) "$dayLabel · идёт сейчас" else dayLabel,
+        caption = if (upcoming.inProgress) {
+            stringResource(Res.string.dash_upcoming_caption_in_progress, dayLabel)
+        } else {
+            dayLabel
+        },
         highlighted = upcoming.inProgress,
         onClick = onClick,
     )

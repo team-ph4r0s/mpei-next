@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fav_screen_title">Избранные расписания</string>
+    <string name="fav_add_schedule">Добавить расписание</string>
+    <string name="fav_removed_snackbar">Удалено: %1$s</string>
+    <string name="fav_undo">Отменить</string>
+    <string name="fav_empty_title">В избранном пока пусто</string>
+    <string name="fav_empty_subtitle">Добавьте группу или преподавателя, чтобы быстро переключаться между расписаниями.</string>
+    <string name="fav_type_group">Группа</string>
+    <string name="fav_type_person">Преподаватель</string>
+    <string name="fav_active_badge">Активно</string>
+    <string name="fav_action_move_up">Переместить вверх</string>
+    <string name="fav_action_move_down">Переместить вниз</string>
+    <string name="fav_action_edit_description">Изменить описание</string>
+    <string name="fav_action_delete">Удалить из избранного</string>
+    <string name="fav_edit_dialog_title">Описание расписания</string>
+    <string name="fav_edit_description_label">Описание</string>
+    <string name="fav_edit_description_placeholder">Например: основная группа</string>
+    <string name="fav_edit_description_supporting">Оставьте пустым, чтобы убрать описание</string>
+    <string name="fav_action_save">Сохранить</string>
+    <string name="fav_action_cancel">Отмена</string>
+</resources>

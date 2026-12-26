@@ -46,6 +46,59 @@ import kekmech.ru.feature_schedule_shared.RemindersController
 import kekmech.ru.lib_settings.AppLanguage
 import kekmech.ru.lib_settings.ThemeMode
 import kekmech.ru.lib_settings.UserRole
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.prof_about_privacy_subtitle
+import kekmech.ru.res_strings_cmp.prof_about_privacy_title
+import kekmech.ru.res_strings_cmp.prof_bars_logout_confirm
+import kekmech.ru.res_strings_cmp.prof_bars_logout_dialog_message
+import kekmech.ru.res_strings_cmp.prof_bars_logout_dialog_title
+import kekmech.ru.res_strings_cmp.prof_bars_logout_subtitle
+import kekmech.ru.res_strings_cmp.prof_bars_logout_title
+import kekmech.ru.res_strings_cmp.prof_cancel
+import kekmech.ru.res_strings_cmp.prof_change_alerts_subtitle
+import kekmech.ru.res_strings_cmp.prof_change_alerts_title
+import kekmech.ru.res_strings_cmp.prof_clear_cache_confirm
+import kekmech.ru.res_strings_cmp.prof_clear_cache_dialog_message
+import kekmech.ru.res_strings_cmp.prof_clear_cache_dialog_title
+import kekmech.ru.res_strings_cmp.prof_clear_cache_subtitle
+import kekmech.ru.res_strings_cmp.prof_clear_cache_title
+import kekmech.ru.res_strings_cmp.prof_export_schedule_subtitle_empty
+import kekmech.ru.res_strings_cmp.prof_export_schedule_subtitle_ready
+import kekmech.ru.res_strings_cmp.prof_export_schedule_title
+import kekmech.ru.res_strings_cmp.prof_issues_subtitle
+import kekmech.ru.res_strings_cmp.prof_issues_title
+import kekmech.ru.res_strings_cmp.prof_language_description
+import kekmech.ru.res_strings_cmp.prof_language_en
+import kekmech.ru.res_strings_cmp.prof_language_ru
+import kekmech.ru.res_strings_cmp.prof_language_system
+import kekmech.ru.res_strings_cmp.prof_language_title
+import kekmech.ru.res_strings_cmp.prof_notifications_permission_denied
+import kekmech.ru.res_strings_cmp.prof_original_repo_title
+import kekmech.ru.res_strings_cmp.prof_reminder_day_before
+import kekmech.ru.res_strings_cmp.prof_reminder_hours_before
+import kekmech.ru.res_strings_cmp.prof_reminders_hint_no_schedule
+import kekmech.ru.res_strings_cmp.prof_reminders_hint_none
+import kekmech.ru.res_strings_cmp.prof_reminders_hint_planned
+import kekmech.ru.res_strings_cmp.prof_reminders_subtitle
+import kekmech.ru.res_strings_cmp.prof_reminders_title
+import kekmech.ru.res_strings_cmp.prof_repo_title
+import kekmech.ru.res_strings_cmp.prof_role_description
+import kekmech.ru.res_strings_cmp.prof_role_staff
+import kekmech.ru.res_strings_cmp.prof_role_student
+import kekmech.ru.res_strings_cmp.prof_role_title
+import kekmech.ru.res_strings_cmp.prof_section_about
+import kekmech.ru.res_strings_cmp.prof_section_appearance
+import kekmech.ru.res_strings_cmp.prof_section_bars
+import kekmech.ru.res_strings_cmp.prof_section_data_schedule
+import kekmech.ru.res_strings_cmp.prof_section_notifications
+import kekmech.ru.res_strings_cmp.prof_section_profile
+import kekmech.ru.res_strings_cmp.prof_theme_dark
+import kekmech.ru.res_strings_cmp.prof_theme_description
+import kekmech.ru.res_strings_cmp.prof_theme_light
+import kekmech.ru.res_strings_cmp.prof_theme_oled
+import kekmech.ru.res_strings_cmp.prof_theme_system
+import kekmech.ru.res_strings_cmp.prof_theme_title
+import kekmech.ru.res_strings_cmp.prof_title
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiGhostButton
 import kekmech.ru.ui_kit_buttons.MpeiSecondaryButton
@@ -53,6 +106,7 @@ import kekmech.ru.ui_kit_segmented.SegmentedControl
 import kekmech.ru.ui_kit_switch.MpeiSwitchRow
 import kekmech.ru.ui_kit_topappbar.TopAppBar
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private const val REPO_URL = "https://github.com/team-ph4r0s/mpei-next"
 private const val ISSUES_URL = "$REPO_URL/issues"
@@ -107,9 +161,9 @@ public fun SettingsScreen(
     if (showClearCacheDialog) {
         ConfirmActionDialog(
             icon = MpeiIcons.Delete,
-            title = "Очистить кэш расписания?",
-            message = "Сохранённые офлайн-недели будут удалены. Избранное, заметки и выбранная группа останутся.",
-            confirmLabel = "Очистить",
+            title = stringResource(Res.string.prof_clear_cache_dialog_title),
+            message = stringResource(Res.string.prof_clear_cache_dialog_message),
+            confirmLabel = stringResource(Res.string.prof_clear_cache_confirm),
             onConfirm = {
                 showClearCacheDialog = false
                 onClearCache()
@@ -121,9 +175,9 @@ public fun SettingsScreen(
     if (showBarsLogoutDialog) {
         ConfirmActionDialog(
             icon = MpeiIcons.Logout,
-            title = "Выйти из БАРС?",
-            message = "Текущая сессия будет удалена с устройства. Для просмотра оценок понадобится снова войти.",
-            confirmLabel = "Выйти",
+            title = stringResource(Res.string.prof_bars_logout_dialog_title),
+            message = stringResource(Res.string.prof_bars_logout_dialog_message),
+            confirmLabel = stringResource(Res.string.prof_bars_logout_confirm),
             onConfirm = {
                 showBarsLogoutDialog = false
                 onBarsLogout()
@@ -139,7 +193,7 @@ public fun SettingsScreen(
             .safeDrawingPadding(),
     ) {
         TopAppBar(
-            title = "Профиль",
+            title = stringResource(Res.string.prof_title),
             navigationIcon = {
                 if (showBackButton) {
                     BackIconButton(onBack)
@@ -155,44 +209,44 @@ public fun SettingsScreen(
                 .padding(horizontal = ScreenHorizontalPadding, vertical = SectionSpacing),
             verticalArrangement = Arrangement.spacedBy(SectionSpacing),
         ) {
-            Section(title = "Профиль") {
+            Section(title = stringResource(Res.string.prof_section_profile)) {
                 SegmentedSettingBlock(
-                    title = "Роль в университете",
-                    description = "Помогает подбирать сценарии расписания и подсказки",
+                    title = stringResource(Res.string.prof_role_title),
+                    description = stringResource(Res.string.prof_role_description),
                     options = UserRole.entries,
                     selected = userRole,
                     onSelect = onUserRoleChange,
-                    label = ::roleTitle,
+                    label = { roleTitle(it) },
                 )
             }
 
-            Section(title = "Оформление") {
+            Section(title = stringResource(Res.string.prof_section_appearance)) {
                 SegmentedSettingBlock(
-                    title = "Тема оформления",
-                    description = "Светлая, тёмная, OLED или как в настройках системы",
+                    title = stringResource(Res.string.prof_theme_title),
+                    description = stringResource(Res.string.prof_theme_description),
                     options = ThemeMode.entries,
                     selected = themeMode,
                     onSelect = onThemeChange,
-                    label = ::themeTitle,
+                    label = { themeTitle(it) },
                 )
                 HorizontalDivider(thickness = BorderWidth, color = palette.outline)
                 SegmentedSettingBlock(
-                    title = "Язык интерфейса",
-                    description = "Выбор сохраняется локально и применяется к поддерживаемым строкам",
+                    title = stringResource(Res.string.prof_language_title),
+                    description = stringResource(Res.string.prof_language_description),
                     options = AppLanguage.entries,
                     selected = appLanguage,
                     onSelect = onAppLanguageChange,
-                    label = ::languageTitle,
+                    label = { languageTitle(it) },
                 )
             }
 
-            Section(title = "Данные и расписание") {
+            Section(title = stringResource(Res.string.prof_section_data_schedule)) {
                 ActionRow(
-                    title = "Экспорт расписания (.ics)",
+                    title = stringResource(Res.string.prof_export_schedule_title),
                     subtitle = if (hasSchedule) {
-                        "Сохранить текущую неделю и поделиться файлом"
+                        stringResource(Res.string.prof_export_schedule_subtitle_ready)
                     } else {
-                        "Сначала выберите группу или преподавателя"
+                        stringResource(Res.string.prof_export_schedule_subtitle_empty)
                     },
                     icon = MpeiIcons.Share,
                     enabled = hasSchedule,
@@ -200,8 +254,8 @@ public fun SettingsScreen(
                 )
                 HorizontalDivider(thickness = BorderWidth, color = palette.outline)
                 ActionRow(
-                    title = "Очистить кэш",
-                    subtitle = "Удалить сохранённые офлайн-копии недель",
+                    title = stringResource(Res.string.prof_clear_cache_title),
+                    subtitle = stringResource(Res.string.prof_clear_cache_subtitle),
                     icon = MpeiIcons.Delete,
                     onClick = { showClearCacheDialog = true },
                 )
@@ -211,32 +265,30 @@ public fun SettingsScreen(
                 StatusBanner(message = statusMessage)
             }
 
-            Section(title = "Уведомления") {
+            Section(title = stringResource(Res.string.prof_section_notifications)) {
                 MpeiSwitchRow(
-                    title = "Изменения в расписании",
-                    subtitle = "Уведомление, когда в ближайших трёх неделях пару заменили, отменили или перенесли. " +
-                        "Система сама выбирает, когда проверять расписание, обычно несколько раз в день.",
+                    title = stringResource(Res.string.prof_change_alerts_title),
+                    subtitle = stringResource(Res.string.prof_change_alerts_subtitle),
                     checked = state.changeAlerts,
                     onCheckedChange = reminders::setChangeAlerts,
                 )
                 HorizontalDivider(thickness = BorderWidth, color = palette.outline)
                 MpeiSwitchRow(
-                    title = "Напоминания о занятиях",
-                    subtitle = "Практические и лабораторные занятия. Ночью (с 23:00 до 07:00) уведомления не приходят: " +
-                        "они переносятся на 07:00.",
+                    title = stringResource(Res.string.prof_reminders_title),
+                    subtitle = stringResource(Res.string.prof_reminders_subtitle),
                     checked = state.enabled,
                     onCheckedChange = reminders::setEnabled,
                 )
                 if (state.enabled) {
                     HorizontalDivider(thickness = BorderWidth, color = palette.outline)
                     MpeiSwitchRow(
-                        title = "За 24 часа до начала",
+                        title = stringResource(Res.string.prof_reminder_day_before),
                         checked = state.dayBefore,
                         onCheckedChange = { reminders.setKindEnabled(ReminderKind.DAY_BEFORE, it) },
                     )
                     HorizontalDivider(thickness = BorderWidth, color = palette.outline)
                     MpeiSwitchRow(
-                        title = "За 5 часов до начала",
+                        title = stringResource(Res.string.prof_reminder_hours_before),
                         checked = state.hoursBefore,
                         onCheckedChange = { reminders.setKindEnabled(ReminderKind.HOURS_BEFORE, it) },
                     )
@@ -245,26 +297,25 @@ public fun SettingsScreen(
 
             if (state.permissionDenied) {
                 Hint(
-                    text = "Уведомления для МЭИ.Хаб отключены, напоминания не будут показываться. " +
-                        "Включите их в настройках устройства в разделе уведомлений.",
+                    text = stringResource(Res.string.prof_notifications_permission_denied),
                     error = true,
                 )
             }
             if (state.enabled) {
                 Hint(
                     text = when {
-                        !hasSchedule -> "Выберите группу или преподавателя на вкладке «Расписание»."
-                        state.planned == 0 -> "Подходящих занятий в ближайшие три недели нет."
-                        else -> "Запланировано напоминаний: ${state.planned}. Они обновляются при каждом открытии приложения."
+                        !hasSchedule -> stringResource(Res.string.prof_reminders_hint_no_schedule)
+                        state.planned == 0 -> stringResource(Res.string.prof_reminders_hint_none)
+                        else -> stringResource(Res.string.prof_reminders_hint_planned, state.planned)
                     },
                 )
             }
 
             if (isBarsSignedIn) {
-                Section(title = "БАРС") {
+                Section(title = stringResource(Res.string.prof_section_bars)) {
                     ActionRow(
-                        title = "Выйти из БАРС",
-                        subtitle = "Удалить сохранённую сессию на устройстве",
+                        title = stringResource(Res.string.prof_bars_logout_title),
+                        subtitle = stringResource(Res.string.prof_bars_logout_subtitle),
                         icon = MpeiIcons.Logout,
                         tint = palette.error,
                         onClick = { showBarsLogoutDialog = true },
@@ -272,31 +323,31 @@ public fun SettingsScreen(
                 }
             }
 
-            Section(title = "О приложении") {
+            Section(title = stringResource(Res.string.prof_section_about)) {
                 ActionRow(
-                    title = "О приложении и конфиденциальность",
-                    subtitle = "Локальное хранение данных, исходный код и лицензии",
+                    title = stringResource(Res.string.prof_about_privacy_title),
+                    subtitle = stringResource(Res.string.prof_about_privacy_subtitle),
                     icon = MpeiIcons.Info,
                     trailingIcon = MpeiIcons.ChevronRight,
                     onClick = onOpenAboutPrivacy,
                 )
                 HorizontalDivider(thickness = BorderWidth, color = palette.outline)
                 ActionRow(
-                    title = "Репозиторий MPEI.Hub",
+                    title = stringResource(Res.string.prof_repo_title),
                     subtitle = "github.com/team-ph4r0s/mpei-next",
                     icon = MpeiIcons.ExternalLink,
                     onClick = { runCatching { uriHandler.openUri(REPO_URL) } },
                 )
                 HorizontalDivider(thickness = BorderWidth, color = palette.outline)
                 ActionRow(
-                    title = "Завести Issue или Pull Request",
-                    subtitle = "Ошибки и пожелания",
+                    title = stringResource(Res.string.prof_issues_title),
+                    subtitle = stringResource(Res.string.prof_issues_subtitle),
                     icon = MpeiIcons.ExternalLink,
                     onClick = { runCatching { uriHandler.openUri(ISSUES_URL) } },
                 )
                 HorizontalDivider(thickness = BorderWidth, color = palette.outline)
                 ActionRow(
-                    title = "Оригинальный проект (MpeiX)",
+                    title = stringResource(Res.string.prof_original_repo_title),
                     subtitle = "github.com/tonykolomeytsev/mpeiapp",
                     icon = MpeiIcons.ExternalLink,
                     onClick = { runCatching { uriHandler.openUri(ORIGINAL_REPO_URL) } },
@@ -308,22 +359,25 @@ public fun SettingsScreen(
     }
 }
 
+@Composable
 private fun roleTitle(role: UserRole): String = when (role) {
-    UserRole.STUDENT -> "Студент"
-    UserRole.STAFF -> "Сотрудник"
+    UserRole.STUDENT -> stringResource(Res.string.prof_role_student)
+    UserRole.STAFF -> stringResource(Res.string.prof_role_staff)
 }
 
+@Composable
 private fun themeTitle(mode: ThemeMode): String = when (mode) {
-    ThemeMode.SYSTEM -> "Система"
-    ThemeMode.LIGHT -> "Светлая"
-    ThemeMode.DARK -> "Тёмная"
-    ThemeMode.OLED -> "OLED"
+    ThemeMode.SYSTEM -> stringResource(Res.string.prof_theme_system)
+    ThemeMode.LIGHT -> stringResource(Res.string.prof_theme_light)
+    ThemeMode.DARK -> stringResource(Res.string.prof_theme_dark)
+    ThemeMode.OLED -> stringResource(Res.string.prof_theme_oled)
 }
 
+@Composable
 private fun languageTitle(language: AppLanguage): String = when (language) {
-    AppLanguage.SYSTEM -> "Система"
-    AppLanguage.RU -> "Русский"
-    AppLanguage.EN -> "English"
+    AppLanguage.SYSTEM -> stringResource(Res.string.prof_language_system)
+    AppLanguage.RU -> stringResource(Res.string.prof_language_ru)
+    AppLanguage.EN -> stringResource(Res.string.prof_language_en)
 }
 
 @Composable
@@ -360,7 +414,7 @@ private fun <T> SegmentedSettingBlock(
     options: List<T>,
     selected: T,
     onSelect: (T) -> Unit,
-    label: (T) -> String,
+    label: @Composable (T) -> String,
 ) {
     val palette = MpeixTheme.palette
     Column(
@@ -563,7 +617,7 @@ private fun ConfirmActionDialog(
         },
         dismissButton = {
             MpeiGhostButton(
-                text = "Отмена",
+                text = stringResource(Res.string.prof_cancel),
                 onClick = onDismiss,
             )
         },

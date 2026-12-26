@@ -25,8 +25,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_schedule_shared.ScheduleType
 import kekmech.ru.feature_schedule_shared.SelectedSchedule
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.dash_action_manage
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private val ChipSpacing = 8.dp
 private val ChipCornerRadius = 10.dp
@@ -37,7 +40,6 @@ private val ChipVerticalPadding = 8.dp
 private val ChipContentSpacing = 6.dp
 private val ChipIconSize = 18.dp
 private const val SelectedBorderAlpha = 0.5f
-private const val ManageChipLabel = "Настроить"
 
 @Composable
 internal fun FavoritesStrip(
@@ -124,7 +126,7 @@ private fun ManageFavoritesChip(
         border = BorderStroke(ChipBorderWidth, palette.outline),
     ) {
         StripChipContent(
-            label = ManageChipLabel,
+            label = stringResource(Res.string.dash_action_manage),
             icon = MpeiIcons.Settings,
             textColor = palette.content,
             iconTint = palette.contentVariant,

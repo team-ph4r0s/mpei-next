@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dashboard top bar & search -->
+    <string name="dash_title_home">Home</string>
+    <string name="dash_cd_settings">Settings</string>
+    <string name="dash_search_hint">Search MPEI…</string>
+
+    <!-- Empty, loading & error states -->
+    <string name="dash_empty_schedule_title">No schedule selected</string>
+    <string name="dash_empty_schedule_subtitle">Pick a group or teacher to see upcoming classes.</string>
+    <string name="dash_action_choose_schedule">Choose schedule</string>
+    <string name="dash_error_schedule_title">Could not load schedule</string>
+    <string name="dash_action_retry">Retry</string>
+
+    <!-- Week & selected schedule -->
+    <string name="dash_week_studying">Study week %1$d</string>
+    <string name="dash_week_non_studying">Non-study week</string>
+    <string name="dash_schedule_group_title">Group %1$s</string>
+    <string name="dash_schedule_switch_hint">Tap to switch schedule</string>
+
+    <!-- Banners -->
+    <string name="dash_offline_banner">Offline. Showing saved copy</string>
+    <string name="dash_lunch_title">Lunch break</string>
+    <string name="dash_lunch_subtitle">Find canteens on the map</string>
+
+    <!-- Upcoming classes -->
+    <string name="dash_upcoming_header">Upcoming</string>
+    <string name="dash_upcoming_empty_title">No classes</string>
+    <string name="dash_upcoming_empty_subtitle">No classes in the next %1$d days</string>
+    <string name="dash_upcoming_in_progress">In progress</string>
+    <string name="dash_upcoming_until">until %1$s</string>
+    <string name="dash_upcoming_starts_in">Starts in</string>
+    <string name="dash_upcoming_caption_in_progress">%1$s · in progress</string>
+    <string name="dash_today">Today</string>
+
+    <!-- Notes -->
+    <string name="dash_notes_header">Notes</string>
+    <string name="dash_action_show_all">Show all</string>
+    <string name="dash_notes_empty_title">No active notes</string>
+    <string name="dash_notes_empty_subtitle">Tap any class in the schedule to add a note</string>
+
+    <!-- Favorites -->
+    <string name="dash_favorites_header">Favorite schedules</string>
+    <string name="dash_favorites_subtitle">Tap to switch</string>
+    <string name="dash_action_manage">Manage</string>
+
+    <!-- Quick tools -->
+    <string name="dash_tool_free_rooms">Free rooms</string>
+    <string name="dash_tool_employee_schedules">Staff schedules</string>
+    <string name="dash_tool_qr">QR check-in</string>
+    <string name="dash_tool_notes">Notes</string>
+</resources>

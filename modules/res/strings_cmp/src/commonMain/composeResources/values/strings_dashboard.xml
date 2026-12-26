@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dashboard top bar & search -->
+    <string name="dash_title_home">Главная</string>
+    <string name="dash_cd_settings">Настройки</string>
+    <string name="dash_search_hint">Искать в МЭИ…</string>
+
+    <!-- Empty, loading & error states -->
+    <string name="dash_empty_schedule_title">Расписание не выбрано</string>
+    <string name="dash_empty_schedule_subtitle">Выберите группу или преподавателя, чтобы видеть ближайшие пары.</string>
+    <string name="dash_action_choose_schedule">Выбрать расписание</string>
+    <string name="dash_error_schedule_title">Не удалось загрузить расписание</string>
+    <string name="dash_action_retry">Повторить</string>
+
+    <!-- Week & selected schedule -->
+    <string name="dash_week_studying">Идёт %1$d-я учебная неделя</string>
+    <string name="dash_week_non_studying">Неучебная неделя</string>
+    <string name="dash_schedule_group_title">Группа %1$s</string>
+    <string name="dash_schedule_switch_hint">Нажмите, чтобы сменить расписание</string>
+
+    <!-- Banners -->
+    <string name="dash_offline_banner">Нет сети. Показана сохранённая копия</string>
+    <string name="dash_lunch_title">Обеденный перерыв</string>
+    <string name="dash_lunch_subtitle">Найти столовые на карте</string>
+
+    <!-- Upcoming classes -->
+    <string name="dash_upcoming_header">Ближайшие события</string>
+    <string name="dash_upcoming_empty_title">Пар нет</string>
+    <string name="dash_upcoming_empty_subtitle">На ближайшие %1$d дней занятий нет</string>
+    <string name="dash_upcoming_in_progress">Идёт сейчас</string>
+    <string name="dash_upcoming_until">до %1$s</string>
+    <string name="dash_upcoming_starts_in">Пара начнётся через</string>
+    <string name="dash_upcoming_caption_in_progress">%1$s · идёт сейчас</string>
+    <string name="dash_today">Сегодня</string>
+
+    <!-- Notes -->
+    <string name="dash_notes_header">Заметки</string>
+    <string name="dash_action_show_all">Показать все</string>
+    <string name="dash_notes_empty_title">Нет актуальных заметок</string>
+    <string name="dash_notes_empty_subtitle">Нажмите на любую пару в расписании, чтобы добавить заметку</string>
+
+    <!-- Favorites -->
+    <string name="dash_favorites_header">Избранные расписания</string>
+    <string name="dash_favorites_subtitle">Нажмите для переключения</string>
+    <string name="dash_action_manage">Настроить</string>
+
+    <!-- Quick tools -->
+    <string name="dash_tool_free_rooms">Свободные аудитории</string>
+    <string name="dash_tool_employee_schedules">Графики ППС</string>
+    <string name="dash_tool_qr">QR-отметка</string>
+    <string name="dash_tool_notes">Заметки</string>
+</resources>

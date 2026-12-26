@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Поиск</string>
+    <string name="search_action_back">Назад</string>
+    <string name="search_action_retry">Повторить</string>
+    <string name="search_action_clear">Очистить поиск</string>
+    <string name="search_field_placeholder">Группа, преподаватель, корпус или заметка</string>
+    <string name="search_error_title">Ошибка поиска</string>
+    <string name="search_inline_error_title">Не удалось загрузить расписания</string>
+    <string name="search_error_not_found">Расписание не найдено</string>
+    <string name="search_error_load_failed">Не удалось загрузить данные. Проверьте подключение к интернету</string>
+    <string name="search_empty_notes_title">Введите запрос</string>
+    <string name="search_empty_notes_subtitle">Поиск ищет по названию предмета и тексту заметок.</string>
+    <string name="search_empty_campus_title">Места кампуса не загружены</string>
+    <string name="search_empty_campus_subtitle">Проверьте подключение к интернету и попробуйте снова.</string>
+    <string name="search_empty_initial_title">Начните ввод</string>
+    <string name="search_empty_initial_subtitle">Введите не менее %1$d символов, чтобы найти группу, преподавателя, корпус или заметку.</string>
+    <string name="search_empty_too_short_title">Слишком короткий запрос</string>
+    <string name="search_empty_too_short_subtitle">Введите минимум %1$d символа для поиска расписаний.</string>
+    <string name="search_empty_no_results_title">Ничего не найдено</string>
+    <string name="search_empty_no_results_subtitle">По запросу «%1$s» результатов нет.</string>
+    <string name="search_category_all">Все</string>
+    <string name="search_category_groups">Группы</string>
+    <string name="search_category_teachers">Преподаватели</string>
+    <string name="search_category_campus">Кампус</string>
+    <string name="search_category_notes">Заметки</string>
+    <string name="search_result_group">Группа</string>
+    <string name="search_result_teacher">Преподаватель</string>
+    <string name="search_result_note">Заметка</string>
+    <string name="search_select_schedule_cd">Выбрать расписание %1$s</string>
+    <string name="search_marker_food">Еда</string>
+    <string name="search_marker_building">Корпус</string>
+    <string name="search_marker_hostel">Общежитие</string>
+    <string name="search_marker_structure">Кафедра</string>
+</resources>

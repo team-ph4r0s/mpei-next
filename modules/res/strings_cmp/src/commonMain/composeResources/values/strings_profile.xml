@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profile & Settings -->
+    <string name="prof_title">Профиль</string>
+    <string name="prof_section_profile">Профиль</string>
+    <string name="prof_role_title">Роль в университете</string>
+    <string name="prof_role_description">Помогает подбирать сценарии расписания и подсказки</string>
+    <string name="prof_role_student">Студент</string>
+    <string name="prof_role_staff">Сотрудник</string>
+
+    <!-- Appearance & Language -->
+    <string name="prof_section_appearance">Оформление</string>
+    <string name="prof_theme_title">Тема оформления</string>
+    <string name="prof_theme_description">Светлая, тёмная, OLED или как в настройках системы</string>
+    <string name="prof_theme_system">Система</string>
+    <string name="prof_theme_light">Светлая</string>
+    <string name="prof_theme_dark">Тёмная</string>
+    <string name="prof_theme_oled">OLED</string>
+    <string name="prof_language_title">Язык интерфейса</string>
+    <string name="prof_language_description">Выбор сохраняется локально и применяется к поддерживаемым строкам</string>
+    <string name="prof_language_system">Система</string>
+    <string name="prof_language_ru">Русский</string>
+    <string name="prof_language_en">English</string>
+
+    <!-- Data & Schedule -->
+    <string name="prof_section_data_schedule">Данные и расписание</string>
+    <string name="prof_export_schedule_title">Экспорт расписания (.ics)</string>
+    <string name="prof_export_schedule_subtitle_ready">Сохранить текущую неделю и поделиться файлом</string>
+    <string name="prof_export_schedule_subtitle_empty">Сначала выберите группу или преподавателя</string>
+    <string name="prof_clear_cache_title">Очистить кэш</string>
+    <string name="prof_clear_cache_subtitle">Удалить сохранённые офлайн-копии недель</string>
+    <string name="prof_clear_cache_dialog_title">Очистить кэш расписания?</string>
+    <string name="prof_clear_cache_dialog_message">Сохранённые офлайн-недели будут удалены. Избранное, заметки и выбранная группа останутся.</string>
+    <string name="prof_clear_cache_confirm">Очистить</string>
+
+    <!-- Notifications -->
+    <string name="prof_section_notifications">Уведомления</string>
+    <string name="prof_change_alerts_title">Изменения в расписании</string>
+    <string name="prof_change_alerts_subtitle">Уведомление, когда в ближайших трёх неделях пару заменили, отменили или перенесли. Система сама выбирает, когда проверять расписание, обычно несколько раз в день.</string>
+    <string name="prof_reminders_title">Напоминания о занятиях</string>
+    <string name="prof_reminders_subtitle">Практические и лабораторные занятия. Ночью (с 23:00 до 07:00) уведомления не приходят: они переносятся на 07:00.</string>
+    <string name="prof_reminder_day_before">За 24 часа до начала</string>
+    <string name="prof_reminder_hours_before">За 5 часов до начала</string>
+    <string name="prof_notifications_permission_denied">Уведомления для МЭИ.Хаб отключены, напоминания не будут показываться. Включите их в настройках устройства в разделе уведомлений.</string>
+    <string name="prof_reminders_hint_no_schedule">Выберите группу или преподавателя на вкладке «Расписание».</string>
+    <string name="prof_reminders_hint_none">Подходящих занятий в ближайшие три недели нет.</string>
+    <string name="prof_reminders_hint_planned">Запланировано напоминаний: %1$d. Они обновляются при каждом открытии приложения.</string>
+
+    <!-- BARS -->
+    <string name="prof_section_bars">БАРС</string>
+    <string name="prof_bars_logout_title">Выйти из БАРС</string>
+    <string name="prof_bars_logout_subtitle">Удалить сохранённую сессию на устройстве</string>
+    <string name="prof_bars_logout_dialog_title">Выйти из БАРС?</string>
+    <string name="prof_bars_logout_dialog_message">Текущая сессия будет удалена с устройства. Для просмотра оценок понадобится снова войти.</string>
+    <string name="prof_bars_logout_confirm">Выйти</string>
+
+    <!-- About -->
+    <string name="prof_section_about">О приложении</string>
+    <string name="prof_about_privacy_title">О приложении и конфиденциальность</string>
+    <string name="prof_about_privacy_subtitle">Локальное хранение данных, исходный код и лицензии</string>
+    <string name="prof_repo_title">Репозиторий MPEI.Hub</string>
+    <string name="prof_issues_title">Завести Issue или Pull Request</string>
+    <string name="prof_issues_subtitle">Ошибки и пожелания</string>
+    <string name="prof_original_repo_title">Оригинальный проект (MpeiX)</string>
+
+    <!-- Dialog Actions -->
+    <string name="prof_cancel">Отмена</string>
+</resources>

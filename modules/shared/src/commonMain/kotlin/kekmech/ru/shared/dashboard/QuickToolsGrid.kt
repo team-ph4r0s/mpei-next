@@ -29,8 +29,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kekmech.ru.res_strings_cmp.Res
+import kekmech.ru.res_strings_cmp.dash_tool_employee_schedules
+import kekmech.ru.res_strings_cmp.dash_tool_free_rooms
+import kekmech.ru.res_strings_cmp.dash_tool_notes
+import kekmech.ru.res_strings_cmp.dash_tool_qr
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import org.jetbrains.compose.resources.stringResource
 
 private val WideLayoutBreakpoint = 600.dp
 private val GridSpacing = 8.dp
@@ -62,22 +68,22 @@ internal fun QuickToolsGrid(
 ) {
     val items = listOf(
         QuickToolItem(
-            title = "Свободные аудитории",
+            title = stringResource(Res.string.dash_tool_free_rooms),
             icon = MpeiIcons.Room,
             onClick = onOpenFreeRooms,
         ),
         QuickToolItem(
-            title = "Графики ППС",
+            title = stringResource(Res.string.dash_tool_employee_schedules),
             icon = MpeiIcons.Calendar,
             onClick = onOpenEmployeeSchedules,
         ),
         QuickToolItem(
-            title = "QR-отметка",
+            title = stringResource(Res.string.dash_tool_qr),
             icon = MpeiIcons.QrCode,
             onClick = onOpenQr,
         ),
         QuickToolItem(
-            title = "Заметки",
+            title = stringResource(Res.string.dash_tool_notes),
             icon = MpeiIcons.Note,
             onClick = onOpenNotes,
         ),

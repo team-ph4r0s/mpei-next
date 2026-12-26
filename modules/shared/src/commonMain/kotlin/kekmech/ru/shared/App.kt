@@ -54,6 +54,14 @@ import kekmech.ru.lib_settings.UserRole
 import kekmech.ru.lib_settings.UserSettings
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.notes_title
+import kekmech.ru.res_strings_cmp.shell_status_bars_signed_out
+import kekmech.ru.res_strings_cmp.shell_status_cache_clear_failed
+import kekmech.ru.res_strings_cmp.shell_status_cache_cleared
+import kekmech.ru.res_strings_cmp.shell_status_export_failed
+import kekmech.ru.res_strings_cmp.shell_status_file_ready
+import kekmech.ru.res_strings_cmp.shell_status_preparing_file
+import kekmech.ru.res_strings_cmp.shell_status_select_schedule_first
+import kekmech.ru.res_strings_cmp.shell_status_share_failed
 import kekmech.ru.shared.bars.BarsDirectoryScreen
 import kekmech.ru.shared.bars.BarsPortalScreen
 import kekmech.ru.shared.bars.BarsScreen
@@ -93,6 +101,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val ROUTE_CROSSFADE_DURATION_MS = 160
@@ -128,7 +137,7 @@ public fun App(
     var userRole by remember { mutableStateOf(userSettings.role) }
     var appLanguage by remember { mutableStateOf(userSettings.language) }
     var onboardingCompleted by remember { mutableStateOf(userSettings.onboardingCompleted) }
-    var profileStatusMessage by remember { mutableStateOf<String?>(null) }
+    var profileStatusMessageRes by remember { mutableStateOf<StringResource?>(null) }
     val themeStyle = when (themeMode) {
         ThemeMode.SYSTEM -> if (isSystemInDarkTheme()) MpeixThemeStyle.DARK else MpeixThemeStyle.LIGHT
         ThemeMode.LIGHT -> MpeixThemeStyle.LIGHT
@@ -221,7 +230,7 @@ public fun App(
             val currentRoute = navigator.currentRoute
             val showNavChrome = currentRoute is AppRoute.Root
             LaunchedEffect(currentTab) {
-                if (currentTab != RootTab.PROFILE) profileStatusMessage = null
+                if (currentTab != RootTab.PROFILE) profileStatusMessageRes = null
             }
 
             // Favorites can change from the schedule tab or FavoritesScreen, so refresh on route/tab/schedule changes.
@@ -306,29 +315,29 @@ public fun App(
                                 isBarsSignedIn = isBarsSignedIn,
                                 onBarsLogout = {
                                     barsController.signOut()
-                                    profileStatusMessage = "Вы вышли из БАРС"
+                                    profileStatusMessageRes = Res.string.shell_status_bars_signed_out
                                 },
                                 onExportSchedule = {
                                     val target = selected
                                     if (target == null) {
-                                        profileStatusMessage = "Сначала выберите расписание"
+                                        profileStatusMessageRes = Res.string.shell_status_select_schedule_first
                                     } else {
-                                        profileStatusMessage = "Подготовка файла..."
+                                        profileStatusMessageRes = Res.string.shell_status_preparing_file
                                         scope.launch {
                                             try {
                                                 val loaded = weekLoader.load(target, 0)
                                                 val ics = IcsExporter.export(loaded.schedule)
                                                 val fileName = IcsExporter.suggestedFileName(loaded.schedule)
                                                 val shared = shareTextFile(fileName, ICS_MIME_TYPE, ics)
-                                                profileStatusMessage = if (shared) {
-                                                    "Файл готов"
+                                                profileStatusMessageRes = if (shared) {
+                                                    Res.string.shell_status_file_ready
                                                 } else {
-                                                    "Не удалось поделиться"
+                                                    Res.string.shell_status_share_failed
                                                 }
                                             } catch (cancelled: CancellationException) {
                                                 throw cancelled
                                             } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
-                                                profileStatusMessage = "Не удалось экспортировать расписание"
+                                                profileStatusMessageRes = Res.string.shell_status_export_failed
                                             }
                                         }
                                     }
@@ -336,26 +345,26 @@ public fun App(
                                 onClearCache = {
                                     val cleared = runCatching { scheduleCache.clearWeeks() }.isSuccess
                                     tileLoader.clearMemoryCache()
-                                    profileStatusMessage = if (cleared) {
-                                        "Кэш очищен"
+                                    profileStatusMessageRes = if (cleared) {
+                                        Res.string.shell_status_cache_cleared
                                     } else {
-                                        "Не удалось очистить кэш"
+                                        Res.string.shell_status_cache_clear_failed
                                     }
                                     scope.launch {
                                         runCatching { campusDirectory.clearCache() }
                                             .onFailure { error ->
                                                 if (error is CancellationException) throw error
-                                                profileStatusMessage = "Не удалось очистить кэш"
+                                                profileStatusMessageRes = Res.string.shell_status_cache_clear_failed
                                             }
                                         runCatching { withContext(Dispatchers.Default) { map.diskCache?.clear() } }
                                             .onFailure { error ->
                                                 if (error is CancellationException) throw error
-                                                profileStatusMessage = "Не удалось очистить кэш"
+                                                profileStatusMessageRes = Res.string.shell_status_cache_clear_failed
                                             }
                                     }
                                 },
                                 onOpenAboutPrivacy = { navigator.push(AppRoute.AboutPrivacy) },
-                                profileStatusMessage = profileStatusMessage,
+                                profileStatusMessage = profileStatusMessageRes?.let { stringResource(it) },
                                 onChooseSchedule = {
                                     schedule.startSearch()
                                     navigator.selectTab(RootTab.SCHEDULE)
