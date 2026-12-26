@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -81,6 +82,7 @@ private val BottomLabelIconSpacing = 6.dp
 private val BottomButtonHorizontalPadding = 10.dp
 private const val BannerBorderAlpha = 0.35f
 private const val OledBannerBorderAlpha = 0.6f
+private const val OledSelectedBorderAlpha = 0.5f
 private const val DisabledContentAlpha = 0.38f
 private const val MinActiveProgress = 1
 private const val MaxActiveProgress = 99
@@ -89,7 +91,7 @@ private const val ProgressPercentScale = 100f
 private const val PORTAL_HOST_SUBTITLE = "bars.mpei.ru"
 private const val PORTAL_FALLBACK_TITLE = "Портал БАРС"
 private const val INVALID_URL_TITLE = "Недопустимый адрес портала"
-private const val INVALID_URL_MESSAGE = "Открывать можно только защищенные страницы bars.mpei.ru."
+private const val INVALID_URL_MESSAGE = "Открывать можно только защищённые страницы bars.mpei.ru."
 private const val BLOCKED_NAVIGATION_MESSAGE = "Внешний переход заблокирован для безопасности"
 private const val SESSION_EXPIRED_TITLE = "Сессия БАРС истекла"
 private const val SESSION_EXPIRED_MESSAGE = "Для продолжения работы выполните повторный вход в аккаунт."
@@ -98,6 +100,7 @@ private const val KEYPAD_LABEL = "Клавиатура"
 private const val KEYPAD_OPEN_STATE = "Открыта"
 private const val KEYPAD_CLOSED_STATE = "Скрыта"
 private const val BACK_LABEL = "Назад"
+private const val HISTORY_BACK_DESCRIPTION = "Назад по истории страницы"
 private const val RELOAD_LABEL = "Обновить"
 private const val DISMISS_WARNING_LABEL = "Скрыть предупреждение"
 
@@ -270,6 +273,7 @@ public fun BarsPortalScreen(
                 onUrlChange = { _ -> },
                 onSessionExpired = {
                     sessionExpired = true
+                    pendingCommand = null
                     keypadVisible = false
                     blockedNavigationVisible = false
                     progress = 0
@@ -288,13 +292,10 @@ public fun BarsPortalScreen(
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                HorizontalDivider(thickness = HairlineThickness, color = palette.outline)
-                BarsMobileKeypad(
-                    onCommand = { command -> pendingCommand = command },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            BarsMobileKeypad(
+                onCommand = { command -> pendingCommand = command },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         PortalBottomToolbar(
@@ -348,6 +349,7 @@ private fun KeypadToggleButton(
     }
     val borderColor = when {
         !enabled -> palette.outline.copy(alpha = BannerBorderAlpha)
+        active && palette.isOled -> palette.primary.copy(alpha = OledSelectedBorderAlpha)
         active -> palette.primaryContainer
         else -> palette.outline
     }
@@ -478,7 +480,9 @@ private fun PortalBottomToolbar(
                 TextButton(
                     onClick = onHistoryBack,
                     enabled = controlsEnabled,
-                    modifier = Modifier.heightIn(min = MinTouchTarget),
+                    modifier = Modifier
+                        .heightIn(min = MinTouchTarget)
+                        .semantics { contentDescription = HISTORY_BACK_DESCRIPTION },
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = palette.content,
                         disabledContentColor = palette.contentDisabled,

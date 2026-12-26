@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -97,6 +98,7 @@ private const val TABULAR_NUMS = "tnum"
 private const val SHORTCUT_LABEL_MAX_LINES = 2
 private const val ENTRY_TITLE_MAX_LINES = 2
 private const val ENTRY_SUBTITLE_MAX_LINES = 2
+private const val OLED_HIGHLIGHTED_BORDER_ALPHA = 0.5f
 
 /** Maps a BARS portal [role] to its primary [BarsPortalCategory] section catalog. */
 public fun portalCategoryForRole(role: BarsRole): BarsPortalCategory =
@@ -288,7 +290,7 @@ private fun RoleIdentityHeaderCard(
 
             IconButton(
                 onClick = onRequestSignOut,
-                modifier = Modifier.size(MinTouchTarget),
+                modifier = Modifier.sizeIn(minWidth = MinTouchTarget, minHeight = MinTouchTarget),
             ) {
                 Icon(
                     imageVector = MpeiIcons.Logout,
@@ -367,7 +369,11 @@ private fun ShortcutGridCard(
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
     val containerColor = if (highlighted) palette.primaryContainer else palette.surface
-    val borderColor = if (highlighted) palette.primary else palette.outline
+    val borderColor = when {
+        highlighted && palette.isOled -> palette.primary.copy(alpha = OLED_HIGHLIGHTED_BORDER_ALPHA)
+        highlighted -> palette.primary
+        else -> palette.outline
+    }
     val contentColor = if (highlighted) palette.onPrimaryContainer else palette.content
     val iconColor = if (highlighted) palette.onPrimaryContainer else palette.primary
 

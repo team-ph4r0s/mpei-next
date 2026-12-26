@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import kekmech.ru.lib_bars_parser.BarsRating
 import kekmech.ru.lib_bars_parser.BarsRatingItem
 import kekmech.ru.ui_icons.MpeiIcons
+import kekmech.ru.ui_theme.color.MpeixPalette
 import kekmech.ru.ui_theme.theme.MpeixTheme
 
 private const val ExcellentThreshold = 4.25f
@@ -63,6 +65,8 @@ private val HeaderRowSpacing = 10.dp
 private val RatingRowVerticalPadding = 8.dp
 private val StatRowSpacing = 12.dp
 private val StatDividerHeight = 1.dp
+private val WeightedRowVerticalPadding = 10.dp
+private val WeightedRowSpacing = 12.dp
 
 @Immutable
 internal data class SummaryHeroMetrics(
@@ -78,10 +82,11 @@ internal data class SummaryHeroMetrics(
 internal fun SummaryHeroCard(
     metrics: SummaryHeroMetrics,
     semesterLabel: String?,
+    weightedGpa: Float? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = MpeixTheme.palette
-    val typography = MpeixTheme.typography
+    val dividerColor = summaryDividerColor(palette)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -91,77 +96,156 @@ internal fun SummaryHeroCard(
         shadowElevation = 0.dp,
         border = BorderStroke(SummaryCardBorderWidth, cardOutlineColor(palette)),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(CardPadding),
-            horizontalArrangement = Arrangement.spacedBy(HeroContentSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            GpaProgressRing(averageScore = metrics.averageScore, modifier = Modifier.size(RingSize))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Средний балл",
-                        style = typography.header4,
-                        color = palette.content,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = semesterLabel ?: metrics.averageSubtitle,
-                        style = typography.labelNormal,
-                        color = palette.contentVariant,
-                        maxLines = MetricSubtitleMaxLines,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SummaryHeroBody(
+                metrics = metrics,
+                semesterLabel = semesterLabel,
+                dividerColor = dividerColor,
+            )
+            if (weightedGpa != null && weightedGpa.isFinite()) {
                 HorizontalDivider(
                     thickness = StatDividerHeight,
-                    color = palette.outline.copy(alpha = SummaryDividerAlpha),
+                    color = dividerColor,
                 )
-                Row(
+                WeightedGpaStrip(
+                    weightedGpa = weightedGpa,
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(StatRowSpacing),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryHeroBody(
+    metrics: SummaryHeroMetrics,
+    semesterLabel: String?,
+    dividerColor: Color,
+) {
+    val palette = MpeixTheme.palette
+    val typography = MpeixTheme.typography
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(CardPadding),
+        horizontalArrangement = Arrangement.spacedBy(HeroContentSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GpaProgressRing(averageScore = metrics.averageScore, modifier = Modifier.size(RingSize))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Средний балл",
+                    style = typography.header4,
+                    color = palette.content,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = semesterLabel ?: metrics.averageSubtitle,
+                    style = typography.labelNormal,
+                    color = palette.contentVariant,
+                    maxLines = MetricSubtitleMaxLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            HorizontalDivider(
+                thickness = StatDividerHeight,
+                color = dividerColor,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(StatRowSpacing),
+            ) {
+                HeroStatItem(
+                    label = "Дисциплин",
+                    value = metrics.totalDisciplines.toString(),
+                    modifier = Modifier.weight(1f),
+                )
+                val hasFinalized = metrics.finalizedCount > 0
+                HeroStatItem(
+                    label = if (hasFinalized) "Итогов" else "С оценкой",
+                    value = "${if (hasFinalized) metrics.finalizedCount else metrics.gradedCount}/${metrics.totalDisciplines}",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            metrics.currentWeek?.let { week ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    HeroStatItem(
-                        label = "Дисциплин",
-                        value = metrics.totalDisciplines.toString(),
-                        modifier = Modifier.weight(1f),
+                    Icon(
+                        imageVector = MpeiIcons.Calendar,
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(14.dp),
                     )
-                    val hasFinalized = metrics.finalizedCount > 0
-                    HeroStatItem(
-                        label = if (hasFinalized) "Итогов" else "С оценкой",
-                        value = "${if (hasFinalized) metrics.finalizedCount else metrics.gradedCount}/${metrics.totalDisciplines}",
-                        modifier = Modifier.weight(1f),
+                    Text(
+                        text = "Неделя $week",
+                        style = typography.numericSmall.copy(
+                            fontFeatureSettings = TabularNumerals,
+                            lineHeightStyle = CenteredTrimmedLineHeightStyle,
+                        ),
+                        color = palette.contentVariant,
+                        maxLines = 1,
                     )
-                }
-                metrics.currentWeek?.let { week ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = MpeiIcons.Calendar,
-                            contentDescription = null,
-                            tint = palette.primary,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = "Неделя $week",
-                            style = typography.numericSmall.copy(
-                                fontFeatureSettings = TabularNumerals,
-                                lineHeightStyle = CenteredTrimmedLineHeightStyle,
-                            ),
-                            color = palette.contentVariant,
-                            maxLines = 1,
-                        )
-                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun WeightedGpaStrip(
+    weightedGpa: Float,
+    modifier: Modifier = Modifier,
+) {
+    val palette = MpeixTheme.palette
+    val typography = MpeixTheme.typography
+    val formattedValue = formatAverageScore(weightedGpa)
+    val valueColor = scoreAccentColor(score = weightedGpa, palette = palette)
+    val accessibilityText = "Взвешенный балл по зачётным единицам $formattedValue из 5"
+
+    Row(
+        modifier = modifier
+            .background(palette.surfacePlus1)
+            .padding(horizontal = CardPadding, vertical = WeightedRowVerticalPadding)
+            .semantics(mergeDescendants = true) {
+                contentDescription = accessibilityText
+            },
+        horizontalArrangement = Arrangement.spacedBy(WeightedRowSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Взвеш. по ЗЕ",
+            style = typography.labelNormal,
+            color = palette.contentVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = formattedValue,
+            style = typography.numericNormal.copy(
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = TabularNumerals,
+                lineHeightStyle = CenteredTrimmedLineHeightStyle,
+            ),
+            color = valueColor,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+private fun scoreAccentColor(score: Float?, palette: MpeixPalette): Color = when {
+    score == null -> palette.outline
+    score >= ExcellentThreshold -> palette.greenMarkColor
+    score >= GoodThreshold -> palette.yellowMarkColor
+    else -> palette.redMarkColor
 }
 
 @Composable
@@ -212,12 +296,7 @@ private fun GpaProgressRing(
     // Use palette.outline on dark/OLED so the track stays crisply legible on #121418 and #000000,
     // and palette.surfacePlus3 on light surfaces for a clean architectural ring track.
     val trackColor = if (palette.isDark) palette.outline else palette.surfacePlus3
-    val progressColor = when {
-        averageScore == null -> palette.outline
-        averageScore >= ExcellentThreshold -> palette.greenMarkColor
-        averageScore >= GoodThreshold -> palette.yellowMarkColor
-        else -> palette.redMarkColor
-    }
+    val progressColor = scoreAccentColor(score = averageScore, palette = palette)
     val scoreText = averageScore?.let(::formatAverageScore) ?: EmptyPlaceholderDash
     val accessibilityText = if (averageScore != null) {
         "Средний балл $scoreText из 5"
@@ -352,7 +431,7 @@ internal fun BarsRatingCard(
                 if (index > 0) {
                     HorizontalDivider(
                         thickness = StatDividerHeight,
-                        color = palette.outline.copy(alpha = SummaryDividerAlpha),
+                        color = summaryDividerColor(palette),
                     )
                 }
                 RatingMetricRow(item = item)

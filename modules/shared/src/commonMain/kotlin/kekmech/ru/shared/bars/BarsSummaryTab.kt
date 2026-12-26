@@ -18,9 +18,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_bars_shared.BarsUiState
+import kekmech.ru.feature_bars_shared.calculateWeightedGpa
 import kekmech.ru.lib_bars_parser.BarsDiscipline
 import kekmech.ru.lib_bars_parser.BarsRating
 import kekmech.ru.lib_bars_parser.BarsSummaryPage
@@ -55,8 +57,29 @@ private val EmptyIconSize = 40.dp
 private val SmallBadgeHorizontalPadding = 8.dp
 private val SmallBadgeVerticalPadding = 3.dp
 private val SmallBadgeCornerRadius = 6.dp
+private const val LightCardOutlineBlend = 0.06f
+private const val DarkCardOutlineBlend = 0.08f
+private const val OledCardOutlineBlend = 0.18f
+private const val DarkDividerAlpha = 0.82f
+private const val OledDividerAlpha = 0.95f
 
-internal fun cardOutlineColor(palette: MpeixPalette): Color = palette.outline
+internal fun cardOutlineColor(palette: MpeixPalette): Color {
+    val blendFactor = when {
+        palette.isOled -> OledCardOutlineBlend
+        palette.isDark -> DarkCardOutlineBlend
+        else -> LightCardOutlineBlend
+    }
+    return lerp(palette.outline, palette.contentVariant, blendFactor)
+}
+
+internal fun summaryDividerColor(palette: MpeixPalette): Color {
+    val alpha = when {
+        palette.isOled -> OledDividerAlpha
+        palette.isDark -> DarkDividerAlpha
+        else -> SummaryDividerAlpha
+    }
+    return palette.outline.copy(alpha = alpha)
+}
 
 /**
  * Summary tab of the BARS cabinet with a theme-safe GPA circular progress ring,
@@ -154,6 +177,9 @@ private fun SummaryContentList(
     val metrics = remember(summary, state.meta) {
         computeSummaryMetrics(summary = summary, meta = state.meta)
     }
+    val weightedGpa = remember(state.disciplines) {
+        calculateWeightedGpa(state.disciplines)
+    }
     val unitsByDiscipline = remember(state.disciplines) {
         buildDisciplineUnitsMap(state.disciplines)
     }
@@ -171,6 +197,7 @@ private fun SummaryContentList(
             SummaryHeroCard(
                 metrics = metrics,
                 semesterLabel = semesterLabel,
+                weightedGpa = weightedGpa,
             )
         }
 

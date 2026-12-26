@@ -11,11 +11,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +29,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -95,6 +95,7 @@ private const val STREAK_WARNING_THRESHOLD = 2
 private const val DIVIDER_ALPHA = 0.6f
 private const val BADGE_BORDER_ALPHA = 0.3f
 private const val OLED_SELECTED_CHIP_BORDER_ALPHA = 0.5f
+private const val TABULAR_NUMERALS = "tnum"
 private const val EXPANDED_ROTATION = 180f
 private const val COLLAPSED_ROTATION = 0f
 private const val MIN_DATE_DAY = 1
@@ -107,9 +108,10 @@ private const val QR_BUTTON_LABEL = "Отметиться по QR"
 private const val QR_CARD_TITLE = "Отметка на занятии"
 private const val QR_CARD_SUBTITLE = "Отсканируйте QR-код преподавателя для быстрой фиксации явки"
 private const val OVERVIEW_TITLE = "Посещаемость за семестр"
-private const val METRIC_PRESENT_LABEL = "Посещено"
-private const val METRIC_EXCUSED_LABEL = "Уваж. пропуски"
-private const val METRIC_ABSENT_LABEL = "Неуваж. пропуски"
+private const val METRIC_PRESENT_LABEL = "Был"
+private const val METRIC_EXCUSED_LABEL = "Уваж."
+private const val METRIC_ABSENT_LABEL = "Пропуск"
+private const val SORT_LABEL = "Сортировка"
 private const val RULE_HINT =
     "Риск недопуска: от 25% неуважительных пропусков (при 4 и более занятиях) или 3 подряд."
 private const val EMPTY_NOT_LOADED_TITLE = "Посещаемость не загружена"
@@ -123,6 +125,11 @@ private enum class AttendanceFilter(val label: String) {
     ABSENT("Пропуски"),
     EXCUSED("Уваж."),
     PRESENT("Посещ."),
+}
+
+private enum class AttendanceSort(val label: String) {
+    RISK("По риску"),
+    NAME("По названию"),
 }
 
 @Immutable
@@ -150,8 +157,8 @@ private data class StatusStyle(
  * Engineering-minimalism attendance tab for BARS MPEI.
  *
  * Shows a quick QR attendance check-in action card, an overall attendance progress card
- * with tabular-numeral counters, a horizontally scrollable status filter row, and
- * discipline risk breakdown cards with expandable filtered class rows.
+ * with tabular-numeral counters, status filter and discipline sort chips, and
+ * discipline risk breakdown cards with progress indicators and expandable class rows.
  */
 @Composable
 public fun BarsAttendanceTab(
@@ -160,14 +167,15 @@ public fun BarsAttendanceTab(
     modifier: Modifier = Modifier,
 ) {
     var selectedFilter by remember { mutableStateOf(AttendanceFilter.ALL) }
+    var selectedSort by remember { mutableStateOf(AttendanceSort.RISK) }
     var expandedOverrides by remember(selectedFilter) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     val attendance = state.attendance
 
-    val filteredDisciplines = remember(attendance, selectedFilter) {
+    val filteredDisciplines = remember(attendance, selectedFilter, selectedSort) {
         if (attendance == null) {
             emptyList()
         } else {
-            attendance.disciplines.mapNotNull { discipline ->
+            val matchingDisciplines = attendance.disciplines.mapNotNull { discipline ->
                 val matching = discipline.records.filter { record ->
                     matchesFilter(record.status, selectedFilter)
                 }
@@ -177,6 +185,7 @@ public fun BarsAttendanceTab(
                     FilteredDiscipline(discipline = discipline, records = matching)
                 }
             }
+            sortFilteredDisciplines(matchingDisciplines, selectedSort)
         }
     }
 
@@ -261,6 +270,13 @@ public fun BarsAttendanceTab(
                     AttendanceFilterRow(
                         selected = selectedFilter,
                         onSelect = { selectedFilter = it },
+                    )
+                }
+
+                item(key = "attendance_sort") {
+                    AttendanceSortRow(
+                        selected = selectedSort,
+                        onSelect = { selectedSort = it },
                     )
                 }
 
@@ -360,10 +376,14 @@ private fun AttendanceOverviewCard(attendance: AttendanceSummary, modifier: Modi
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Text(text = "${attendance.percent}%", style = typography.numericBig, color = palette.content)
+                Text(
+                    text = "${attendance.percent}%",
+                    style = typography.numericBig.copy(fontFeatureSettings = TABULAR_NUMERALS),
+                    color = palette.content,
+                )
                 Text(
                     text = "${attendance.present + attendance.excused} из ${attendance.total}",
-                    style = typography.numericSmall,
+                    style = typography.numericSmall.copy(fontFeatureSettings = TABULAR_NUMERALS),
                     color = palette.contentVariant,
                 )
             }
@@ -391,22 +411,34 @@ private fun AttendanceMetricPill(
     modifier: Modifier = Modifier,
 ) {
     val typography = MpeixTheme.typography
-    Column(
-        modifier = modifier
-            .background(color = background, shape = RoundedCornerShape(PillCornerRadius))
-            .padding(horizontal = PillHorizontalPadding, vertical = PillVerticalPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(PillCornerRadius),
+        color = background,
+        border = BorderStroke(CardBorderWidth, foreground.copy(alpha = BADGE_BORDER_ALPHA)),
     ) {
-        Text(text = count.toString(), style = typography.numericNormal, color = foreground, maxLines = 1)
-        Text(
-            text = label,
-            style = typography.labelMini,
-            color = foreground,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = PillHorizontalPadding, vertical = PillVerticalPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = count.toString(),
+                style = typography.numericNormal.copy(fontFeatureSettings = TABULAR_NUMERALS),
+                color = foreground,
+                maxLines = 1,
+            )
+            Text(
+                text = label,
+                style = typography.labelNormal,
+                color = foreground,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -414,6 +446,28 @@ private fun AttendanceMetricPill(
 private fun AttendanceFilterRow(
     selected: AttendanceFilter,
     onSelect: (AttendanceFilter) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = HorizontalPadding),
+        horizontalArrangement = Arrangement.spacedBy(CompactSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(items = AttendanceFilter.entries, key = { it.name }) { filter ->
+            AttendanceFilterChip(
+                label = filter.label,
+                selected = filter == selected,
+                onClick = { onSelect(filter) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AttendanceSortRow(
+    selected: AttendanceSort,
+    onSelect: (AttendanceSort) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = MpeixTheme.palette
@@ -424,34 +478,56 @@ private fun AttendanceFilterRow(
         horizontalArrangement = Arrangement.spacedBy(CompactSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        items(items = AttendanceFilter.entries, key = { it.name }) { filter ->
-            val isSelected = filter == selected
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelect(filter) },
-                label = { Text(text = filter.label, style = typography.labelBig, maxLines = 1) },
-                shape = RoundedCornerShape(ChipCornerRadius),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = isSelected,
-                    borderColor = palette.outline,
-                    selectedBorderColor = if (palette.isOled) {
-                        palette.primary.copy(alpha = OLED_SELECTED_CHIP_BORDER_ALPHA)
-                    } else {
-                        palette.primaryContainer
-                    },
-                    borderWidth = ChipBorderWidth,
-                    selectedBorderWidth = ChipBorderWidth,
-                ),
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = palette.surface,
-                    labelColor = palette.contentVariant,
-                    selectedContainerColor = palette.primaryContainer,
-                    selectedLabelColor = palette.onPrimaryContainer,
-                ),
+        item(key = "attendance_sort_label") {
+            Text(
+                text = SORT_LABEL,
+                style = typography.labelNormal,
+                color = palette.contentVariant,
+                maxLines = 1,
+            )
+        }
+        items(items = AttendanceSort.entries, key = { it.name }) { option ->
+            AttendanceFilterChip(
+                label = option.label,
+                selected = option == selected,
+                onClick = { onSelect(option) },
             )
         }
     }
+}
+
+@Composable
+private fun AttendanceFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = MpeixTheme.palette
+    val typography = MpeixTheme.typography
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(text = label, style = typography.labelBig, maxLines = 1) },
+        shape = RoundedCornerShape(ChipCornerRadius),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = palette.outline,
+            selectedBorderColor = if (palette.isOled) {
+                palette.primary.copy(alpha = OLED_SELECTED_CHIP_BORDER_ALPHA)
+            } else {
+                palette.primaryContainer
+            },
+            borderWidth = ChipBorderWidth,
+            selectedBorderWidth = ChipBorderWidth,
+        ),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = palette.surface,
+            labelColor = palette.contentVariant,
+            selectedContainerColor = palette.primaryContainer,
+            selectedLabelColor = palette.onPrimaryContainer,
+        ),
+    )
 }
 
 @Composable
@@ -506,14 +582,18 @@ private fun DisciplineAttendanceCard(
                     description = "${discipline.name}: посещаемость ${discipline.percent}%",
                     modifier = Modifier.weight(1f),
                 )
-                Text(text = "${discipline.percent}%", style = typography.numericNormal, color = palette.content, maxLines = 1)
+                Text(
+                    text = "${discipline.percent}%",
+                    style = typography.numericNormal.copy(fontFeatureSettings = TABULAR_NUMERALS),
+                    color = palette.content,
+                    maxLines = 1,
+                )
             }
 
             DisciplineCountersRow(discipline = discipline)
 
             if (discipline.currentSkipStreak >= STREAK_WARNING_THRESHOLD) {
-                val streakColor = if (discipline.currentSkipStreak >= AttendanceRules.CRITICAL_STREAK) palette.redMarkColor else palette.yellowMarkColor
-                Text(text = "Подряд пропущено: ${discipline.currentSkipStreak}", style = typography.labelNormal, color = streakColor)
+                SkipStreakPill(streak = discipline.currentSkipStreak)
             }
 
             HorizontalDivider(thickness = CardBorderWidth, color = palette.outline.copy(alpha = DIVIDER_ALPHA))
@@ -598,36 +678,58 @@ private fun AttendanceRecordRow(record: BarsAttendanceRecord) {
                 Text(text = details, style = typography.labelNormal, color = palette.contentVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Surface(
-            shape = RoundedCornerShape(BadgeCornerRadius),
-            color = status.background,
-            border = BorderStroke(CardBorderWidth, status.foreground.copy(alpha = BADGE_BORDER_ALPHA)),
-        ) {
-            Text(
-                text = status.label,
-                style = typography.labelNormal,
-                color = status.foreground,
-                maxLines = 1,
-                modifier = Modifier.padding(horizontal = BadgeHorizontalPadding, vertical = BadgeVerticalPadding),
-            )
-        }
+        AttendanceBadgePill(label = status.label, foreground = status.foreground, background = status.background)
     }
 }
 
 @Composable
+private fun SkipStreakPill(streak: Int) {
+    val palette = MpeixTheme.palette
+    val isCritical = streak >= AttendanceRules.CRITICAL_STREAK
+    AttendanceBadgePill(
+        label = "Серия пропусков: $streak",
+        foreground = if (isCritical) palette.redMarkColor else palette.yellowMarkColor,
+        background = if (isCritical) palette.redBgMarkColor else palette.yellowBgMarkColor,
+        icon = if (isCritical) MpeiIcons.Error else MpeiIcons.Warning,
+        tabular = true,
+    )
+}
+
+@Composable
 private fun RiskBadge(style: RiskStyle) {
+    AttendanceBadgePill(
+        label = style.label,
+        foreground = style.foreground,
+        background = style.background,
+        icon = style.icon,
+    )
+}
+
+@Composable
+private fun AttendanceBadgePill(
+    label: String,
+    foreground: Color,
+    background: Color,
+    icon: ImageVector? = null,
+    tabular: Boolean = false,
+) {
+    val textStyle = MpeixTheme.typography.labelNormal.let { base ->
+        if (tabular) base.copy(fontFeatureSettings = TABULAR_NUMERALS) else base
+    }
     Surface(
         shape = RoundedCornerShape(BadgeCornerRadius),
-        color = style.background,
-        border = BorderStroke(CardBorderWidth, style.foreground.copy(alpha = BADGE_BORDER_ALPHA)),
+        color = background,
+        border = BorderStroke(CardBorderWidth, foreground.copy(alpha = BADGE_BORDER_ALPHA)),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = BadgeHorizontalPadding, vertical = BadgeVerticalPadding),
             horizontalArrangement = Arrangement.spacedBy(TinySpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(imageVector = style.icon, contentDescription = null, tint = style.foreground, modifier = Modifier.size(BadgeIconSize))
-            Text(text = style.label, style = MpeixTheme.typography.labelNormal, color = style.foreground, maxLines = 1)
+            if (icon != null) {
+                Icon(imageVector = icon, contentDescription = null, tint = foreground, modifier = Modifier.size(BadgeIconSize))
+            }
+            Text(text = label, style = textStyle, color = foreground, maxLines = 1)
         }
     }
 }
@@ -645,26 +747,21 @@ private fun AttendanceProgressBar(
         targetValue = targetFraction,
         label = "attendanceProgressFraction",
     )
-    val barShape = RoundedCornerShape(ProgressBarCornerRadius)
+    val trackColor = if (palette.isDark) palette.outline else palette.surfacePlus3
 
-    Box(
+    LinearProgressIndicator(
+        progress = { animatedFraction },
         modifier = modifier
             .fillMaxWidth()
             .height(ProgressBarHeight)
-            .clip(barShape)
-            .background(palette.surfacePlus2)
+            .clip(RoundedCornerShape(ProgressBarCornerRadius))
             .semantics { contentDescription = description },
-    ) {
-        if (animatedFraction > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(animatedFraction)
-                    .fillMaxHeight()
-                    .clip(barShape)
-                    .background(color),
-            )
-        }
-    }
+        color = color,
+        trackColor = trackColor,
+        strokeCap = StrokeCap.Round,
+        gapSize = 0.dp,
+        drawStopIndicator = {},
+    )
 }
 
 private fun overallRisk(attendance: AttendanceSummary): AttendanceRisk = when {
@@ -683,24 +780,9 @@ private fun overallRisk(attendance: AttendanceSummary): AttendanceRisk = when {
 private fun riskStyle(risk: AttendanceRisk): RiskStyle {
     val palette = MpeixTheme.palette
     return when (risk) {
-        AttendanceRisk.OK -> RiskStyle(
-            label = "Норма",
-            icon = MpeiIcons.Success,
-            foreground = palette.greenMarkColor,
-            background = palette.greenBgMarkColor,
-        )
-        AttendanceRisk.WARNING -> RiskStyle(
-            label = "Есть пропуски",
-            icon = MpeiIcons.Warning,
-            foreground = palette.yellowMarkColor,
-            background = palette.yellowBgMarkColor,
-        )
-        AttendanceRisk.CRITICAL -> RiskStyle(
-            label = "Риск недопуска",
-            icon = MpeiIcons.Error,
-            foreground = palette.redMarkColor,
-            background = palette.redBgMarkColor,
-        )
+        AttendanceRisk.OK -> RiskStyle("Норма", MpeiIcons.Success, palette.greenMarkColor, palette.greenBgMarkColor)
+        AttendanceRisk.WARNING -> RiskStyle("Есть пропуски", MpeiIcons.Warning, palette.yellowMarkColor, palette.yellowBgMarkColor)
+        AttendanceRisk.CRITICAL -> RiskStyle("Риск недопуска", MpeiIcons.Error, palette.redMarkColor, palette.redBgMarkColor)
     }
 }
 
@@ -708,27 +790,23 @@ private fun riskStyle(risk: AttendanceRisk): RiskStyle {
 private fun statusStyle(status: BarsAttendanceStatus): StatusStyle {
     val palette = MpeixTheme.palette
     return when (status) {
-        BarsAttendanceStatus.PRESENT -> StatusStyle(
-            label = "Был",
-            foreground = palette.greenMarkColor,
-            background = palette.greenBgMarkColor,
-        )
-        BarsAttendanceStatus.EXCUSED -> StatusStyle(
-            label = "Уваж.",
-            foreground = palette.yellowMarkColor,
-            background = palette.yellowBgMarkColor,
-        )
-        BarsAttendanceStatus.ABSENT -> StatusStyle(
-            label = "Пропуск",
-            foreground = palette.redMarkColor,
-            background = palette.redBgMarkColor,
-        )
-        BarsAttendanceStatus.UNKNOWN -> StatusStyle(
-            label = "Неизв.",
-            foreground = palette.contentVariant,
-            background = palette.surfacePlus2,
-        )
+        BarsAttendanceStatus.PRESENT -> StatusStyle("Был", palette.greenMarkColor, palette.greenBgMarkColor)
+        BarsAttendanceStatus.EXCUSED -> StatusStyle("Уваж.", palette.yellowMarkColor, palette.yellowBgMarkColor)
+        BarsAttendanceStatus.ABSENT -> StatusStyle("Пропуск", palette.redMarkColor, palette.redBgMarkColor)
+        BarsAttendanceStatus.UNKNOWN -> StatusStyle("Неизв.", palette.contentVariant, palette.surfacePlus2)
     }
+}
+
+private fun sortFilteredDisciplines(
+    items: List<FilteredDiscipline>,
+    sort: AttendanceSort,
+): List<FilteredDiscipline> = when (sort) {
+    AttendanceSort.RISK -> items.sortedWith(
+        compareByDescending<FilteredDiscipline> { it.discipline.risk }
+            .thenByDescending { it.discipline.absent }
+            .thenBy { it.discipline.name.lowercase() },
+    )
+    AttendanceSort.NAME -> items.sortedBy { it.discipline.name.lowercase() }
 }
 
 private fun matchesFilter(
