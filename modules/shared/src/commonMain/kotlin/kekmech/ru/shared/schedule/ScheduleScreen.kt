@@ -561,6 +561,7 @@ private fun WeekView(
                     workloadSummary = workloadSummary,
                     onResetFilter = { filter = ScheduleFilter() },
                     onSelectClass = { target -> selectedDetail = target },
+                    onOpenNotes = { target -> editingNote = target },
                 )
                 else -> WeekGridContent(
                     week = currentWeek,
@@ -760,6 +761,7 @@ private fun DaysList(
     workloadSummary: WeeklyWorkloadSummary?,
     onResetFilter: () -> Unit,
     onSelectClass: (NoteTarget) -> Unit,
+    onOpenNotes: (NoteTarget) -> Unit,
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
@@ -854,13 +856,15 @@ private fun DaysList(
                     key = { index, classes -> "${day.date}_${index}_${classes.name}_${classes.time.start}" },
                 ) { _, classes ->
                     val dateTime = LocalDateTime(day.date, classes.time.start)
-                    val classNotes = notesForClass(notes, classes.name, dateTime)
+                    val classNotes = NotesController.notesFor(notes, classes.name, dateTime)
                     val note = classNotes.firstOrNull()
+                    val target = NoteTarget(classes, dateTime)
                     ClassCard(
                         classes = classes,
                         note = note,
                         noteCount = classNotes.size,
-                        onClick = { onSelectClass(NoteTarget(classes, dateTime)) },
+                        onClick = { onSelectClass(target) },
+                        onNotesClick = { onOpenNotes(target) },
                     )
                 }
             }
@@ -948,11 +952,6 @@ private fun WeekGridContent(
         }
     }
 }
-
-private fun notesForClass(notes: List<Note>, classesName: String, dateTime: LocalDateTime): List<Note> =
-    notes
-        .filter { it.classesName == classesName && it.dateTime == dateTime }
-        .sortedBy { it.id ?: Long.MAX_VALUE }
 
 private fun weekTitle(state: ScheduleUiState.Week): String {
     val week = state.schedule?.weeks?.firstOrNull() ?: return when (state.weekOffset) {

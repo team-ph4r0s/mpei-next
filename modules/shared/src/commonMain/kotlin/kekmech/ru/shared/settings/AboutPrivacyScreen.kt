@@ -143,7 +143,7 @@ private val RussianContent = PrivacyContent(
     screenTitle = "Приватность и 152-ФЗ",
     backDescription = "Назад",
     appTitle = "МЭИ.Хаб",
-    appMeta = "ru.mpei.hub · Android и iOS · 25 декабря 2026 года",
+    appMeta = "ru.mpei.hub · Android и iOS · 26 декабря 2026 года",
     offlineLabel = "Доступно полностью офлайн",
     intro = "Неофициальное клиентское приложение с открытым исходным кодом для студентов НИУ «МЭИ». " +
         "У проекта нет собственных серверов, баз данных пользователей, рекламных сетей и систем аналитики. " +
@@ -218,9 +218,23 @@ private val RussianContent = PrivacyContent(
     permissionsTitle = "Разрешения и локальные уведомления",
     permissionsItems = listOf(
         PolicyItem(
-            "Разрешения: ",
-            "только минимально необходимые (сеть, проверка соединения, вибрация и уведомления по вашему выбору). " +
-                "Нет доступа к геолокации, контактам, камере, микрофону и файловому хранилищу.",
+            "Базовые разрешения: ",
+            "только минимально необходимые — сеть, проверка соединения, вибрация и уведомления по вашему выбору.",
+        ),
+        PolicyItem(
+            "Опциональная камера (QR-сканер БАРС): ",
+            "запрашивается только по вашему действию для сканирования QR-кода посещаемости. " +
+                "Кадры обрабатываются строго на устройстве, без записи, сохранения и отправки на серверы разработчиков.",
+        ),
+        PolicyItem(
+            "Опциональная геолокация «При использовании»: ",
+            "запрашивается только при нажатии кнопки местоположения на карте кампуса. " +
+                "Координаты обрабатываются строго на устройстве, без фонового отслеживания и без отправки на серверы разработчиков " +
+                "(передаются во внешний навигатор только при вашем явном выборе маршрута).",
+        ),
+        PolicyItem(
+            "Никогда не запрашиваются: ",
+            "контакты, микрофон, звонки, SMS и общее файловое хранилище устройства.",
         ),
         PolicyItem(
             "Уведомления: ",
@@ -279,7 +293,7 @@ private val EnglishContent = PrivacyContent(
     screenTitle = "Privacy & 152-FZ",
     backDescription = "Back",
     appTitle = "MPEI.Hub",
-    appMeta = "ru.mpei.hub · Android and iOS · December 25, 2026",
+    appMeta = "ru.mpei.hub · Android and iOS · December 26, 2026",
     offlineLabel = "Available offline",
     intro = "An unofficial open-source client for MPEI students. The project operates no backend servers, " +
         "user databases, ad networks, or analytics systems. All data either stays on your device or travels " +
@@ -353,9 +367,23 @@ private val EnglishContent = PrivacyContent(
     permissionsTitle = "Permissions and local notifications",
     permissionsItems = listOf(
         PolicyItem(
-            "Permissions: ",
-            "minimal only (network, connectivity status, vibration, and optional notifications). " +
-                "No access to location, contacts, camera, microphone, or file storage.",
+            "Baseline permissions: ",
+            "minimal only — network, connectivity status, vibration, and optional notifications.",
+        ),
+        PolicyItem(
+            "Optional camera (BARS QR scanner): ",
+            "requested only upon your action to scan an attendance QR code. " +
+                "Frames are processed strictly on-device, with no recording, storage, or transfer to developer servers.",
+        ),
+        PolicyItem(
+            "Optional when-in-use location: ",
+            "requested only when you tap the location control on the campus map. " +
+                "Coordinates are processed strictly on-device, with no background tracking and no transfer to developer servers " +
+                "(passed to an external navigator only if you explicitly choose a route).",
+        ),
+        PolicyItem(
+            "Never requested: ",
+            "contacts, microphone, calls, SMS, or general file storage.",
         ),
         PolicyItem(
             "Notifications: ",

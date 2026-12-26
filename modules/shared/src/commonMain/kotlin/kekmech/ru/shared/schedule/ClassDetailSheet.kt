@@ -594,7 +594,18 @@ private fun NotesSummarySection(
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SectionLabel(text = NotesButtonLabel)
-        InfoCard {
+        Surface(
+            onClick = onOpenNotes,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { role = Role.Button },
+            shape = RoundedCornerShape(CardCornerRadius),
+            color = palette.surfacePlus1,
+            contentColor = palette.content,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border = BorderStroke(BorderWidth, palette.outline),
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -19,11 +19,18 @@ import kekmech.ru.shared.reminders.IosReminderScheduler
 import kekmech.ru.ui_map.createDiskTileCache
 import kekmech.ru.ui_map.tileFetcher
 import kekmech.ru.ui_map.tileHttpClient
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSBundle
 import platform.Foundation.NSLocale
+import platform.Foundation.NSString
+import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.preferredLanguages
+import platform.Foundation.stringWithContentsOfFile
 import kotlin.time.ExperimentalTime
 
 private const val APP_VERSION = "1.0.0"
+private const val BUNDLED_MARKERS_NAME = "markers"
+private const val BUNDLED_MARKERS_EXT = "json"
 
 /**
  * What the iOS app is made of. It is made once: the screens and the work in the background (when iOS wakes the app up
@@ -44,7 +51,11 @@ internal object IosAppGraph {
             favorites = FavoriteSchedules(store),
             notesStore = NotesStore(store),
             map = MapDependencies(
-                markers = MapMarkersRepository(client, store),
+                markers = MapMarkersRepository(
+                    client = client,
+                    store = store,
+                    bundled = { loadBundledMarkersJson() },
+                ),
                 // the tiles are loaded by a client that does not tell the id of the device to the tile servers
                 tiles = tileHttpClient("MPEI-Hub/$APP_VERSION (iOS)").tileFetcher(),
                 settings = store,
@@ -65,4 +76,17 @@ internal object IosAppGraph {
             appVersion = APP_VERSION,
         )
     }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun loadBundledMarkersJson(): String? = runCatching {
+        val path = NSBundle.mainBundle.pathForResource(
+            name = BUNDLED_MARKERS_NAME,
+            ofType = BUNDLED_MARKERS_EXT,
+        ) ?: return@runCatching null
+        NSString.stringWithContentsOfFile(
+            path = path,
+            encoding = NSUTF8StringEncoding,
+            error = null,
+        )
+    }.getOrNull()
 }

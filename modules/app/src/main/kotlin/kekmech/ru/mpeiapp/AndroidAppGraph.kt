@@ -76,6 +76,7 @@ public object AndroidAppGraph {
     private const val CHANGES_CHANNEL_ID = "schedule_changes"
     private const val CHANGES_NOTIFICATION_ID = 1001
     private const val REMINDERS_CHANNEL_ID = "class_reminders"
+    private const val BUNDLED_MARKERS_ASSET = "markers.json"
 
     private val migrationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -116,7 +117,11 @@ public object AndroidAppGraph {
             favorites = FavoriteSchedules(store),
             notesStore = notesStore,
             map = MapDependencies(
-                markers = MapMarkersRepository(client, store),
+                markers = MapMarkersRepository(
+                    client = client,
+                    store = store,
+                    bundled = { loadBundledMarkersJson(appContext) },
+                ),
                 // Tile servers receive a dedicated client without app/device identity headers.
                 tiles = tileHttpClient(userAgent).tileFetcher(),
                 settings = store,
@@ -136,6 +141,12 @@ public object AndroidAppGraph {
     )
 
     private fun userAgent(): String = "MPEI-Hub/$APP_VERSION ($PLATFORM_OS)"
+
+    private fun loadBundledMarkersJson(appContext: Context): String? = runCatching {
+        appContext.assets.open(BUNDLED_MARKERS_ASSET)
+            .bufferedReader(Charsets.UTF_8)
+            .use { it.readText() }
+    }.getOrNull()
 
     private fun migrateLegacySelectedGroup(
         appContext: Context,

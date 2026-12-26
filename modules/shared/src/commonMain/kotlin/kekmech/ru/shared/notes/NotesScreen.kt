@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -109,8 +109,8 @@ public fun NotesScreen(controller: NotesController, scheduleName: String?) {
     val palette = MpeixTheme.palette
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    var query by remember { mutableStateOf("") }
-    var editing by remember { mutableStateOf<Note?>(null) }
+    var query by remember(scheduleName) { mutableStateOf("") }
+    var editing by remember(scheduleName) { mutableStateOf<Note?>(null) }
 
     val today = remember { moscowDate() }
     val trimmedQuery = query.trim()
@@ -190,7 +190,7 @@ public fun NotesScreen(controller: NotesController, scheduleName: String?) {
                 .padding(horizontal = ScreenHorizontalPadding),
         ) {
             when {
-                scheduleName == null -> NotesEmptyContainer {
+                scheduleName.isNullOrBlank() -> NotesEmptyContainer {
                     MpeiEmptyState(
                         title = "Расписание не выбрано",
                         subtitle = "Выберите группу или преподавателя на вкладке «Расписание».",
@@ -280,10 +280,10 @@ private fun LazyListScope.noteSection(
             },
         )
     }
-    items(
+    itemsIndexed(
         items = items,
-        key = { it.id ?: it.hashCode().toLong() },
-    ) { note ->
+        key = { index, note -> note.id ?: "${key}_idx_$index" },
+    ) { _, note ->
         NoteListItem(
             note = note,
             onClick = { onEdit(note) },

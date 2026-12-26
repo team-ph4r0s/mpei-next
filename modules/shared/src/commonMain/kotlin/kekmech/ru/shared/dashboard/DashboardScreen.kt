@@ -358,10 +358,12 @@ private fun LazyListScope.contentItems(
             }
         }
         items(firstDay) { upcoming ->
+            val classNotes = notesForUpcoming(upcoming, notes)
             UpcomingView(
                 upcoming = upcoming,
                 today = upcoming.date == state.today,
-                note = noteOf(upcoming, notes),
+                note = classNotes.firstOrNull(),
+                noteCount = classNotes.size,
                 onClick = onOpenSchedule,
             )
         }
@@ -849,19 +851,21 @@ private fun UpcomingView(
     upcoming: UpcomingClass,
     today: Boolean,
     note: Note?,
+    noteCount: Int,
     onClick: () -> Unit,
 ) {
     val dayLabel = if (today) "Сегодня" else dayTitle(upcoming.date)
     ClassCard(
         classes = upcoming.classes,
         note = note,
+        noteCount = noteCount,
         caption = if (upcoming.inProgress) "$dayLabel · идёт сейчас" else dayLabel,
         highlighted = upcoming.inProgress,
         onClick = onClick,
     )
 }
 
-private fun noteOf(upcoming: UpcomingClass, notes: List<Note>): Note? {
+private fun notesForUpcoming(upcoming: UpcomingClass, notes: List<Note>): List<Note> {
     val dateTime = LocalDateTime(upcoming.date, upcoming.classes.time.start)
-    return notes.firstOrNull { it.classesName == upcoming.classes.name && it.dateTime == dateTime }
+    return NotesController.notesFor(notes, upcoming.classes.name, dateTime)
 }

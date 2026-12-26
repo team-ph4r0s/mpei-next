@@ -76,6 +76,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -145,7 +146,12 @@ public fun CmpOnboardingScreen(
     var searchFailed by remember { mutableStateOf(false) }
     var retryToken by remember { mutableIntStateOf(0) }
 
-    val isEnglish = selectedLanguage == AppLanguage.EN
+    val systemLanguage = Locale.current.language
+    val isEnglish = when (selectedLanguage) {
+        AppLanguage.EN -> true
+        AppLanguage.RU -> false
+        AppLanguage.SYSTEM -> systemLanguage.equals("en", ignoreCase = true)
+    }
     val isFirstPage = pagerState.currentPage == PAGE_ROLE
     val isLastPage = pagerState.currentPage == PAGE_COUNT - 1
     val trimmedQuery = searchQuery.trim()
@@ -1397,17 +1403,18 @@ private fun SelectedScheduleBanner(
 
 @Immutable
 private data class BuildingPinSpec(
-    val label: String,
+    val labelRu: String,
+    val labelEn: String,
     val xFraction: Float,
     val yFraction: Float,
     val selected: Boolean = false,
 )
 
 private val CampusBuildingPins = listOf(
-    BuildingPinSpec(label = "Г", xFraction = 0.24f, yFraction = 0.30f, selected = true),
-    BuildingPinSpec(label = "Б", xFraction = 0.50f, yFraction = 0.42f),
-    BuildingPinSpec(label = "А", xFraction = 0.74f, yFraction = 0.27f),
-    BuildingPinSpec(label = "Э", xFraction = 0.67f, yFraction = 0.72f),
+    BuildingPinSpec(labelRu = "Г", labelEn = "G", xFraction = 0.24f, yFraction = 0.30f, selected = true),
+    BuildingPinSpec(labelRu = "Б", labelEn = "B", xFraction = 0.50f, yFraction = 0.42f),
+    BuildingPinSpec(labelRu = "А", labelEn = "A", xFraction = 0.74f, yFraction = 0.27f),
+    BuildingPinSpec(labelRu = "Э", labelEn = "E", xFraction = 0.67f, yFraction = 0.72f),
 )
 
 @Immutable
@@ -1526,7 +1533,7 @@ private fun MapSchematicCard(isEnglish: Boolean) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = pin.label,
+                            text = if (isEnglish) pin.labelEn else pin.labelRu,
                             style = MpeixTheme.typography.labelNormal.copy(fontWeight = FontWeight.Bold),
                             color = if (pin.selected) palette.contentAccent else palette.content,
                             maxLines = 1,

@@ -154,8 +154,7 @@ public fun QrScannerScreen(
     }
 
     val submitManual: () -> Unit = {
-        if (manualUrl.isNotBlank()) {
-            portalOpened = false
+        if (!portalOpened && manualUrl.isNotBlank()) {
             handlePayload(manualUrl)
         }
     }
@@ -240,8 +239,12 @@ public fun QrScannerScreen(
                 ManualEntryCard(
                     value = manualUrl,
                     isError = validationError != null,
+                    submitEnabled = manualUrl.isNotBlank() && !portalOpened,
                     onValueChange = { updated ->
-                        manualUrl = updated
+                        if (updated != manualUrl) {
+                            manualUrl = updated
+                            portalOpened = false
+                        }
                         if (validationError != null) {
                             validationError = null
                         }
@@ -249,6 +252,7 @@ public fun QrScannerScreen(
                     onClear = {
                         manualUrl = ""
                         validationError = null
+                        portalOpened = false
                     },
                     onSubmit = submitManual,
                 )
@@ -518,6 +522,7 @@ private fun PortalOpenedCard(
 private fun ManualEntryCard(
     value: String,
     isError: Boolean,
+    submitEnabled: Boolean,
     onValueChange: (String) -> Unit,
     onClear: () -> Unit,
     onSubmit: () -> Unit,
@@ -604,7 +609,7 @@ private fun ManualEntryCard(
             MpeiPrimaryButton(
                 text = OPEN_BUTTON_LABEL,
                 onClick = onSubmit,
-                enabled = value.isNotBlank(),
+                enabled = submitEnabled,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

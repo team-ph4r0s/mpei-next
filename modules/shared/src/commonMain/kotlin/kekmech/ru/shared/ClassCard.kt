@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,7 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,9 +53,11 @@ private val LessonNumberSize = 22.dp
 private val OnlineIconSize = 11.dp
 private val NoteIconSize = 13.dp
 private val BadgeSpacing = 6.dp
+private val MinNoteTouchTarget = 48.dp
 private const val TABULAR_NUMERALS = "tnum"
 private const val TIME_SEPARATOR = "\u2013"
 private const val META_SEPARATOR = " \u00B7 "
+private const val NOTES_ACTION_LABEL = "Заметки"
 
 private data class TypeBadgeColors(
     val foreground: Color,
@@ -68,6 +75,7 @@ private data class TypeBadgeColors(
  * @param caption optional line above the header row (for example, day label or "идёт сейчас")
  * @param highlighted whether the class is currently in progress
  * @param noteCount total number of notes attached to this class
+ * @param onNotesClick optional direct action to open/add notes for this class
  */
 @Composable
 internal fun ClassCard(
@@ -78,6 +86,7 @@ internal fun ClassCard(
     highlighted: Boolean = false,
     onClick: (() -> Unit)? = null,
     noteCount: Int = if (note != null) 1 else 0,
+    onNotesClick: (() -> Unit)? = null,
 ) {
     val palette = MpeixTheme.palette
     val cardShape = RoundedCornerShape(CardCornerRadius)
@@ -166,12 +175,16 @@ internal fun ClassCard(
                     )
                 }
 
-                if (note != null || noteCount > 1) {
+                if (note != null || noteCount > 0) {
                     Spacer(Modifier.height(8.dp))
                     NotePreviewBlock(
                         note = note,
                         noteCount = noteCount,
+                        onClick = onNotesClick,
                     )
+                } else if (onNotesClick != null) {
+                    Spacer(Modifier.height(4.dp))
+                    AddNoteActionRow(onClick = onNotesClick)
                 }
             }
         }
@@ -371,20 +384,31 @@ private fun TypeBadge(
 private fun NotePreviewBlock(
     note: Note?,
     noteCount: Int,
+    onClick: (() -> Unit)? = null,
 ) {
     val palette = MpeixTheme.palette
+    val blockShape = RoundedCornerShape(NoteBlockCornerRadius)
+    val isCompleted = note?.completed == true
+    val baseModifier = Modifier
+        .fillMaxWidth()
+        .clip(blockShape)
+        .background(palette.surfacePlus1)
+    val clickableModifier = if (onClick != null) {
+        baseModifier
+            .heightIn(min = MinNoteTouchTarget)
+            .semantics { role = Role.Button }
+            .clickable(onClick = onClick)
+    } else {
+        baseModifier
+    }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(NoteBlockCornerRadius))
-            .background(palette.surfacePlus1)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier = clickableModifier.padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
             imageVector = MpeiIcons.Note,
-            contentDescription = null,
+            contentDescription = if (onClick != null) NOTES_ACTION_LABEL else null,
             tint = palette.contentVariant,
             modifier = Modifier.size(NoteIconSize),
         )
@@ -393,7 +417,8 @@ private fun NotePreviewBlock(
                 text = NotesController.preview(note),
                 modifier = Modifier.weight(1f),
                 style = MpeixTheme.typography.paragraphNormal.copy(fontSize = 12.sp, lineHeight = 16.sp),
-                color = palette.content,
+                color = if (isCompleted) palette.contentDisabled else palette.content,
+                textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -419,6 +444,35 @@ private fun NotePreviewBlock(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun AddNoteActionRow(onClick: () -> Unit) {
+    val palette = MpeixTheme.palette
+    val rowShape = RoundedCornerShape(NoteBlockCornerRadius)
+    Row(
+        modifier = Modifier
+            .clip(rowShape)
+            .heightIn(min = MinNoteTouchTarget)
+            .semantics { role = Role.Button }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            imageVector = MpeiIcons.Note,
+            contentDescription = null,
+            tint = palette.contentVariant,
+            modifier = Modifier.size(NoteIconSize),
+        )
+        Text(
+            text = NOTES_ACTION_LABEL,
+            style = MpeixTheme.typography.labelNormal.copy(fontWeight = FontWeight.Medium),
+            color = palette.contentVariant,
+            maxLines = 1,
+        )
     }
 }
 

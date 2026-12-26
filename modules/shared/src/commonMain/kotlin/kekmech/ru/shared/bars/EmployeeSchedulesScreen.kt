@@ -17,15 +17,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -84,6 +87,7 @@ private val InputCornerRadius = 12.dp
 private val HairlineWidth = 1.dp
 private val CardPadding = 14.dp
 private val CardSectionSpacing = 8.dp
+private val HeaderBadgeSpacing = 6.dp
 private val ScheduleBlockHorizontalPadding = 10.dp
 private val ScheduleBlockVerticalPadding = 8.dp
 private val ScheduleBlockLabelSpacing = 2.dp
@@ -129,6 +133,7 @@ private const val RESULTS_COUNT_PREFIX = "Найдено записей: "
 private const val RESULTS_FILTERED_PREFIX = "Показано "
 private const val RESULTS_FILTERED_SEPARATOR = " из "
 private const val BADGE_MAX_LINES = 1
+private const val SCHEDULE_TYPE_MAX_LINES = 2
 private const val EMAIL_MAX_LINES = 1
 private const val MAX_EMAIL_LENGTH = 254
 private const val MAILTO_SCHEME = "mailto:"
@@ -201,10 +206,16 @@ public fun EmployeeSchedulesScreen(
             institutes = loaded.data,
             currentId = state.selectedInstituteId,
         )
+        val nextLoadingEntries = if (nextInstituteId == null) {
+            false
+        } else {
+            state.isLoadingEntries || nextInstituteId != state.selectedInstituteId
+        }
         state = state.copy(
             institutes = loaded.data,
             selectedInstituteId = nextInstituteId,
             isLoadingInstitutes = false,
+            isLoadingEntries = nextLoadingEntries,
             institutesFromCache = loaded.fromCache,
             institutesError = loaded.error,
         )
@@ -251,7 +262,8 @@ public fun EmployeeSchedulesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background),
+            .background(palette.background)
+            .imePadding(),
     ) {
         EmployeeSchedulesTopBar(
             onBack = onBack,
@@ -267,6 +279,7 @@ public fun EmployeeSchedulesScreen(
                         state = state.copy(
                             selectedInstituteId = instituteId,
                             entries = emptyList(),
+                            isLoadingEntries = true,
                             entriesError = null,
                             entriesFromCache = false,
                         )
@@ -548,7 +561,8 @@ private fun ScheduleErrorView(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = ScreenHorizontalPadding),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = ScreenHorizontalPadding, vertical = ItemSpacing),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -594,7 +608,8 @@ private fun ScheduleEmptyView(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = ScreenHorizontalPadding),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = ScreenHorizontalPadding, vertical = ItemSpacing),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -742,27 +757,32 @@ private fun EntryHeaderRow(
     val typography = MpeixTheme.typography
     val cleanType = scheduleType.trim()
 
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ChipSpacing),
-        verticalAlignment = Alignment.Top,
+        verticalArrangement = Arrangement.spacedBy(HeaderBadgeSpacing),
     ) {
-        Icon(
-            imageVector = MpeiIcons.Person,
-            contentDescription = null,
-            tint = palette.primary,
-            modifier = Modifier
-                .padding(top = HeaderIconTopOffset)
-                .size(ActionIconSize),
-        )
-        Text(
-            text = teacherName.trim().ifEmpty { "—" },
-            style = typography.paragraphBigAccent.copy(fontWeight = FontWeight.SemiBold),
-            color = palette.content,
-            maxLines = HEADER_TITLE_MAX_LINES,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ChipSpacing),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Icon(
+                imageVector = MpeiIcons.Person,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier
+                    .padding(top = HeaderIconTopOffset)
+                    .size(ActionIconSize),
+            )
+            Text(
+                text = teacherName.trim().ifEmpty { "—" },
+                style = typography.paragraphBigAccent.copy(fontWeight = FontWeight.SemiBold),
+                color = palette.content,
+                maxLines = HEADER_TITLE_MAX_LINES,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
         if (cleanType.isNotEmpty()) {
             ScheduleTypeBadge(label = cleanType)
         }
@@ -784,7 +804,7 @@ private fun ScheduleTypeBadge(label: String) {
             text = label,
             style = MpeixTheme.typography.labelNormal,
             color = palette.onSecondaryContainer,
-            maxLines = BADGE_MAX_LINES,
+            maxLines = SCHEDULE_TYPE_MAX_LINES,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(
                 horizontal = BadgeHorizontalPadding,

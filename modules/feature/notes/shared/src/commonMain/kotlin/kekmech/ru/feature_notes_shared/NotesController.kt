@@ -21,17 +21,16 @@ public class NotesController(private val store: NotesStore) {
     /** The notes of the schedule that was given to [setSchedule], the newest first. */
     public val notes: StateFlow<List<Note>> = mutableNotes.asStateFlow()
 
-    /** Call it when the shown schedule changes; `null` when no schedule is chosen. */
+    /** Call it when the shown schedule changes; `null` or blank when no schedule is chosen. */
     public fun setSchedule(name: String?) {
-        scheduleName = name
-        mutableNotes.value = name?.let(store::list).orEmpty()
+        val normalized = name?.trim()?.takeIf(String::isNotEmpty)
+        scheduleName = normalized
+        mutableNotes.value = normalized?.let(store::list).orEmpty()
     }
 
     /** All notes for the class [classesName] that starts at [dateTime], ordered by id ascending. */
     public fun notesFor(classesName: String, dateTime: LocalDateTime): List<Note> =
-        mutableNotes.value
-            .filter { it.classesName == classesName && it.dateTime == dateTime }
-            .sortedBy { it.id ?: Long.MAX_VALUE }
+        notesFor(mutableNotes.value, classesName, dateTime)
 
     /** The first note for the class [classesName] that starts at [dateTime], or `null`. */
     public fun noteFor(classesName: String, dateTime: LocalDateTime): Note? =
@@ -84,7 +83,8 @@ public class NotesController(private val store: NotesStore) {
         if (trimmed.isEmpty()) {
             store.delete(name, noteId)
         } else {
-            store.put(name, note.copy(content = trimmed, updatedAtMs = currentTimeMs()))
+            val current = mutableNotes.value.firstOrNull { it.id == noteId } ?: note
+            store.put(name, current.copy(content = trimmed, updatedAtMs = currentTimeMs()))
         }
         mutableNotes.value = store.list(name)
     }
@@ -131,6 +131,22 @@ public class NotesController(private val store: NotesStore) {
         public const val ACTUAL_DAYS: Int = 7
 
         private const val ACTUAL_COUNT = 5
+
+        /**
+         * Returns `true` when [note] belongs to the class [classesName] starting at [dateTime].
+         * Trims class names and compares date/hour/minute so minor API whitespace or legacy seconds never break matching.
+         */
+        public fun matchesClass(note: Note, classesName: String, dateTime: LocalDateTime): Boolean =
+            note.classesName.trim() == classesName.trim() &&
+                note.dateTime.date == dateTime.date &&
+                note.dateTime.hour == dateTime.hour &&
+                note.dateTime.minute == dateTime.minute
+
+        /** Filters [notes] for the class [classesName] starting at [dateTime], ordered by id ascending. */
+        public fun notesFor(notes: List<Note>, classesName: String, dateTime: LocalDateTime): List<Note> =
+            notes
+                .filter { matchesClass(it, classesName, dateTime) }
+                .sortedBy { it.id ?: Long.MAX_VALUE }
 
         /** The notes of today and of the next [ACTUAL_DAYS] days, the nearest first: what the home screen shows (at most 5). */
         public fun actual(notes: List<Note>, today: LocalDate): List<Note> =

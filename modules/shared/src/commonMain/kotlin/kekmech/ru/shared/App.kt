@@ -235,7 +235,10 @@ public fun App(
                     else -> navigator.push(targetRoute)
                 }
             }
-            LaunchedEffect(notes, selected?.name) { notes.setSchedule(selected?.name) }
+            // Reload from store on schedule/navigation changes so background Room migration appears immediately.
+            LaunchedEffect(notes, selected?.name, currentTab, currentRoute) {
+                notes.setSchedule(selected?.name)
+            }
             // Reload dashboard whenever Home becomes active so relative "now" labels stay fresh.
             LaunchedEffect(dashboard, selected, currentTab) {
                 if (currentTab == RootTab.HOME) dashboard.show(selected)

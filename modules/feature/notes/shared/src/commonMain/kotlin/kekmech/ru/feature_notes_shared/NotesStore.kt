@@ -22,7 +22,7 @@ public class NotesStore(
 
     /** The first note for the class that starts at [dateTime], or `null`. */
     public fun find(scheduleName: String, classesName: String, dateTime: LocalDateTime): Note? =
-        list(scheduleName).firstOrNull { it.classesName == classesName && it.dateTime == dateTime }
+        NotesController.notesFor(list(scheduleName), classesName, dateTime).firstOrNull()
 
     /** Adds the note, or replaces the one with the same id. Preserves [Note.id] when non-null. @return the note with its id. */
     public fun put(scheduleName: String, note: Note): Note {

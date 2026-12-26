@@ -414,17 +414,17 @@ private fun ClassNoteItem(
                             modifier = Modifier.size(ActionIconSize),
                         )
                     }
-                }
-                IconButton(
-                    onClick = onDelete,
-                    modifier = Modifier.size(MinTouchTarget),
-                ) {
-                    Icon(
-                        imageVector = MpeiIcons.Delete,
-                        contentDescription = "Удалить заметку",
-                        tint = palette.error,
-                        modifier = Modifier.size(ActionIconSize),
-                    )
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(MinTouchTarget),
+                    ) {
+                        Icon(
+                            imageVector = MpeiIcons.Delete,
+                            contentDescription = "Удалить заметку",
+                            tint = palette.error,
+                            modifier = Modifier.size(ActionIconSize),
+                        )
+                    }
                 }
             }
         }
