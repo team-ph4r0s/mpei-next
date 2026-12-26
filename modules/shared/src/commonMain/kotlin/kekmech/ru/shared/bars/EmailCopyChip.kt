@@ -61,9 +61,6 @@ private const val MAX_EMAIL_LENGTH = 254
 private const val COPIED_RESET_DELAY_MS = 1500L
 private const val EMAIL_MAX_LINES = 1
 
-// Compatibility fallback kept for BarsDirectoryScreen and EmployeeSchedulesScreen (outside Wave 7.1 scope).
-internal const val EMAIL_COPIED_MESSAGE = "Почта скопирована"
-
 private val ValidEmailRegex = Regex("""^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$""")
 
 internal fun validateSafeEmail(rawEmail: String?): String? {
@@ -72,6 +69,8 @@ internal fun validateSafeEmail(rawEmail: String?): String? {
     return trimmed.takeIf(ValidEmailRegex::matches)
 }
 
+// Retain LocalClipboardManager in CMP 1.9.3 commonMain until cross-platform ClipEntry is unified.
+@Suppress("DEPRECATION")
 @Composable
 internal fun EmailCopyChip(
     email: String,

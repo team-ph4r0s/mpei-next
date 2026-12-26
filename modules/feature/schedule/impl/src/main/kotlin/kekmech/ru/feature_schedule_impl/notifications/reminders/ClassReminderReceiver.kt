@@ -30,7 +30,7 @@ internal class ClassReminderReceiver : BroadcastReceiver() {
                 ?: ClassesType.PRACTICE,
             place = intent.getStringExtra(EXTRA_PLACE).orEmpty(),
         )
-        Timber.d("ClassReminderReceiver: ${reminder.kind} reminder for ${reminder.name}")
+        Timber.d("ClassReminderReceiver: dispatching ${reminder.kind} reminder")
         ClassReminderNotifier(context).show(reminder)
     }
 

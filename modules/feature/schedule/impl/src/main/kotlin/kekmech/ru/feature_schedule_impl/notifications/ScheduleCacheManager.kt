@@ -54,7 +54,7 @@ internal class ScheduleCacheManager(
                 CachedSchedule.fromDomain(schedule),
             )
             writeFileAtomically(cacheFile, payload.toByteArray(Charsets.UTF_8))
-            Timber.d("ScheduleCacheManager: Cached schedule for $name ($type)")
+            Timber.d("ScheduleCacheManager: Cached schedule ($type)")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -73,12 +73,12 @@ internal class ScheduleCacheManager(
         val cacheFile = getCacheFile(name, type, weekOffset)
         try {
             if (!cacheFile.exists()) {
-                Timber.d("ScheduleCacheManager: No cached schedule for $name ($type)")
+                Timber.d("ScheduleCacheManager: No cached schedule ($type)")
                 return@withContext null
             }
             val payload = cacheFile.readText(Charsets.UTF_8)
             val schedule = json.decodeFromString(CachedSchedule.serializer(), payload).toDomain()
-            Timber.d("ScheduleCacheManager: Retrieved cached schedule for $name ($type)")
+            Timber.d("ScheduleCacheManager: Retrieved cached schedule ($type)")
             schedule
         } catch (e: CancellationException) {
             throw e
@@ -114,7 +114,7 @@ internal class ScheduleCacheManager(
             val cacheFile = getCacheFile(name, type, weekOffset)
             if (cacheFile.exists()) {
                 cacheFile.delete()
-                Timber.d("ScheduleCacheManager: Cleared cache for $name ($type)")
+                Timber.d("ScheduleCacheManager: Cleared cache ($type)")
             }
             val legacyFile = getLegacyCacheFile(name, type, weekOffset)
             if (legacyFile.exists()) {
