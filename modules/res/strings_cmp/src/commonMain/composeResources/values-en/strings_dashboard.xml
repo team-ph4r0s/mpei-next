@@ -32,6 +32,10 @@
     <string name="dash_upcoming_starts_in">Starts in</string>
     <string name="dash_upcoming_caption_in_progress">%1$s · in progress</string>
     <string name="dash_today">Today</string>
+    <string name="dash_countdown_ends_in_min">Ends in %1$d min</string>
+    <string name="dash_countdown_ends_in_hm">Ends in %1$dh %2$dm</string>
+    <string name="dash_countdown_starts_in_min">In %1$d min</string>
+    <string name="dash_countdown_starts_in_hm">In %1$dh %2$dm</string>
 
     <!-- Notes -->
     <string name="dash_notes_header">Notes</string>

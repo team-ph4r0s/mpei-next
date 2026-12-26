@@ -32,6 +32,10 @@
     <string name="dash_upcoming_starts_in">Пара начнётся через</string>
     <string name="dash_upcoming_caption_in_progress">%1$s · идёт сейчас</string>
     <string name="dash_today">Сегодня</string>
+    <string name="dash_countdown_ends_in_min">До конца: %1$d мин</string>
+    <string name="dash_countdown_ends_in_hm">До конца: %1$d ч %2$d мин</string>
+    <string name="dash_countdown_starts_in_min">Через %1$d мин</string>
+    <string name="dash_countdown_starts_in_hm">Через %1$d ч %2$d мин</string>
 
     <!-- Notes -->
     <string name="dash_notes_header">Заметки</string>

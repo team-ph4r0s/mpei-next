@@ -10,6 +10,8 @@
     <string name="cdet_cd_close">Close</string>
     <string name="cdet_lesson_number">Period %1$d</string>
     <string name="cdet_section_location">Room</string>
+    <string name="cdet_open_auditorium_schedule">Room schedule</string>
+    <string name="cdet_open_building_free_rooms">Free rooms in building</string>
     <string name="cdet_section_link_single">Online link</string>
     <string name="cdet_section_link_multiple">Online links</string>
     <string name="cdet_link_fallback_indexed">Online link %1$d</string>
