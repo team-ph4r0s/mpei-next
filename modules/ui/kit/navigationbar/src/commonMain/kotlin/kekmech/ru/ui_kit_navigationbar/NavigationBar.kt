@@ -29,9 +29,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kekmech.ru.ui_theme.theme.MpeixThemeStyle
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -44,6 +47,13 @@ import androidx.compose.material3.NavigationBarItem as Material3NavigationBarIte
 public val NavigationRailBreakpoint: Dp = 600.dp
 
 internal val NavigationHairlineThickness: Dp = 1.dp
+
+/**
+ * Caps bottom navigation label font scaling so the longest Russian tab label
+ * ("Расписание") stays single-line without ellipsizing on compact 360dp screens
+ * when the system font scale is raised (e.g. 1.3x).
+ */
+private const val MAX_NAV_LABEL_FONT_SCALE: Float = 1.05f
 
 @Composable
 internal fun navigationContainerColor(): Color =
@@ -118,8 +128,9 @@ public fun NavigationBar(
  * # NavigationBarItem
  *
  * Mapping implementation to [androidx.compose.material3.NavigationBarItem].
- * Labels are rendered on a single line with [TextOverflow.Ellipsis] so longer Russian destination
- * names never wrap onto two lines.
+ * Labels are rendered on a single line with zero extra letter spacing, font scale capped at
+ * `1.05f`, and [TextOverflow.Ellipsis] so longer Russian destination names stay legible and never
+ * wrap or truncate on compact phones at large system font scales.
  *
  * @param selected whether this item is selected
  * @param onClick called when this item is clicked
@@ -158,13 +169,20 @@ public fun RowScope.NavigationBarItem(
         modifier = modifier,
         enabled = enabled,
         label = {
-            Text(
-                text = label,
-                style = MpeixTheme.typography.labelNormal,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-            )
+            val density = LocalDensity.current
+            val cappedFontScale = density.fontScale.coerceAtMost(MAX_NAV_LABEL_FONT_SCALE)
+            val labelDensity = remember(density.density, cappedFontScale) {
+                Density(density = density.density, fontScale = cappedFontScale)
+            }
+            CompositionLocalProvider(LocalDensity provides labelDensity) {
+                Text(
+                    text = label,
+                    style = MpeixTheme.typography.labelNormal.copy(letterSpacing = 0.sp),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
         alwaysShowLabel = true,
         colors = NavigationBarItemDefaults.colors(

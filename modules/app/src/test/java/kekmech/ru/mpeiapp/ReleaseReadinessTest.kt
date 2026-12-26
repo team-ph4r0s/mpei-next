@@ -9,6 +9,7 @@ import org.w3c.dom.Node
 import org.xml.sax.InputSource
 import java.io.File
 import java.io.StringReader
+import java.security.MessageDigest
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -177,10 +178,40 @@ class ReleaseReadinessTest : StringSpec({
             remaining.shouldBeEmpty()
         }
     }
+
+    "markers json is present non-empty and byte-identical across statics Android and iOS" {
+        val canonicalFile = File(repoRoot, CANONICAL_MARKERS_JSON_PATH)
+        withClue("Expected canonical markers.json at ${canonicalFile.path}") {
+            canonicalFile.isFile shouldBe true
+        }
+        val canonicalBytes = canonicalFile.readBytes()
+        withClue("Canonical markers.json must be non-empty") {
+            canonicalBytes.isNotEmpty() shouldBe true
+        }
+        val canonicalSha256 = sha256Hex(canonicalBytes)
+
+        PLATFORM_MARKERS_JSON_PATHS.forEach { relativePath ->
+            val file = File(repoRoot, relativePath)
+            withClue("Expected markers.json at ${file.path}") {
+                file.isFile shouldBe true
+            }
+            val bytes = file.readBytes()
+            withClue("markers.json at $relativePath must be non-empty") {
+                bytes.isNotEmpty() shouldBe true
+            }
+            withClue("markers.json at $relativePath must match canonical $CANONICAL_MARKERS_JSON_PATH") {
+                sha256Hex(bytes) shouldBe canonicalSha256
+                bytes.contentEquals(canonicalBytes) shouldBe true
+            }
+        }
+    }
 }) {
     private companion object {
         const val IOS_PROJECT_YML_PATH = "iosApp/project.yml"
         const val IOS_PRIVACY_INFO_PATH = "iosApp/iosApp/PrivacyInfo.xcprivacy"
+        const val CANONICAL_MARKERS_JSON_PATH = "statics/map/markers.json"
+        const val ANDROID_MARKERS_JSON_PATH = "modules/feature/map/impl/src/main/assets/markers.json"
+        const val IOS_MARKERS_JSON_PATH = "iosApp/iosApp/markers.json"
         const val ANDROID_MANIFEST_PATH = "modules/app/src/main/AndroidManifest.xml"
         const val FILE_PATHS_XML_PATH = "modules/app/src/main/res/xml/file_paths.xml"
         const val PLATFORM_SHARE_ANDROID_PATH =
@@ -203,6 +234,11 @@ class ReleaseReadinessTest : StringSpec({
         )
         val PERMISSION_TAG_NAMES = setOf("uses-permission", "uses-permission-sdk-23")
         val LEGACY_LAYOUT_FILES = listOf("activity_main.xml", "fragment_main.xml")
+        val PLATFORM_MARKERS_JSON_PATHS = listOf(
+            ANDROID_MARKERS_JSON_PATH,
+            IOS_MARKERS_JSON_PATH,
+        )
+        const val HEX_DIGITS = "0123456789abcdef"
 
         val SHARED_CACHE_DIR_REGEX = Regex("""const\s+val\s+SHARED_CACHE_DIR\s*=\s*"([^"]+)"""")
 
@@ -350,6 +386,17 @@ class ReleaseReadinessTest : StringSpec({
                 if (endIndex > 0) return trimmed.substring(1, endIndex).trim()
             }
             return trimmed.substringBefore('#').trim()
+        }
+
+        fun sha256Hex(bytes: ByteArray): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            val result = CharArray(digest.size * 2)
+            digest.forEachIndexed { index, raw ->
+                val value = raw.toInt() and 0xFF
+                result[index * 2] = HEX_DIGITS[value ushr 4]
+                result[index * 2 + 1] = HEX_DIGITS[value and 0x0F]
+            }
+            return String(result)
         }
     }
 }

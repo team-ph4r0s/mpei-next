@@ -41,6 +41,7 @@ private val DividerWidth = 1.dp
 private val DividerHeight = 20.dp
 private const val ResetLabel = "Сбросить"
 private const val MinVisibleSubGroups = 2
+private const val OLED_SELECTED_CHIP_BORDER_ALPHA = 0.5f
 
 /** Filter categories for class cards in the schedule screen. */
 public enum class ClassFilterOption {
@@ -205,7 +206,11 @@ private fun ScheduleChip(
             enabled = true,
             selected = selected,
             borderColor = palette.outline,
-            selectedBorderColor = selectedContainerColor,
+            selectedBorderColor = if (palette.isOled) {
+                palette.primary.copy(alpha = OLED_SELECTED_CHIP_BORDER_ALPHA)
+            } else {
+                selectedContainerColor
+            },
             borderWidth = ChipBorderWidth,
             selectedBorderWidth = ChipBorderWidth,
         ),

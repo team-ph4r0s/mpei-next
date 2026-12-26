@@ -559,7 +559,7 @@ private fun ScheduleCard(selected: SelectedSchedule, onClick: () -> Unit) {
                     text = "Нажмите, чтобы сменить расписание",
                     style = MpeixTheme.typography.labelNormal,
                     color = palette.contentVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

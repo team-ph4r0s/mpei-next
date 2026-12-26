@@ -425,7 +425,7 @@ private fun PublicServicesSection(
                     modifier = Modifier.padding(start = ServiceDividerStartPadding),
                 )
                 PublicServiceRow(
-                    title = "Справочник координаторов БАРС",
+                    title = "Справочник БАРС",
                     icon = MpeiIcons.Group,
                     onClick = onOpenDirectory,
                 )

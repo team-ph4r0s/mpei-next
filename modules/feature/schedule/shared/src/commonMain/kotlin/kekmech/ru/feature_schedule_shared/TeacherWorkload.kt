@@ -50,15 +50,15 @@ public fun calculateWeeklyWorkload(week: Week): WeeklyWorkloadSummary {
 private fun collectDistinctGroups(allClasses: List<Classes>): List<String> =
     allClasses
         .asSequence()
-        .flatMap { classes ->
-            if (classes.groupList.isNotEmpty()) {
-                classes.groupList.asSequence()
-            } else {
-                classes.groups.splitToSequence(',', ';')
-            }
-        }
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .distinctBy { it.lowercase() }
-        .sortedBy { it.lowercase() }
+        .flatMap { expandClassGroups(it).asSequence() }
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+        .distinctBy(String::lowercase)
+        .sortedBy(String::lowercase)
         .toList()
+
+private fun expandClassGroups(classes: Classes): List<String> {
+    val fromList = classes.groupList.flatMap(::expandMpeiGroups)
+    if (fromList.isNotEmpty()) return fromList
+    return expandMpeiGroups(classes.groups)
+}

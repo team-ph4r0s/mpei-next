@@ -167,4 +167,48 @@ internal class TeacherWorkloadTest {
         assertEquals(2, result.busyDays)
         assertEquals(listOf("А-01-22", "Б-02-22"), result.distinctGroups)
     }
+
+    @Test
+    fun `compact mpei group shorthand expands and deduplicates across classes`() {
+        val result = calculateWeeklyWorkload(
+            week(
+                listOf(
+                    day(
+                        0,
+                        lesson(type = ClassesType.LECTURE, groups = "ИЭ-20,21-24"),
+                        lesson(type = ClassesType.PRACTICE, groups = "иэ-21-24; ИЭ-22-24"),
+                    ),
+                    day(
+                        1,
+                        lesson(type = ClassesType.LAB, groups = "ИЭ-20-24"),
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(listOf("ИЭ-20-24", "ИЭ-21-24", "ИЭ-22-24"), result.distinctGroups)
+    }
+
+    @Test
+    fun `compact mpei group shorthand inside groupList expands and deduplicates case insensitively`() {
+        val result = calculateWeeklyWorkload(
+            week(
+                listOf(
+                    day(
+                        0,
+                        lesson(
+                            groups = "Ignored-99-24",
+                            groupList = listOf(" ИЭ-20,21-24 ", "   ", "иэ-20-24"),
+                        ),
+                        lesson(
+                            groups = "ЭЛ-01,02-23",
+                            groupList = listOf(" ", ""),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(listOf("ИЭ-20-24", "ИЭ-21-24", "ЭЛ-01-23", "ЭЛ-02-23"), result.distinctGroups)
+    }
 }

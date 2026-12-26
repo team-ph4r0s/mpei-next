@@ -36,7 +36,7 @@
 ### Interface and Themes
 * Unified **Compose Multiplatform** UI for Android and iOS.
 * Three themes: **Light**, **Soft Dark**, and **OLED True Black**.
-* Bilingual localization: Russian (RU) and English (EN) with runtime switching in settings.
+* Bilingual localization (RU / EN) with runtime switching in Profile: `v1.0.0` localizes onboarding (4 screens), navigation tabs (`Home | Schedule | BARS | Map | Profile`), and the privacy policy screen. Remaining dashboard, schedule, and BARS body text stays in Russian; full RU / EN localization is planned for `v1.1`.
 * Tabular numerals (`tnum`) for times, dates, group numbers, and grades; WCAG 2.1 AA contrast compliance.
 * Android home screen widget (Jetpack Glance) and adaptive layouts for tablets and foldable devices.
 

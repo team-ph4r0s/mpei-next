@@ -94,6 +94,7 @@ private const val SKELETON_DISCIPLINE_LINES = 3
 private const val STREAK_WARNING_THRESHOLD = 2
 private const val DIVIDER_ALPHA = 0.6f
 private const val BADGE_BORDER_ALPHA = 0.3f
+private const val OLED_SELECTED_CHIP_BORDER_ALPHA = 0.5f
 private const val EXPANDED_ROTATION = 180f
 private const val COLLAPSED_ROTATION = 0f
 
@@ -429,7 +430,11 @@ private fun AttendanceFilterRow(
                     enabled = true,
                     selected = isSelected,
                     borderColor = palette.outline,
-                    selectedBorderColor = palette.primaryContainer,
+                    selectedBorderColor = if (palette.isOled) {
+                        palette.primary.copy(alpha = OLED_SELECTED_CHIP_BORDER_ALPHA)
+                    } else {
+                        palette.primaryContainer
+                    },
                     borderWidth = ChipBorderWidth,
                     selectedBorderWidth = ChipBorderWidth,
                 ),
