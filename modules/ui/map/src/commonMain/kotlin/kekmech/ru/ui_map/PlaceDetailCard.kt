@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +31,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
@@ -58,13 +62,16 @@ private val CloseButtonSize = 48.dp
 private val CloseIconSize = 20.dp
 private val ActionButtonMinHeight = 48.dp
 private val ActionButtonCornerRadius = 12.dp
+private val ActionIconSize = 18.dp
+private val ActionIconSpacing = 8.dp
 private val ContentSpacing = 4.dp
 private val HeaderTopPadding = 8.dp
 private val SectionSpacing = 12.dp
 private val ActionSpacing = 8.dp
 
-private const val CLOSE_ICON_VIEWPORT = 24f
-private const val CLOSE_ICON_STROKE_WIDTH = 1.9f
+private const val ICON_VIEWPORT = 24f
+private const val ICON_STROKE_WIDTH = 1.9f
+private const val DISABLED_BORDER_ALPHA = 0.38f
 private const val MIN_LATITUDE = -90.0
 private const val MAX_LATITUDE = 90.0
 private const val MIN_LONGITUDE = -180.0
@@ -174,7 +181,17 @@ public fun PlaceDetailCard(
                             .fillMaxWidth()
                             .heightIn(min = ActionButtonMinHeight),
                         shape = ActionButtonShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colorScheme.primary,
+                            contentColor = colorScheme.onPrimary,
+                        ),
                     ) {
+                        Icon(
+                            imageVector = RoomIcon,
+                            contentDescription = null,
+                            modifier = Modifier.size(ActionIconSize),
+                        )
+                        Spacer(Modifier.width(ActionIconSpacing))
                         Text(
                             text = stringResource(Res.string.map_detail_free_rooms),
                             maxLines = 1,
@@ -183,18 +200,27 @@ public fun PlaceDetailCard(
                     }
                 }
 
+                val hasNavigatorUri = navigatorUri != null
+                val navigatorBorderColor = if (hasNavigatorUri) {
+                    colorScheme.outlineVariant
+                } else {
+                    colorScheme.outlineVariant.copy(alpha = DISABLED_BORDER_ALPHA)
+                }
                 OutlinedButton(
                     onClick = {
                         navigatorUri?.let { uri ->
                             runCatching { uriHandler.openUri(uri) }
                         }
                     },
-                    enabled = navigatorUri != null,
+                    enabled = hasNavigatorUri,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = ActionButtonMinHeight),
                     shape = ActionButtonShape,
-                    border = BorderStroke(CardBorderWidth, colorScheme.outlineVariant),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = colorScheme.onSurface,
+                    ),
+                    border = BorderStroke(CardBorderWidth, navigatorBorderColor),
                 ) {
                     Text(
                         text = stringResource(Res.string.map_detail_open_navigator),
@@ -267,24 +293,68 @@ private fun buildYandexMapsUri(location: Location): String? {
 }
 
 private val CloseIcon: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "PlaceDetailCard.Close",
-        defaultWidth = CLOSE_ICON_VIEWPORT.dp,
-        defaultHeight = CLOSE_ICON_VIEWPORT.dp,
-        viewportWidth = CLOSE_ICON_VIEWPORT,
-        viewportHeight = CLOSE_ICON_VIEWPORT,
-    ).apply {
-        path(
-            fill = null,
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = CLOSE_ICON_STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
+    detailIcon("Close") {
+        strokePath {
             moveTo(6f, 6f)
             lineTo(18f, 18f)
             moveTo(18f, 6f)
             lineTo(6f, 18f)
         }
-    }.build()
+    }
+}
+
+private val RoomIcon: ImageVector by lazy {
+    detailIcon("Room") {
+        strokePath {
+            // Floor threshold
+            moveTo(3f, 20f)
+            lineTo(21f, 20f)
+            // Outer doorway lintel and right jamb
+            moveTo(13f, 4f)
+            lineTo(17.5f, 4f)
+            arcTo(
+                horizontalEllipseRadius = 1.5f,
+                verticalEllipseRadius = 1.5f,
+                theta = 0f,
+                isMoreThanHalf = false,
+                isPositiveArc = true,
+                x1 = 19f,
+                y1 = 5.5f,
+            )
+            lineTo(19f, 20f)
+            // Open door leaf
+            moveTo(13f, 20f)
+            lineTo(13f, 4f)
+            lineTo(7.2f, 5.7f)
+            quadTo(6f, 6.05f, 6f, 7.3f)
+            lineTo(6f, 20f)
+            // Door handle
+            moveTo(10f, 12.2f)
+            lineTo(10f, 13.2f)
+        }
+    }
+}
+
+private fun detailIcon(
+    name: String,
+    block: ImageVector.Builder.() -> Unit,
+): ImageVector = ImageVector.Builder(
+    name = "PlaceDetailCard.$name",
+    defaultWidth = ICON_VIEWPORT.dp,
+    defaultHeight = ICON_VIEWPORT.dp,
+    viewportWidth = ICON_VIEWPORT,
+    viewportHeight = ICON_VIEWPORT,
+).apply(block).build()
+
+private fun ImageVector.Builder.strokePath(
+    pathBuilder: PathBuilder.() -> Unit,
+) {
+    path(
+        fill = null,
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = ICON_STROKE_WIDTH,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+        pathBuilder = pathBuilder,
+    )
 }

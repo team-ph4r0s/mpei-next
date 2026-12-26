@@ -1,19 +1,22 @@
 package kekmech.ru.feature_schedule_impl.notifications
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import kekmech.ru.ext_android.AppLocales
 import kekmech.ru.res_icons.R.drawable as ResIcons
 import kekmech.ru.res_strings.R.string as Strings
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * Manages notifications for schedule changes
@@ -24,6 +27,9 @@ internal class ScheduleNotificationManager(
 
     private val notificationManager = NotificationManagerCompat.from(context)
 
+    // the language chosen in the app, not the one of the system
+    private val localized get() = AppLocales.localized(context)
+
     init {
         createNotificationChannel()
     }
@@ -32,7 +38,8 @@ internal class ScheduleNotificationManager(
      * Show notification about schedule changes
      */
     fun showScheduleChangesNotification(changes: List<ScheduleChange>) {
-        if (changes.isEmpty()) return
+        if (changes.isEmpty() || !canPostNotifications()) return
+        createNotificationChannel()
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(ResIcons.ic_notification_schedule_24)
@@ -53,6 +60,15 @@ internal class ScheduleNotificationManager(
         }
     }
 
+    private fun canPostNotifications(): Boolean {
+        val hasPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        return hasPermission && notificationManager.areNotificationsEnabled()
+    }
+
     /**
      * Create notification channel (Android 8.0+)
      */
@@ -60,25 +76,25 @@ internal class ScheduleNotificationManager(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                context.getString(Strings.schedule_changes_channel_name),
+                localized.getString(Strings.schedule_changes_channel_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = context.getString(Strings.schedule_changes_channel_description)
+                description = localized.getString(Strings.schedule_changes_channel_description)
                 enableVibration(true)
                 enableLights(true)
             }
 
             val systemNotificationManager = context.getSystemService(NotificationManager::class.java)
-            systemNotificationManager.createNotificationChannel(channel)
+            systemNotificationManager?.createNotificationChannel(channel)
         }
     }
 
     /**
      * Create intent to open the app when notification is tapped
      */
-    private fun createContentIntent(): PendingIntent {
+    private fun createContentIntent(): PendingIntent? {
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?: Intent()
+            ?: return null
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
 
         return PendingIntent.getActivity(
@@ -89,7 +105,7 @@ internal class ScheduleNotificationManager(
         )
     }
 
-    private fun getNotificationTitle(count: Int): String = context.getString(
+    private fun getNotificationTitle(count: Int): String = localized.getString(
         when {
             count == 1 -> Strings.schedule_changes_title_single
             count < 5 -> Strings.schedule_changes_title_few
@@ -100,9 +116,9 @@ internal class ScheduleNotificationManager(
     private fun getNotificationPreview(changes: List<ScheduleChange>): String {
         val change = changes.first()
         return if (changes.size == 1) {
-            "${formatDate(change.date)}: ${change.getDescription(context)}"
+            "${formatDate(change.date)}: ${change.getDescription(localized)}"
         } else {
-            context.getString(Strings.schedule_changes_preview_many, changes.size)
+            localized.getString(Strings.schedule_changes_preview_many, changes.size)
         }
     }
 
@@ -116,12 +132,12 @@ internal class ScheduleNotificationManager(
             .groupBy { it.date }
             .entries
             .joinToString("\n\n") { (date, dayChanges) ->
-                val changesStr = dayChanges.joinToString("\n") { "• ${it.getDescription(context)}" }
+                val changesStr = dayChanges.joinToString("\n") { "• ${it.getDescription(localized)}" }
                 "${formatDate(date)}:\n$changesStr"
             }
         val hidden = changes.size - MAX_CHANGES_IN_NOTIFICATION
         return if (hidden > 0) {
-            text + "\n\n" + context.getString(Strings.schedule_changes_more, hidden)
+            text + "\n\n" + localized.getString(Strings.schedule_changes_more, hidden)
         } else {
             text
         }
@@ -130,9 +146,9 @@ internal class ScheduleNotificationManager(
     private fun formatDate(date: LocalDate): String {
         val today = LocalDate.now()
         return when (date) {
-            today -> context.getString(Strings.schedule_changes_today)
-            today.plusDays(1) -> context.getString(Strings.schedule_changes_tomorrow)
-            else -> date.format(DateTimeFormatter.ofPattern("d MMMM (EEE)", Locale.getDefault()))
+            today -> localized.getString(Strings.schedule_changes_today)
+            today.plusDays(1) -> localized.getString(Strings.schedule_changes_tomorrow)
+            else -> date.format(DateTimeFormatter.ofPattern("d MMMM (EEE)", AppLocales.localeOf(context)))
         }
     }
 

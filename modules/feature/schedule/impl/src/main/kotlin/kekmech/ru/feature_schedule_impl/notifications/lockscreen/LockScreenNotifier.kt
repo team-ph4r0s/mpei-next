@@ -1,14 +1,17 @@
 package kekmech.ru.feature_schedule_impl.notifications.lockscreen
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import kekmech.ru.ext_android.AppLocales
 import kekmech.ru.feature_schedule_api.domain.model.Classes
 import kekmech.ru.feature_schedule_impl.domain.ClassTimeline
@@ -25,17 +28,19 @@ internal class LockScreenNotifier(
     private val context: Context,
 ) {
 
+    private val notificationManager = NotificationManagerCompat.from(context)
+
     // the language chosen in the app, not the one of the system
     private val localized get() = AppLocales.localized(context)
 
     fun show(timeline: ClassTimeline) {
+        if (!canPostNotifications()) return
         createChannel()
         val (title, text) = texts(timeline)
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val expandedText = bigText(timeline, text)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(ResIcons.ic_notification_schedule_24)
             .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(bigText(timeline, text)))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -43,9 +48,10 @@ internal class LockScreenNotifier(
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setContentIntent(openScheduleIntent())
-            .build()
+        if (text.isNotBlank()) builder.setContentText(text)
+        if (expandedText.isNotBlank()) builder.setStyle(NotificationCompat.BigTextStyle().bigText(expandedText))
         try {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_TAG, NOTIFICATION_ID, notification)
+            notificationManager.notify(NOTIFICATION_TAG, NOTIFICATION_ID, builder.build())
         } catch (e: SecurityException) {
             // POST_NOTIFICATIONS is not granted
             Timber.w(e, "LockScreenNotifier: permission denied")
@@ -53,7 +59,16 @@ internal class LockScreenNotifier(
     }
 
     fun hide() {
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_TAG, NOTIFICATION_ID)
+        notificationManager.cancel(NOTIFICATION_TAG, NOTIFICATION_ID)
+    }
+
+    private fun canPostNotifications(): Boolean {
+        val hasPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        return hasPermission && notificationManager.areNotificationsEnabled()
     }
 
     /** Title and one line of text, compact enough to be read on the lock screen */
@@ -87,9 +102,11 @@ internal class LockScreenNotifier(
             .ifBlank { fallback }
 
     private fun Classes.line(): String =
-        listOf("${time.start.format(TIME)}–${time.end.format(TIME)}", name, place.takeIf { it.isNotBlank() })
-            .filterNotNull()
-            .joinToString(" · ")
+        listOfNotNull(
+            "${time.start.format(TIME)}–${time.end.format(TIME)}",
+            name.takeIf { it.isNotBlank() },
+            place.takeIf { it.isNotBlank() },
+        ).joinToString(" · ")
 
     private fun Classes.details(): String =
         listOf("${time.start.format(TIME)}–${time.end.format(TIME)}", place.takeIf { it.isNotBlank() })
@@ -120,7 +137,7 @@ internal class LockScreenNotifier(
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                 setShowBadge(false)
             }
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
     }
 

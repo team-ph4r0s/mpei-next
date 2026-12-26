@@ -33,15 +33,25 @@ public class MapMarkersRepository(
         try {
             // GitHub serves the file as text/plain, so it is not decoded by the content negotiation of the client
             val text = client.get("${baseUrl()}markers.json").bodyAsText()
-            val markers = json.decodeFromString(serializer, text)
+            val decoded = json.decodeFromString(serializer, text)
+            val markers = enrichWithBundledOids(decoded)
             store.putString(KEY_MARKERS, json.encodeToString(serializer, markers))
             LoadedMarkers(markers, fromCache = false)
         } catch (e: CancellationException) {
             throw e
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            val cached = cached() ?: bundledMarkers() ?: throw e
+            val cached = cached()?.let(::enrichWithBundledOids) ?: bundledMarkers() ?: throw e
             LoadedMarkers(cached, fromCache = true)
         }
+
+    private fun enrichWithBundledOids(markers: List<MapMarker>): List<MapMarker> {
+        if (markers.none { it.buildingOid == null }) return markers
+        val fallbackOidsByUid = bundledMarkers()
+            ?.mapNotNull { marker -> marker.buildingOid?.let { marker.uid to it } }
+            ?.toMap()
+            ?: return markers
+        return enrichBuildingOids(markers, fallbackOidsByUid)
+    }
 
     private fun bundledMarkers(): List<MapMarker>? {
         val text = runCatching(bundled).getOrNull() ?: return null
@@ -57,5 +67,24 @@ public class MapMarkersRepository(
     private companion object {
         const val KEY_MARKERS = "mpeix_map_markers"
         val serializer = ListSerializer(MapMarker.serializer())
+    }
+}
+
+/**
+ * Fills missing (`null`) [MapMarker.buildingOid] values from [fallbackOidsByUid] keyed by [MapMarker.uid].
+ * Existing non-null OIDs are never overwritten, and markers absent from [fallbackOidsByUid] stay `null`.
+ */
+internal fun enrichBuildingOids(
+    markers: List<MapMarker>,
+    fallbackOidsByUid: Map<String, Long>,
+): List<MapMarker> {
+    if (fallbackOidsByUid.isEmpty()) return markers
+    return markers.map { marker ->
+        if (marker.buildingOid != null) {
+            marker
+        } else {
+            val fallbackOid = fallbackOidsByUid[marker.uid]
+            if (fallbackOid != null) marker.copy(buildingOid = fallbackOid) else marker
+        }
     }
 }

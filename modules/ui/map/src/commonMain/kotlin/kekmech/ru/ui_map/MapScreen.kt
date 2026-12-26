@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,8 +58,11 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,6 +76,7 @@ import kekmech.ru.feature_map_shared.MapTabs
 import kekmech.ru.feature_map_shared.MarkerType
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.map_action_retry
+import kekmech.ru.res_strings_cmp.map_detail_close_cd
 import kekmech.ru.res_strings_cmp.map_layer_satellite
 import kekmech.ru.res_strings_cmp.map_layer_scheme
 import kekmech.ru.res_strings_cmp.map_offline_markers_notice
@@ -105,7 +110,8 @@ private val BANNER_CORNER_RADIUS = 10.dp
 private val CARD_CORNER_RADIUS = 12.dp
 private val INLINE_ICON_SIZE = 18.dp
 private val CHEVRON_ICON_SIZE = 20.dp
-private val CLEAR_TOUCH_SIZE = 36.dp
+private val CLEAR_TOUCH_SIZE = 48.dp
+private val MIN_TOUCH_TARGET = 48.dp
 
 private const val ZOOM_STEP = 1.0
 private const val SHEET_ANIM_DURATION_MS = 220
@@ -406,6 +412,22 @@ private fun MapStatusBanner(
     onClick: (() -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val closeCd = if (onClick != null) stringResource(Res.string.map_detail_close_cd) else null
+    val bannerModifier = Modifier
+        .semantics(mergeDescendants = true) {
+            liveRegion = LiveRegionMode.Polite
+        }
+        .let { base ->
+            if (onClick != null) {
+                base.clickable(
+                    role = Role.Button,
+                    onClickLabel = closeCd,
+                    onClick = onClick,
+                )
+            } else {
+                base
+            }
+        }
     Surface(
         shape = RoundedCornerShape(BANNER_CORNER_RADIUS),
         color = colorScheme.surface,
@@ -413,7 +435,7 @@ private fun MapStatusBanner(
         border = BorderStroke(1.dp, colorScheme.outlineVariant),
         shadowElevation = 2.dp,
         tonalElevation = 0.dp,
-        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
+        modifier = bannerModifier,
     ) {
         Text(
             text = text,
@@ -448,8 +470,14 @@ private fun MapErrorCard(
                 text = message,
                 color = colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            Button(onClick = onRetry) { Text(stringResource(Res.string.map_action_retry)) }
+            Button(
+                onClick = onRetry,
+                modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET),
+            ) {
+                Text(stringResource(Res.string.map_action_retry))
+            }
         }
     }
 }
@@ -496,9 +524,12 @@ private fun PlacesSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(SHEET_HEADER_HEIGHT)
-                    .clickable(role = Role.Button, onClick = onToggleExpanded)
-                    .semantics {
-                        contentDescription = toggleCd
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = toggleCd,
+                        onClick = onToggleExpanded,
+                    )
+                    .semantics(mergeDescendants = true) {
                         stateDescription = toggleState
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -583,11 +614,16 @@ private fun PlaceListRow(
     }
 
     Column(
-        Modifier
+        modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MIN_TOUCH_TARGET)
             .background(containerColor)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                selected = isSelected
+            }
             .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
         Text(
             text = place.name,

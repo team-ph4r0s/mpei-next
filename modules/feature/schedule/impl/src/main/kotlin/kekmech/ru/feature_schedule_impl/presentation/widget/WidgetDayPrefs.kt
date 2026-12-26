@@ -18,7 +18,7 @@ internal object WidgetDayPrefs {
 
     private fun key(appWidgetId: Int, name: String) = "${name}_$appWidgetId"
 
-    fun offset(context: Context, appWidgetId: Int, today: LocalDate = LocalDate.now()): Int {
+    fun offset(context: Context, appWidgetId: Int, today: LocalDate = LocalDate.now(MoscowZone)): Int {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return resolveOffset(
             storedOffset = prefs.getInt(key(appWidgetId, "offset"), 0),
@@ -28,11 +28,11 @@ internal object WidgetDayPrefs {
     }
 
     /** [delta] days forward (positive) or back (negative) */
-    fun shift(context: Context, appWidgetId: Int, delta: Int, today: LocalDate = LocalDate.now()) {
+    fun shift(context: Context, appWidgetId: Int, delta: Int, today: LocalDate = LocalDate.now(MoscowZone)) {
         set(context, appWidgetId, shiftOffset(offset(context, appWidgetId, today), delta), today)
     }
 
-    fun reset(context: Context, appWidgetId: Int, today: LocalDate = LocalDate.now()) {
+    fun reset(context: Context, appWidgetId: Int, today: LocalDate = LocalDate.now(MoscowZone)) {
         set(context, appWidgetId, 0, today)
     }
 
@@ -57,7 +57,9 @@ internal object WidgetDayPrefs {
         if (storedAnchorEpochDay == today.toEpochDay()) storedOffset else 0
 
     internal fun shiftOffset(current: Int, delta: Int): Int =
-        (current + delta).coerceIn(-MAX_SHIFT_DAYS, MAX_SHIFT_DAYS)
+        (current.toLong() + delta.toLong())
+            .coerceIn(-MAX_SHIFT_DAYS.toLong(), MAX_SHIFT_DAYS.toLong())
+            .toInt()
 
     /** How many weeks the week of [date] is away from the week of [today] (what the schedule repository takes) */
     internal fun weekOffset(today: LocalDate, date: LocalDate): Int {

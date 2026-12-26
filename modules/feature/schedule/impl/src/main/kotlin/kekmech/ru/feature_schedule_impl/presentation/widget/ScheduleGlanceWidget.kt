@@ -11,6 +11,7 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.LocalSize
+import androidx.glance.action.Action
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
@@ -46,6 +47,7 @@ import kekmech.ru.feature_schedule_api.data.repository.ScheduleRepository
 import kekmech.ru.feature_schedule_api.domain.model.Classes
 import kekmech.ru.feature_schedule_api.domain.model.ClassesType
 import kekmech.ru.feature_schedule_impl.domain.ClassTimeline
+import kotlinx.coroutines.CancellationException
 import org.koin.java.KoinJavaComponent.getKoin
 import java.time.LocalDate
 import java.time.LocalTime
@@ -60,7 +62,7 @@ import kekmech.ru.res_strings.R.string as Strings
  * - 2x2: the nearest class on a card with its time, room and type;
  * - 4x2: day switcher and the next two classes;
  * - 4x3, 4x4: day switcher and the whole day.
- * The buttons `<`, `>` and "Today" change the shown day right in the widget (see [ShiftDayCallback]).
+ * The buttons `‹`, `›` and "Today" change the shown day right in the widget (see [ShiftDayCallback]).
  */
 public class ScheduleGlanceWidget : GlanceAppWidget() {
 
@@ -85,28 +87,62 @@ public class ScheduleGlanceWidget : GlanceAppWidget() {
         }
     }
 
-    private suspend fun loadDay(date: LocalDate, today: LocalDate): WidgetDay =
-        runCatching {
-            val repository = getKoin().get<ScheduleRepository>()
-            val selected = repository.getSelectedSchedule()
-            val schedule = repository.getSchedule(
+    private suspend fun loadDay(date: LocalDate, today: LocalDate): WidgetDay {
+        val repository = try {
+            getKoin().getOrNull<ScheduleRepository>()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } ?: return unavailableDay(date, hasSelection = true)
+
+        val selected = try {
+            repository.getSelectedSchedule()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: IllegalStateException) {
+            return unavailableDay(date, hasSelection = false)
+        } catch (_: Exception) {
+            return unavailableDay(date, hasSelection = true)
+        }
+
+        if (selected.name.isBlank()) {
+            return unavailableDay(date, hasSelection = false)
+        }
+
+        val schedule = try {
+            repository.getSchedule(
                 type = selected.type,
                 name = selected.name,
                 weekOffset = WidgetDayPrefs.weekOffset(today, date),
             ).getOrNull()
-            val day = schedule?.weeks?.flatMap { it.days }?.find { it.date == date }
-            val classes = day?.classes.orEmpty().sortedBy { it.time.start }
-            WidgetDay(
-                scheduleName = selected.name,
-                date = date,
-                classes = classes,
-                // the "now / next" view only makes sense for the current day
-                timeline = if (date == today) ClassTimeline.of(classes, LocalTime.now(MoscowZone)) else null,
-                isLoaded = schedule != null,
-            )
-        }.getOrElse {
-            WidgetDay(scheduleName = null, date = date, classes = emptyList(), timeline = null, isLoaded = false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
         }
+        val day = schedule?.weeks?.flatMap { it.days }?.find { it.date == date }
+        val classes = day?.classes.orEmpty().sortedBy { it.time.start }
+        return WidgetDay(
+            scheduleName = selected.name,
+            date = date,
+            classes = classes,
+            // the "now / next" view only makes sense for the current day
+            timeline = if (date == today) ClassTimeline.of(classes, LocalTime.now(MoscowZone)) else null,
+            isLoaded = schedule != null,
+            hasSelection = true,
+        )
+    }
+
+    private fun unavailableDay(date: LocalDate, hasSelection: Boolean): WidgetDay =
+        WidgetDay(
+            scheduleName = null,
+            date = date,
+            classes = emptyList(),
+            timeline = null,
+            isLoaded = false,
+            hasSelection = hasSelection,
+        )
 
     internal companion object {
         const val MAIN_ACTIVITY = "kekmech.ru.mpeiapp.MainActivity"
@@ -121,7 +157,7 @@ private val LargeSize = DpSize(250.dp, 180.dp)
 
 /** What the widget shows */
 internal data class WidgetDay(
-    /** The selected group / person, null if nothing is selected yet */
+    /** The selected group / person, null if nothing is selected yet or unavailable */
     val scheduleName: String?,
     val date: LocalDate,
     val classes: List<Classes>,
@@ -129,6 +165,8 @@ internal data class WidgetDay(
     val timeline: ClassTimeline?,
     /** false while the schedule could not be loaded (no network and no cache) */
     val isLoaded: Boolean,
+    /** false only when no schedule has been selected by the user yet */
+    val hasSelection: Boolean = scheduleName != null,
 )
 
 private val BackgroundColor = ColorProvider(day = Color(0xFFF6F7F9), night = Color(0xFF121418))
@@ -158,18 +196,30 @@ private fun ScheduleWidgetRoot(
             .fillMaxSize()
             .background(BackgroundColor)
             .cornerRadius(16.dp)
-            .padding(if (compact) 8.dp else 12.dp)
-            .clickable(openApp),
+            .clickable(openApp)
+            .padding(if (compact) 8.dp else 12.dp),
     ) {
         when {
-            data.scheduleName == null -> Message(
+            !data.hasSelection -> Message(
                 text = context.getString(Strings.schedule_widget_select_group, context.getString(Strings.brand_name)),
                 color = SecondaryText,
             )
 
+            data.scheduleName == null && !data.isLoaded -> Message(
+                text = context.getString(Strings.widget_classes_unavailable),
+                color = SecondaryText,
+            )
+
             compact -> CompactContent(context, data)
-            square -> SquareContent(context, data)
-            else -> DayContent(context, locale, data, isToday, limit = if (medium) MEDIUM_LIMIT else null)
+            square -> SquareContent(context, locale, data)
+            else -> DayContent(
+                context = context,
+                locale = locale,
+                data = data,
+                isToday = isToday,
+                limit = if (medium) MEDIUM_LIMIT else null,
+                onOpenApp = openApp,
+            )
         }
     }
 }
@@ -193,20 +243,36 @@ private fun Message(text: String, color: androidx.glance.unit.ColorProvider, fon
 /** 2x1: the current (or the next) class in two lines */
 @Composable
 private fun CompactContent(context: Context, data: WidgetDay) {
-    val focus = data.timeline?.focus ?: data.classes.firstOrNull()
-    if (focus == null) {
-        Message(context.emptyDayText(data), RestColor, fontSize = 12)
+    val timeline = data.timeline
+    if (timeline?.isOver == true) {
+        Message(context.getString(Strings.widget_classes_over), RestColor, fontSize = 12)
         return
     }
-    Column(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+    val focus = timeline?.focus ?: data.classes.firstOrNull()
+    if (focus == null) {
+        Message(context.emptyDayText(data), emptyDayColor(data), fontSize = 12)
+        return
+    }
+    val isCurrent = timeline?.current == focus
+    val description = context.classDescription(focus, isCurrent)
+    Column(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .semantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = focus.name,
             style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrimaryText),
             maxLines = 1,
         )
         Text(
-            text = listOf(focus.timeRange(), focus.place.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" · "),
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, color = AccentColor),
+            text = listOfNotNull(focus.timeRange(), focus.place.takeIf { it.isNotBlank() }).joinToString(" · "),
+            style = TextStyle(
+                fontSize = 11.sp,
+                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                color = AccentColor,
+            ),
             maxLines = 1,
         )
     }
@@ -214,23 +280,39 @@ private fun CompactContent(context: Context, data: WidgetDay) {
 
 /** 2x2: card of the current (or the next) class */
 @Composable
-private fun SquareContent(context: Context, data: WidgetDay) {
+private fun SquareContent(context: Context, locale: Locale, data: WidgetDay) {
     val timeline = data.timeline
-    val focus = timeline?.focus ?: data.classes.firstOrNull()
-    if (focus == null) {
-        Message(context.emptyDayText(data), RestColor, fontSize = 13)
+    if (timeline?.isOver == true) {
+        Message(context.getString(Strings.widget_classes_over), RestColor, fontSize = 13)
         return
     }
+    val focus = timeline?.focus ?: data.classes.firstOrNull()
+    if (focus == null) {
+        Message(context.emptyDayText(data), emptyDayColor(data), fontSize = 13)
+        return
+    }
+    val isCurrent = timeline?.current == focus
     val label = when {
         timeline == null -> null
-        timeline.current != null -> context.getString(Strings.widget_now)
-        else -> context.getString(Strings.widget_next)
+        isCurrent -> context.getString(Strings.widget_now)
+        timeline.next != null -> context.getString(Strings.widget_next)
+        else -> null
     }
-    Column(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+    val description = context.classDescription(focus, isCurrent)
+    Column(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .semantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (label != null) {
             Text(
-                text = label.uppercase(),
-                style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SecondaryText),
+                text = label.uppercase(locale),
+                style = TextStyle(
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isCurrent) AccentColor else SecondaryText,
+                ),
                 maxLines = 1,
             )
         }
@@ -246,9 +328,10 @@ private fun SquareContent(context: Context, data: WidgetDay) {
         )
         Spacer(modifier = GlanceModifier.height(2.dp))
         Text(
-            text = listOf(focus.place.takeIf { it.isNotBlank() }, context.typeName(focus).takeIf { it.isNotBlank() })
-                .filterNotNull()
-                .joinToString(" · "),
+            text = listOfNotNull(
+                focus.place.takeIf { it.isNotBlank() },
+                context.typeName(focus).takeIf { it.isNotBlank() },
+            ).joinToString(" · "),
             style = TextStyle(fontSize = 11.sp, color = SecondaryText),
             maxLines = 1,
         )
@@ -257,7 +340,14 @@ private fun SquareContent(context: Context, data: WidgetDay) {
 
 /** 4x2, 4x3, 4x4: day switcher and the list of classes */
 @Composable
-private fun DayContent(context: Context, locale: Locale, data: WidgetDay, isToday: Boolean, limit: Int?) {
+private fun DayContent(
+    context: Context,
+    locale: Locale,
+    data: WidgetDay,
+    isToday: Boolean,
+    limit: Int?,
+    onOpenApp: Action,
+) {
     val timeline = data.timeline
     // for today the classes that are already over are hidden in the small list, the large one shows the whole day
     val shown = if (limit != null && timeline != null) timeline.remaining else data.classes
@@ -268,12 +358,14 @@ private fun DayContent(context: Context, locale: Locale, data: WidgetDay, isToda
         DayHeader(context, locale, data, isToday)
         Spacer(modifier = GlanceModifier.height(6.dp))
         when {
-            data.classes.isEmpty() -> Message(context.emptyDayText(data), RestColor, fontSize = 14)
+            data.classes.isEmpty() -> Message(context.emptyDayText(data), emptyDayColor(data), fontSize = 14)
             items.isEmpty() -> Message(context.getString(Strings.widget_classes_over), RestColor, fontSize = 14)
             limit != null -> Column(modifier = GlanceModifier.fillMaxSize()) {
-                items.forEach { item ->
-                    WidgetClassRow(context, item, isCurrent = timeline?.current == item)
-                    Spacer(modifier = GlanceModifier.height(4.dp))
+                items.forEachIndexed { index, item ->
+                    WidgetClassRow(context, item, isCurrent = timeline?.current == item, onOpenApp = onOpenApp)
+                    if (index < items.lastIndex || hidden > 0) {
+                        Spacer(modifier = GlanceModifier.height(4.dp))
+                    }
                 }
                 if (hidden > 0) {
                     Text(
@@ -286,7 +378,7 @@ private fun DayContent(context: Context, locale: Locale, data: WidgetDay, isToda
             else -> LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
                 items(items) { item ->
                     Column {
-                        WidgetClassRow(context, item, isCurrent = timeline?.current == item)
+                        WidgetClassRow(context, item, isCurrent = timeline?.current == item, onOpenApp = onOpenApp)
                         Spacer(modifier = GlanceModifier.height(6.dp))
                     }
                 }
@@ -301,7 +393,7 @@ private fun DayHeader(context: Context, locale: Locale, data: WidgetDay, isToday
         .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         NavButton(
-            symbol = "<",
+            symbol = "\u2039",
             description = context.getString(Strings.widget_prev_day),
             delta = -1,
         )
@@ -318,17 +410,19 @@ private fun DayHeader(context: Context, locale: Locale, data: WidgetDay, isToday
             )
         }
         if (!isToday) {
+            val todayLabel = context.getString(Strings.today)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = GlanceModifier
                     .height(NAV_SIZE)
-                    .padding(horizontal = 10.dp)
                     .background(CardColor)
                     .cornerRadius(NAV_SIZE)
-                    .clickable(actionRunCallback<ShowTodayCallback>()),
+                    .semantics { contentDescription = todayLabel }
+                    .clickable(actionRunCallback<ShowTodayCallback>())
+                    .padding(horizontal = 10.dp),
             ) {
                 Text(
-                    text = context.getString(Strings.today),
+                    text = todayLabel,
                     style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AccentColor),
                     maxLines = 1,
                 )
@@ -336,7 +430,7 @@ private fun DayHeader(context: Context, locale: Locale, data: WidgetDay, isToday
             Spacer(modifier = GlanceModifier.width(4.dp))
         }
         NavButton(
-            symbol = ">",
+            symbol = "\u203A",
             description = context.getString(Strings.widget_next_day),
             delta = 1,
         )
@@ -362,20 +456,38 @@ private fun NavButton(symbol: String, description: String, delta: Int) {
 }
 
 @Composable
-private fun WidgetClassRow(context: Context, classes: Classes, isCurrent: Boolean) {
+private fun WidgetClassRow(context: Context, classes: Classes, isCurrent: Boolean, onOpenApp: Action) {
     val typeName = context.typeName(classes)
+    val hasPlace = classes.place.isNotBlank()
+    val description = context.classDescription(classes, isCurrent)
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
             .background(if (isCurrent) CurrentCardColor else CardColor)
             .cornerRadius(10.dp)
+            .semantics { contentDescription = description }
+            .clickable(onOpenApp)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (isCurrent) {
+            Box(
+                modifier = GlanceModifier
+                    .width(3.dp)
+                    .height(28.dp)
+                    .background(AccentColor)
+                    .cornerRadius(2.dp),
+            ) {}
+            Spacer(modifier = GlanceModifier.width(6.dp))
+        }
         Column(modifier = GlanceModifier.width(52.dp), horizontalAlignment = Alignment.Start) {
             Text(
                 text = classes.time.start.format(TIME),
-                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrimaryText),
+                style = TextStyle(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isCurrent) AccentColor else PrimaryText,
+                ),
             )
             Text(
                 text = classes.time.end.format(TIME),
@@ -389,21 +501,25 @@ private fun WidgetClassRow(context: Context, classes: Classes, isCurrent: Boolea
                 style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = PrimaryText),
                 maxLines = 1,
             )
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
-                if (classes.place.isNotBlank()) {
-                    Text(
-                        text = classes.place,
-                        style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = AccentColor),
-                        maxLines = 1,
-                    )
-                    Spacer(modifier = GlanceModifier.width(6.dp))
-                }
-                if (typeName.isNotBlank()) {
-                    Text(
-                        text = "• $typeName",
-                        style = TextStyle(fontSize = 10.sp, color = SecondaryText),
-                        maxLines = 1,
-                    )
+            if (hasPlace || typeName.isNotBlank()) {
+                Row(modifier = GlanceModifier.fillMaxWidth()) {
+                    if (hasPlace) {
+                        Text(
+                            text = classes.place,
+                            style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = AccentColor),
+                            maxLines = 1,
+                        )
+                    }
+                    if (hasPlace && typeName.isNotBlank()) {
+                        Spacer(modifier = GlanceModifier.width(6.dp))
+                    }
+                    if (typeName.isNotBlank()) {
+                        Text(
+                            text = if (hasPlace) "\u2022 $typeName" else typeName,
+                            style = TextStyle(fontSize = 10.sp, color = SecondaryText),
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
@@ -414,6 +530,17 @@ private fun Classes.timeRange(): String = "${time.start.format(TIME)}\u2013${tim
 
 private fun Context.emptyDayText(data: WidgetDay): String =
     getString(if (data.isLoaded) Strings.widget_no_classes else Strings.widget_classes_unavailable)
+
+private fun emptyDayColor(data: WidgetDay) = if (data.isLoaded) RestColor else SecondaryText
+
+private fun Context.classDescription(classes: Classes, isCurrent: Boolean): String =
+    listOfNotNull(
+        if (isCurrent) getString(Strings.widget_now) else null,
+        classes.timeRange(),
+        classes.name,
+        classes.place.takeIf { it.isNotBlank() },
+        typeName(classes).takeIf { it.isNotBlank() },
+    ).joinToString(", ")
 
 private fun Context.typeName(classes: Classes): String =
     when (classes.type) {
@@ -429,4 +556,4 @@ private fun Context.typeName(classes: Classes): String =
 private const val MEDIUM_LIMIT = 2
 private val NAV_SIZE = 32.dp
 private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-private val MoscowZone: ZoneId = ZoneId.of("Europe/Moscow")
+internal val MoscowZone: ZoneId = ZoneId.of("Europe/Moscow")

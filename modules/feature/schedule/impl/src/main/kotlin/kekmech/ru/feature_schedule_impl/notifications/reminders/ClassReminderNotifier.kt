@@ -1,14 +1,17 @@
 package kekmech.ru.feature_schedule_impl.notifications.reminders
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import kekmech.ru.ext_android.AppLocales
 import kekmech.ru.feature_schedule_api.domain.model.ClassesType
 import timber.log.Timber
@@ -23,34 +26,53 @@ internal class ClassReminderNotifier(
     private val context: Context,
 ) {
 
+    private val notificationManager = NotificationManagerCompat.from(context)
+
     // the language chosen in the app, not the one of the system
     private val localized get() = AppLocales.localized(context)
 
     fun show(reminder: ClassReminder) {
+        if (!canPostNotifications()) return
         createChannel()
         val timeText = formatTimeRange(reminder)
-        val details = listOf(timeText, reminder.place.takeIf { it.isNotBlank() })
-            .filterNotNull()
+        val details = listOfNotNull(timeText, reminder.place.takeIf { it.isNotBlank() })
             .joinToString(" • ")
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val className = reminder.name.trim()
+        val contentText = className.ifBlank { details }
+        val bigText = listOfNotNull(
+            className.takeIf { it.isNotBlank() },
+            details.takeIf { it.isNotBlank() },
+        ).joinToString("\n")
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(ResIcons.ic_notification_schedule_24)
             .setContentTitle(title(reminder))
-            .setContentText(reminder.name)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(reminder.name + "\n" + details))
-            .setSubText(details)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setWhen(reminder.startMillis)
-            .setShowWhen(true)
             .setAutoCancel(true)
             .setContentIntent(openScheduleIntent())
-            .build()
+        if (contentText.isNotBlank()) builder.setContentText(contentText)
+        if (bigText.isNotBlank()) builder.setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
+        if (details.isNotBlank()) builder.setSubText(details)
+        if (reminder.startMillis > 0L) {
+            builder.setWhen(reminder.startMillis).setShowWhen(true)
+        } else {
+            builder.setShowWhen(false)
+        }
         try {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_TAG, reminder.id, notification)
+            notificationManager.notify(NOTIFICATION_TAG, reminder.id, builder.build())
         } catch (e: SecurityException) {
             // POST_NOTIFICATIONS is not granted: the reminder is silently dropped
             Timber.w(e, "ClassReminderNotifier: permission denied")
         }
+    }
+
+    private fun canPostNotifications(): Boolean {
+        val hasPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        return hasPermission && notificationManager.areNotificationsEnabled()
     }
 
     private fun title(reminder: ClassReminder): String {
@@ -66,7 +88,8 @@ internal class ClassReminderNotifier(
         )
     }
 
-    private fun formatTimeRange(reminder: ClassReminder): String {
+    private fun formatTimeRange(reminder: ClassReminder): String? {
+        if (reminder.startMillis <= 0L || reminder.endMillis < reminder.startMillis) return null
         val zone = ZoneId.systemDefault()
         val start = Instant.ofEpochMilli(reminder.startMillis).atZone(zone).format(TIME_FORMATTER)
         val end = Instant.ofEpochMilli(reminder.endMillis).atZone(zone).format(TIME_FORMATTER)
@@ -95,7 +118,7 @@ internal class ClassReminderNotifier(
             ).apply {
                 description = localized.getString(Strings.class_reminder_channel_description)
             }
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
     }
 
