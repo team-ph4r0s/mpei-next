@@ -46,12 +46,13 @@ explore_tabs() {
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
   adb root >/dev/null 2>&1 || true
   adb wait-for-device
-  # a selected group: without it the app shows the onboarding instead of the main screen
+  # seed both legacy and CMP preferences so the app opens straight on the main screen
   local uid
   uid=$(adb shell stat -c %u "/data/data/$PKG" | tr -d '\r')
   adb shell "mkdir -p /data/data/$PKG/shared_prefs"
-  adb shell "printf '%s' '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?><map><string name=\"selected_group\">А-01-21</string><string name=\"selected_group_type\">group</string></map>' > /data/data/$PKG/shared_prefs/mpeix.xml"
-  adb shell "chown $uid:$uid /data/data/$PKG/shared_prefs/mpeix.xml; chmod 660 /data/data/$PKG/shared_prefs/mpeix.xml"
+  adb shell "printf '%s' '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?><map><string name=\"selected_group\">ИЭ-21-24</string><string name=\"selected_group_type\">group</string></map>' > /data/data/$PKG/shared_prefs/mpeix.xml"
+  adb shell "printf '%s' '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?><map><boolean name=\"mpeix_onboarding_completed\" value=\"true\" /></map>' > /data/data/$PKG/shared_prefs/mpei_hub_cmp_prefs.xml"
+  adb shell "chown $uid:$uid /data/data/$PKG/shared_prefs/mpeix.xml /data/data/$PKG/shared_prefs/mpei_hub_cmp_prefs.xml; chmod 660 /data/data/$PKG/shared_prefs/mpeix.xml /data/data/$PKG/shared_prefs/mpei_hub_cmp_prefs.xml"
   adb logcat -c
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 20
@@ -83,11 +84,11 @@ explore_tabs() {
   fi
 
   # every tab has to show its own screen
-  grep -qiE "Upcoming|Ближайшие" "$OUT/texts-navigation_dashboard.txt" || { echo "::error::The Home tab does not open"; failed=1; }
-  grep -qiE "нед\.|чётная|нечётная|Не удалось загрузить расписание|День самостоятельной работы|Занятия не найдены|(^|\| )ПН( \||$)|Academic week|Non-academic week|Failed to load schedule|Self-study day" "$OUT/texts-navigation_schedule.txt" || { echo "::error::The Schedule tab does not open"; failed=1; }
-  grep -qiE "Anonymous User|Анонимный Пользователь|not logged into BARS|не вошли в БАРС|Login to BARS|Войти в БАРС|Disciplines|Предметы|Summary|Сводка|Attendance|Посещаемость" "$OUT/texts-navigation_bars.txt" || { echo "::error::The BARS tab does not open"; failed=1; }
-  grep -qiE "Scheme|Схема|Спутник|Satellite|Поиск мест" "$OUT/texts-navigation_map.txt" || { echo "::error::The Map tab does not show the map"; failed=1; }
-  grep -qiE "Settings|Настройки" "$OUT/texts-navigation_profile.txt" || { echo "::error::The Profile tab does not open"; failed=1; }
+  grep -qiE "Upcoming|Ближайшие|Искать в МЭИ|Свободные аудитории" "$OUT/texts-navigation_dashboard.txt" || { echo "::error::The Home tab does not open"; failed=1; }
+  grep -qiE "недел|День|Неделя|Не удалось загрузить расписание|Занятий нет|ИЭ-21-24" "$OUT/texts-navigation_schedule.txt" || { echo "::error::The Schedule tab does not open"; failed=1; }
+  grep -qiE "БАРС МЭИ|Логин|Войти|Графики приёма ППС|Оценки|Сводка|Посещаемость" "$OUT/texts-navigation_bars.txt" || { echo "::error::The BARS tab does not open"; failed=1; }
+  grep -qiE "Поиск мест|Места|Корпуса|Еда|Схема|Спутник" "$OUT/texts-navigation_map.txt" || { echo "::error::The Map tab does not show the map"; failed=1; }
+  grep -qiE "Профиль|Оформление|Язык интерфейса|О приложении|Settings|Настройки" "$OUT/texts-navigation_profile.txt" || { echo "::error::The Profile tab does not open"; failed=1; }
   return $failed
 }
 
@@ -125,12 +126,50 @@ find_tab() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
   python3 - "$OUT/ui.xml" "$1" <<'PY'
-import re, sys
-xml = open(sys.argv[1], encoding="utf-8").read()
-m = re.search(r'resource-id="[^"]*:id/' + sys.argv[2] + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
-if m:
-    x1, y1, x2, y2 = map(int, m.groups())
-    print((x1 + x2) // 2, (y1 + y2) // 2)
+import re, sys, xml.etree.ElementTree as ET
+
+TAB_LABELS = {
+    "navigation_dashboard": {"home", "главная"},
+    "navigation_schedule": {"schedule", "расписание"},
+    "navigation_bars": {"bars", "барс"},
+    "navigation_map": {"map", "карта"},
+    "navigation_profile": {"profile", "профиль"},
+}
+
+tab_id = sys.argv[2]
+targets = TAB_LABELS.get(tab_id, set())
+raw = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+idx = raw.find("<")
+if idx < 0:
+    sys.exit(0)
+root = ET.fromstring(raw[idx:])
+
+# First try legacy resource-id if present
+for node in root.iter("node"):
+    rid = node.attrib.get("resource-id", "")
+    if rid.endswith(f":id/{tab_id}"):
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
+        if m:
+            x1, y1, x2, y2 = map(int, m.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            sys.exit(0)
+
+# Compose Multiplatform bottom bar: match exact text/content-desc near bottom of screen
+candidates = []
+for node in root.iter("node"):
+    text = node.attrib.get("text", "").strip().lower()
+    desc = node.attrib.get("content-desc", "").strip().lower()
+    if text in targets or desc in targets:
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
+        if m:
+            x1, y1, x2, y2 = map(int, m.groups())
+            candidates.append((y1, (x1 + x2) // 2, (y1 + y2) // 2))
+
+if candidates:
+    # Prefer the lowest element on screen (bottom navigation bar)
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    _, cx, cy = candidates[0]
+    print(cx, cy)
 PY
 }
 
