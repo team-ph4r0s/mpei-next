@@ -469,6 +469,110 @@ class BarsControllerTest {
         assertEquals(BarsUiState.SignIn(), controller.state.value)
     }
 
+    @Test
+    fun `saving snapshot stamps savedAtEpochMs and offline fallback propagates it`() = runTest(UnconfinedTestDispatcher()) {
+        val cache = InMemoryBarsSnapshotCache()
+        api.restored = true
+        val onlineController = BarsController(api, this, cache)
+
+        onlineController.start()
+
+        val liveContent = assertIs<BarsUiState.Content>(onlineController.state.value)
+        assertNull(liveContent.snapshotSavedAtEpochMs)
+        val savedAt = assertNotNull(cache.read()?.savedAtEpochMs)
+        assertTrue(savedAt > 0L)
+
+        api.marksError = RuntimeException("offline")
+        val offlineController = BarsController(api, this, cache)
+
+        offlineController.start()
+
+        val offlineContent = assertIs<BarsUiState.Content>(offlineController.state.value)
+        assertTrue(offlineContent.offline)
+        assertEquals(savedAt, offlineContent.snapshotSavedAtEpochMs)
+    }
+
+    @Test
+    fun `signOut cancels in-flight reload so SignIn and cleared cache stay clean`() = runTest(UnconfinedTestDispatcher()) {
+        val cache = InMemoryBarsSnapshotCache()
+        api.restored = true
+        val controller = BarsController(api, this, cache)
+
+        controller.start()
+        assertNotNull(cache.read())
+
+        val gate = CompletableDeferred<BarsMarksPart>()
+        api.partGate = gate
+        controller.refresh()
+        assertTrue(assertIs<BarsUiState.Content>(controller.state.value).loading)
+
+        controller.signOut()
+        assertEquals(BarsUiState.SignIn(), controller.state.value)
+        assertNull(cache.read())
+
+        gate.complete(BarsMarksPart("Весна", listOf(discipline("Физика"))))
+
+        assertEquals(BarsUiState.SignIn(), controller.state.value)
+        assertNull(cache.read())
+    }
+
+    @Test
+    fun `attendance is scoped to semesterId and reloaded on semester change`() = runTest(UnconfinedTestDispatcher()) {
+        val controller = contentScreen()
+
+        controller.selectTab(BarsTab.ATTENDANCE)
+        val sem27 = assertIs<BarsUiState.Content>(controller.state.value)
+        assertEquals("27", sem27.attendanceSemesterId)
+        assertNotNull(sem27.attendance)
+        assertEquals(listOf("loadAttendance(27)"), api.calls.filter { it.startsWith("loadAttendance") })
+
+        controller.selectTab(BarsTab.MARKS)
+        api.part = BarsMarksPart("Осень", listOf(discipline("Физика")))
+        controller.selectSemester("28")
+        val sem28Marks = assertIs<BarsUiState.Content>(controller.state.value)
+        assertNull(sem28Marks.attendance)
+        assertNull(sem28Marks.attendanceSemesterId)
+
+        controller.selectTab(BarsTab.ATTENDANCE)
+        val sem28Attendance = assertIs<BarsUiState.Content>(controller.state.value)
+        assertEquals("28", sem28Attendance.attendanceSemesterId)
+        assertNotNull(sem28Attendance.attendance)
+        assertEquals(
+            listOf("loadAttendance(27)", "loadAttendance(28)"),
+            api.calls.filter { it.startsWith("loadAttendance") },
+        )
+    }
+
+    @Test
+    fun `refresh error preserves previously loaded summary attendance and rating`() = runTest(UnconfinedTestDispatcher()) {
+        val controller = contentScreen()
+        controller.selectTab(BarsTab.SUMMARY)
+        controller.selectTab(BarsTab.ATTENDANCE)
+
+        api.partError = RuntimeException("offline")
+        controller.refresh()
+
+        val afterFailedRefresh = assertIs<BarsUiState.Content>(controller.state.value)
+        assertFalse(afterFailedRefresh.loading)
+        assertNotNull(afterFailedRefresh.error)
+        assertNotNull(afterFailedRefresh.summary)
+        assertNotNull(afterFailedRefresh.attendance)
+        assertEquals("27", afterFailedRefresh.attendanceSemesterId)
+        assertNotNull(afterFailedRefresh.rating)
+
+        api.partError = null
+        api.ratingError = RuntimeException("rating down")
+        controller.selectTab(BarsTab.MARKS)
+        controller.refresh()
+
+        val afterRatingError = assertIs<BarsUiState.Content>(controller.state.value)
+        assertNull(afterRatingError.error)
+        assertNotNull(afterRatingError.summary)
+        assertNotNull(afterRatingError.attendance)
+        assertEquals("27", afterRatingError.attendanceSemesterId)
+        assertNotNull(afterRatingError.rating)
+    }
+
     private fun multiRoleContent(activeRole: BarsRole) = BarsUiState.Content(
         studentName = "Иванов Иван",
         group = "ТЕСТ-01",
@@ -506,6 +610,7 @@ class BarsControllerTest {
         var sendResult = BarsSendCodeResult(true, "sent")
         var marksError: Exception? = null
         var part = BarsMarksPart("Весна", listOf(discipline("Химия")))
+        var partGate: CompletableDeferred<BarsMarksPart>? = null
         var partError: Exception? = null
         var ratingFor: BarsRating? = null
         var ratingError: Exception? = null
@@ -547,6 +652,7 @@ class BarsControllerTest {
 
         override suspend fun loadSemesterMarks(semesterId: String, studentId: String?): BarsMarksPart {
             calls += "loadSemesterMarks($semesterId)"
+            partGate?.let { return it.await() }
             partError?.let { throw it }
             return part
         }

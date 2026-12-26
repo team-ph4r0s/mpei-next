@@ -66,10 +66,13 @@ data class BarsAttendancePage(
 
 private val DATE_PARTS = Regex("^(\\d{1,2})\\.(\\d{1,2})\\.(\\d{2}|\\d{4})$")
 
-/** "28.10.26" -> 20261028, "28.10.2026" -> 20261028, anything else -> 0. */
+/** "28.10.26" -> 20261028, "28.10.2026" -> 20261028, anything invalid or out of range -> 0. */
 fun attendanceDateKey(date: String): Int {
     val match = DATE_PARTS.find(date.trim()) ?: return 0
-    val (day, month, year) = match.destructured
-    val fullYear = if (year.length == 2) 2000 + year.toInt() else year.toInt()
-    return fullYear * 10_000 + month.toInt() * 100 + day.toInt()
+    val (dayStr, monthStr, yearStr) = match.destructured
+    val day = dayStr.toIntOrNull()?.takeIf { it in 1..31 } ?: return 0
+    val month = monthStr.toIntOrNull()?.takeIf { it in 1..12 } ?: return 0
+    val year = yearStr.toIntOrNull() ?: return 0
+    val fullYear = if (yearStr.length == 2) 2000 + year else year
+    return fullYear * 10_000 + month * 100 + day
 }

@@ -50,6 +50,11 @@ import kekmech.ru.ui_kit_buttons.MpeiDangerButton
 import kekmech.ru.ui_kit_buttons.MpeiGhostButton
 import kekmech.ru.ui_kit_segmented.SegmentedControl
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 
 private val ScreenHorizontalPadding = 16.dp
@@ -72,8 +77,14 @@ private val MenuCheckIconSize = 18.dp
 private val DialogCornerRadius = 16.dp
 private val DialogIconSize = 20.dp
 private val DialogTitleSpacing = 10.dp
+private val BannerTimestampSpacing = 4.dp
+private val BannerTimestampStartPadding = 4.dp
 
 private const val DISABLED_ALPHA = 0.5f
+private const val TABULAR_NUMERALS = "tnum"
+private const val SNAPSHOT_SAVED_PREFIX = "Сохранено: "
+private const val TIMESTAMP_PAD_WIDTH = 2
+private const val TIMESTAMP_PAD_CHAR = '0'
 private const val TAB_MARKS_LABEL = "Оценки"
 private const val TAB_SUMMARY_LABEL = "Сводка"
 private const val TAB_ATTENDANCE_LABEL = "Посещаемость"
@@ -156,6 +167,17 @@ internal fun ContentView(
 
         HorizontalDivider(thickness = BorderWidth, color = palette.outline)
 
+        SessionStatusSection(
+            offline = state.offline,
+            error = state.error,
+            snapshotSavedAtEpochMs = state.snapshotSavedAtEpochMs,
+            onRetry = onRefresh,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ScreenHorizontalPadding)
+                .padding(top = ControlsSpacing),
+        )
+
         PullToRefreshBox(
             isRefreshing = state.loading,
             onRefresh = onRefresh,
@@ -180,6 +202,57 @@ internal fun ContentView(
             }
         }
     }
+}
+
+@Composable
+private fun SessionStatusSection(
+    offline: Boolean,
+    error: String?,
+    snapshotSavedAtEpochMs: Long?,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val hasError = !error.isNullOrBlank()
+    if (!offline && !hasError) return
+
+    val timestamp = remember(offline, snapshotSavedAtEpochMs) {
+        if (offline && snapshotSavedAtEpochMs != null) {
+            formatSnapshotTimestamp(snapshotSavedAtEpochMs)
+        } else {
+            null
+        }
+    }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(BannerTimestampSpacing),
+    ) {
+        BarsSessionBanner(
+            offline = offline,
+            error = error,
+            onRetry = onRetry,
+        )
+        if (timestamp != null) {
+            Text(
+                text = "$SNAPSHOT_SAVED_PREFIX$timestamp",
+                style = MpeixTheme.typography.labelNormal.copy(fontFeatureSettings = TABULAR_NUMERALS),
+                color = MpeixTheme.palette.contentVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = BannerTimestampStartPadding),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalTime::class)
+private fun formatSnapshotTimestamp(epochMs: Long): String {
+    val local = Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(TimeZone.currentSystemDefault())
+    val day = local.day.toString().padStart(TIMESTAMP_PAD_WIDTH, TIMESTAMP_PAD_CHAR)
+    val month = local.month.number.toString().padStart(TIMESTAMP_PAD_WIDTH, TIMESTAMP_PAD_CHAR)
+    val hour = local.hour.toString().padStart(TIMESTAMP_PAD_WIDTH, TIMESTAMP_PAD_CHAR)
+    val minute = local.minute.toString().padStart(TIMESTAMP_PAD_WIDTH, TIMESTAMP_PAD_CHAR)
+    return "$day.$month $hour:$minute"
 }
 
 @Composable

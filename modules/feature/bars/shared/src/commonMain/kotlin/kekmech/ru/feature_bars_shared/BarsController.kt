@@ -9,10 +9,15 @@ import kekmech.ru.lib_bars_parser.BarsRole
 import kekmech.ru.lib_bars_parser.BarsTwoFactorProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /**
  * What the BARS screen does: it keeps the [state] that the screen draws and changes it when the screen reports a tap.
@@ -31,20 +36,25 @@ class BarsController(
     private val mutableState = MutableStateFlow<BarsUiState>(BarsUiState.Starting)
     val state: StateFlow<BarsUiState> = mutableState.asStateFlow()
 
+    private var activeLoadJob: Job? = null
+
     /** Brings back the saved session, or asks for the sign-in. Also the "try again" of [BarsUiState.Failed]. */
     fun start() {
         val current = mutableState.value
         if (current !is BarsUiState.Starting && current !is BarsUiState.Failed) return
         mutableState.value = BarsUiState.Starting
-        scope.launch {
-            mutableState.value = guardState(onError = { BarsUiState.Failed(describe(it)) }) {
+        launchLoad {
+            val next = guardState(onError = { BarsUiState.Failed(describe(it)) }) {
                 if (api.restoreSession()) {
                     openContent(allowOfflineFallback = true)
                 } else {
+                    currentCoroutineContext().ensureActive()
                     snapshotCache?.clear()
                     BarsUiState.SignIn()
                 }
             }
+            ensureActive()
+            mutableState.value = next
         }
     }
 
@@ -56,10 +66,12 @@ class BarsController(
             return
         }
         mutableState.value = current.copy(busy = true, error = null)
-        scope.launch {
-            mutableState.value = guardState(onError = { BarsUiState.SignIn(error = describe(it)) }) {
+        launchLoad {
+            val next = guardState(onError = { BarsUiState.SignIn(error = describe(it)) }) {
                 afterAuth(api.login(login.trim(), password))
             }
+            ensureActive()
+            mutableState.value = next
         }
     }
 
@@ -71,8 +83,8 @@ class BarsController(
             return
         }
         mutableState.value = current.copy(busy = true, error = null)
-        scope.launch {
-            mutableState.value = guardState(onError = { current.copy(busy = false, error = describe(it)) }) {
+        launchLoad {
+            val next = guardState(onError = { current.copy(busy = false, error = describe(it)) }) {
                 when (val result = api.submitCode(code)) {
                     is BarsLoginResult.Rejected ->
                         if (result.canRetryCode) {
@@ -83,6 +95,8 @@ class BarsController(
                     else -> afterAuth(result)
                 }
             }
+            ensureActive()
+            mutableState.value = next
         }
     }
 
@@ -91,8 +105,8 @@ class BarsController(
         val current = mutableState.value as? BarsUiState.Code ?: return
         if (current.busy) return
         mutableState.value = current.copy(busy = true, error = null)
-        scope.launch {
-            mutableState.value = guardState(onError = { current.copy(busy = false, error = describe(it)) }) {
+        launchLoad {
+            val next = guardState(onError = { current.copy(busy = false, error = describe(it)) }) {
                 val result = api.sendCode(provider)
                 val failed = result.success == false || result.error != null
                 current.copy(
@@ -102,6 +116,8 @@ class BarsController(
                     error = if (failed) result.error ?: "Не удалось отправить код" else null,
                 )
             }
+            ensureActive()
+            mutableState.value = next
         }
     }
 
@@ -117,12 +133,14 @@ class BarsController(
     }
 
     /** Switches the active BARS role when [role] is available for the signed-in account. */
+    @OptIn(ExperimentalTime::class)
     fun selectRole(role: BarsRole) {
         val current = mutableState.value as? BarsUiState.Content ?: return
         if (current.loading || role !in current.availableRoles || role == current.activeRole) return
         val updated = current.copy(activeRole = role)
         mutableState.value = updated
-        persistSnapshot(updated)
+        val timestamp = updated.snapshotSavedAtEpochMs ?: Clock.System.now().toEpochMilliseconds()
+        persistSnapshot(updated, savedAtEpochMs = timestamp)
     }
 
     fun selectTab(tab: BarsTab) {
@@ -131,29 +149,52 @@ class BarsController(
         val semesterId = current.semesterId
         if (tab == BarsTab.SUMMARY && current.summary == null && semesterId != null) {
             mutableState.value = current.copy(tab = tab, loading = true, error = null)
-            scope.launch {
-                mutableState.value = contentGuard(current.copy(tab = tab)) {
-                    val updated = it.copy(summary = api.loadSummary(semesterId), loading = false, offline = false)
+            launchLoad {
+                val next = contentGuard(current.copy(tab = tab)) { before ->
+                    val updated = before.copy(summary = api.loadSummary(semesterId), loading = false, offline = false)
+                    currentCoroutineContext().ensureActive()
                     persistSnapshot(updated)
                     updated
                 }
+                ensureActive()
+                mutableState.value = next
             }
-        } else if (tab == BarsTab.ATTENDANCE && current.attendance == null) {
+        } else if (tab == BarsTab.ATTENDANCE && (current.attendance == null || current.attendanceSemesterId != semesterId)) {
             // The attendance is four requests to a slow BARS: it is asked for when the student opens the tab
             mutableState.value = current.copy(tab = tab, loading = true, error = null)
-            scope.launch {
-                mutableState.value = contentGuard(current.copy(tab = tab)) {
-                    val updated = it.copy(attendance = loadAttendance(), loading = false, offline = false)
+            launchLoad {
+                val next = contentGuard(current.copy(tab = tab)) { before ->
+                    val result = loadAttendance(semesterId)
+                    val updated = before.copy(
+                        attendance = result.summary,
+                        attendanceSemesterId = semesterId ?: result.semesterId,
+                        loading = false,
+                        offline = false,
+                    )
+                    currentCoroutineContext().ensureActive()
                     persistSnapshot(updated)
                     updated
                 }
+                ensureActive()
+                mutableState.value = next
             }
         } else {
             mutableState.value = current.copy(tab = tab, error = null)
         }
     }
 
-    private suspend fun loadAttendance(): AttendanceSummary = analyzeAttendance(api.loadAttendance().records)
+    private data class LoadedAttendance(
+        val summary: AttendanceSummary,
+        val semesterId: String,
+    )
+
+    private suspend fun loadAttendance(semesterId: String?): LoadedAttendance {
+        val response = api.loadAttendance(semesterId = semesterId)
+        return LoadedAttendance(
+            summary = analyzeAttendance(response.records),
+            semesterId = semesterId ?: response.semesterId,
+        )
+    }
 
     /** Loads the shown semester again. */
     fun refresh() {
@@ -163,34 +204,54 @@ class BarsController(
     }
 
     fun signOut() {
+        activeLoadJob?.cancel()
+        activeLoadJob = null
         snapshotCache?.clear()
+        mutableState.value = BarsUiState.SignIn()
         scope.launch {
             attempt(onError = { Unit }) { api.logout() }
-            mutableState.value = BarsUiState.SignIn()
         }
     }
 
+    private fun launchLoad(block: suspend CoroutineScope.() -> Unit) {
+        activeLoadJob?.cancel()
+        activeLoadJob = scope.launch(block = block)
+    }
+
     private fun reload(current: BarsUiState.Content, semesterId: String, tab: BarsTab) {
+        val sameSemester = semesterId == current.semesterId
         mutableState.value = current.copy(loading = true, error = null)
-        scope.launch {
-            mutableState.value = contentGuard(current) {
+        launchLoad {
+            val next = contentGuard(current) { before ->
                 val part = api.loadSemesterMarks(semesterId)
                 // The rating is a nice-to-have: its failure must not hide the marks
-                val rating = attempt(onError = { null }) { api.loadRating(semesterId) }
-                val summary = if (tab == BarsTab.SUMMARY) api.loadSummary(semesterId) else null
-                val attendance = if (tab == BarsTab.ATTENDANCE) loadAttendance() else null
-                val updated = it.copy(
+                val rating = attempt(onError = { if (sameSemester) before.rating else null }) {
+                    api.loadRating(semesterId)
+                }
+                val summary = when {
+                    tab == BarsTab.SUMMARY -> api.loadSummary(semesterId)
+                    sameSemester -> before.summary
+                    else -> null
+                }
+                val loadedAttendance = if (tab == BarsTab.ATTENDANCE) loadAttendance(semesterId) else null
+                val keepAttendance = sameSemester && before.attendanceSemesterId == semesterId
+                val updated = before.copy(
                     semesterId = semesterId,
                     disciplines = part.disciplines,
                     rating = rating,
                     summary = summary,
-                    attendance = attendance,
+                    attendance = loadedAttendance?.summary ?: if (keepAttendance) before.attendance else null,
+                    attendanceSemesterId = loadedAttendance?.semesterId
+                        ?: if (keepAttendance) before.attendanceSemesterId else null,
                     loading = false,
                     offline = false,
                 )
+                currentCoroutineContext().ensureActive()
                 persistSnapshot(updated)
                 updated
             }
+            ensureActive()
+            mutableState.value = next
         }
     }
 
@@ -224,6 +285,7 @@ class BarsController(
             },
         ) {
             val fresh = content(api.loadMarksPage())
+            currentCoroutineContext().ensureActive()
             persistSnapshot(fresh)
             fresh
         }
@@ -239,11 +301,22 @@ class BarsController(
             loading = false,
             offline = true,
             error = error,
+            snapshotSavedAtEpochMs = snapshot.savedAtEpochMs ?: snapshot.content.snapshotSavedAtEpochMs,
         )
     }
 
-    private fun persistSnapshot(content: BarsUiState.Content) {
-        snapshotCache?.write(BarsSnapshot(content = content, activeRole = content.activeRole))
+    @OptIn(ExperimentalTime::class)
+    private fun persistSnapshot(
+        content: BarsUiState.Content,
+        savedAtEpochMs: Long = Clock.System.now().toEpochMilliseconds(),
+    ) {
+        snapshotCache?.write(
+            BarsSnapshot(
+                content = content,
+                activeRole = content.activeRole,
+                savedAtEpochMs = savedAtEpochMs,
+            ),
+        )
     }
 
     private fun content(page: BarsMarksPage) = BarsUiState.Content(

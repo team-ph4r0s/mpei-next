@@ -103,12 +103,14 @@ public fun BarsScreen(
                         onSelectRole = controller::selectRole,
                         modifier = Modifier.padding(top = BannerTopPadding),
                     )
-                    BarsSessionBanner(
-                        offline = current.offline,
-                        error = current.error,
-                        onRetry = controller::refresh,
-                        modifier = Modifier.padding(horizontal = ScreenHorizontalPadding, vertical = BannerTopPadding),
-                    )
+                    if (current.activeRole != BarsRole.STUDENT) {
+                        BarsSessionBanner(
+                            offline = current.offline,
+                            error = current.error,
+                            onRetry = controller::refresh,
+                            modifier = Modifier.padding(horizontal = ScreenHorizontalPadding, vertical = BannerTopPadding),
+                        )
+                    }
                     if (current.activeRole == BarsRole.STUDENT) {
                         ContentView(
                             state = current,

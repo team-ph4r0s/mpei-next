@@ -197,6 +197,20 @@ class BarsHtmlParserTest {
         assertTrue(part.disciplines.isEmpty())
     }
 
+    @Test
+    fun `reads control activity row with extra column`() {
+        val discipline = BarsHtmlParser.parseMarksPart(MARKS_PART_EXTRA_COLUMN).disciplines.single()
+        val activity = discipline.activities.single()
+
+        assertEquals(BarsActivityType.CONTROL_ACTIVITY, activity.type)
+        assertEquals("1. Контрольная работа №1", activity.name)
+        assertEquals("50", activity.weight)
+        assertEquals("14 (18.05.26-24.05.26)", activity.weekNum)
+        assertEquals(4f, activity.mark?.value)
+        assertEquals("06.06.26", activity.mark?.date)
+        assertEquals("Критерии теста", activity.criteria)
+    }
+
     private companion object {
 
         const val MARKS_PART = """
@@ -280,6 +294,14 @@ class BarsHtmlParserTest {
   <div class="my-2"><div data-bs-toggle="collapse">Химия, Орлов О.О., экзамен, 2ЗЕ</div></div>
   <div class="collapse"><table><tbody><tr><td>1. КМ</td><td>100</td><td>5</td><td>4  (01.01.26)</td></tr></tbody></table></div>
 </div></body></html>
+"""
+
+        const val MARKS_PART_EXTRA_COLUMN = """
+<div class="my-2"><div data-bs-toggle="collapse" data-bs-target="#s_ss_0">Химия, Орлов О.О., экзамен, 2ЗЕ</div></div>
+<div id="s_ss_0" class="collapse"><table><tbody>
+  <tr><td>1. Контрольная работа №1<div data-bs-toggle="collapse" data-bs-target="#divMERes0"><a class="btn btn-link py-0">(критерии)</a></div></td><td>50</td><td>14 (18.05.26-24.05.26)</td><td>4  (06.06.26)</td><td>Примечание</td></tr>
+  <tr id="divMERes0" class="collapse"><td colspan="5"><div class="tr-me-res">Критерии теста</div></td></tr>
+</tbody></table></div>
 """
 
         const val LOGIN_PAGE = """

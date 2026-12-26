@@ -44,6 +44,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_bars_shared.BarsUiState
+import kekmech.ru.feature_bars_shared.ScoreLevel
+import kekmech.ru.feature_bars_shared.classifyMark
 import kekmech.ru.feature_bars_shared.controlActivities
 import kekmech.ru.feature_bars_shared.currentScore
 import kekmech.ru.feature_bars_shared.finalMark
@@ -51,6 +53,7 @@ import kekmech.ru.feature_bars_shared.formatMark
 import kekmech.ru.feature_bars_shared.summaryActivities
 import kekmech.ru.lib_bars_parser.BarsActivity
 import kekmech.ru.lib_bars_parser.BarsActivityType
+import kekmech.ru.lib_bars_parser.BarsAttempt
 import kekmech.ru.lib_bars_parser.BarsDiscipline
 import kekmech.ru.lib_bars_parser.BarsMark
 import kekmech.ru.lib_bars_parser.BarsRating
@@ -88,8 +91,7 @@ private const val EXPAND_DURATION_MS = 180
 private const val CHEVRON_ROTATION_COLLAPSED = 0f
 private const val CHEVRON_ROTATION_EXPANDED = 90f
 private const val MAX_MARK_VALUE = 5f
-private const val GOOD_MARK_THRESHOLD = 3.5f
-private const val PASS_MARK_THRESHOLD = 2.5f
+private const val DISCIPLINE_KEY_SEPARATOR = '\u001F'
 
 private const val RatingTitle = "Рейтинг"
 private const val EmptyTitle = "Нет дисциплин"
@@ -120,6 +122,7 @@ public fun BarsMarksTab(
 ) {
     var expandedKeys by remember(state.semesterId) { mutableStateOf(emptySet<String>()) }
     val rating = state.rating?.takeIf { it.items.isNotEmpty() }
+    val disciplineKeys = remember(state.disciplines) { buildDisciplineKeys(state.disciplines) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -150,9 +153,9 @@ public fun BarsMarksTab(
         } else {
             itemsIndexed(
                 items = state.disciplines,
-                key = { index, discipline -> "$index:${discipline.name}" },
+                key = { index, _ -> disciplineKeys[index] },
             ) { index, discipline ->
-                val itemKey = "$index:${discipline.name}"
+                val itemKey = disciplineKeys[index]
                 val isExpanded = itemKey in expandedKeys
                 DisciplineCard(
                     discipline = discipline,
@@ -490,15 +493,19 @@ private fun ActivityProgressRow(
     val typography = MpeixTheme.typography
     val mark = activity.mark
     val colors = resolveMarkColors(mark, palette)
-    val progress = resolveMarkProgress(mark)
+    val numericValue = mark?.value
     val scoreStyle = typography.numericSmall.copy(fontFeatureSettings = TABULAR_NUMERALS)
     val indicatorColor = if (colors.isNeutral) palette.contentVariant else colors.foreground
-    val metadata = remember(activity.weight, activity.weekNum, mark?.isRetaken) {
+    val hasRetakenFrom = !mark?.retakenFrom.isNullOrBlank()
+    val metadata = remember(activity.weight, activity.weekNum, mark?.isRetaken, hasRetakenFrom) {
         listOfNotNull(
             formatWeight(activity.weight),
             activity.weekNum?.trim()?.takeIf { it.isNotEmpty() }?.let { "неделя $it" },
-            if (mark?.isRetaken == true) "пересдача" else null,
+            if (mark?.isRetaken == true && !hasRetakenFrom) "пересдача" else null,
         ).joinToString(" · ")
+    }
+    val detailLines = remember(mark?.retakenFrom, mark?.retakenDate, mark?.attempts, mark?.note) {
+        buildMarkDetailLines(mark)
     }
 
     Column(
@@ -530,6 +537,15 @@ private fun ActivityProgressRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                detailLines.forEach { detail ->
+                    Text(
+                        text = detail,
+                        style = typography.labelNormal.copy(fontFeatureSettings = TABULAR_NUMERALS),
+                        color = palette.contentVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
             Text(
@@ -541,18 +557,21 @@ private fun ActivityProgressRow(
             )
         }
 
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(ProgressBarHeight)
-                .clip(RoundedCornerShape(ProgressBarCornerRadius)),
-            color = indicatorColor,
-            trackColor = palette.surfacePlus3,
-            strokeCap = StrokeCap.Round,
-            gapSize = 0.dp,
-            drawStopIndicator = {},
-        )
+        if (numericValue != null) {
+            val progress = (numericValue / MAX_MARK_VALUE).coerceIn(0f, 1f)
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(ProgressBarHeight)
+                    .clip(RoundedCornerShape(ProgressBarCornerRadius)),
+                color = indicatorColor,
+                trackColor = palette.surfacePlus3,
+                strokeCap = StrokeCap.Round,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+            )
+        }
     }
 }
 
@@ -588,93 +607,78 @@ private fun MarkPill(
     }
 }
 
+private fun buildDisciplineKeys(disciplines: List<BarsDiscipline>): List<String> {
+    val seenCounts = mutableMapOf<String, Int>()
+    return disciplines.map { discipline ->
+        val baseKey = listOf(
+            discipline.name,
+            discipline.assessmentType,
+            discipline.person,
+        ).joinToString(DISCIPLINE_KEY_SEPARATOR.toString())
+        val occurrence = seenCounts[baseKey] ?: 0
+        seenCounts[baseKey] = occurrence + 1
+        if (occurrence == 0) baseKey else "$baseKey$DISCIPLINE_KEY_SEPARATOR$occurrence"
+    }
+}
+
 private fun resolveMarkColors(
     mark: BarsMark?,
     palette: MpeixPalette,
-): MarkColors {
-    val neutral = MarkColors(
+): MarkColors = when (classifyMark(mark)) {
+    ScoreLevel.GOOD -> MarkColors(
+        foreground = palette.greenMarkColor,
+        background = palette.greenBgMarkColor,
+        isNeutral = false,
+    )
+    ScoreLevel.WARN -> MarkColors(
+        foreground = palette.yellowMarkColor,
+        background = palette.yellowBgMarkColor,
+        isNeutral = false,
+    )
+    ScoreLevel.DANGER -> MarkColors(
+        foreground = palette.redMarkColor,
+        background = palette.redBgMarkColor,
+        isNeutral = false,
+    )
+    ScoreLevel.NEUTRAL -> MarkColors(
         foreground = palette.content,
         background = palette.surfacePlus2,
         isNeutral = true,
     )
-    if (mark == null) return neutral
+}
 
-    val verdictText = mark.verdict?.trim()?.lowercase()
-    if (verdictText != null && isNegativeMarkText(verdictText)) {
-        return MarkColors(palette.redMarkColor, palette.redBgMarkColor, isNeutral = false)
-    }
-
-    val value = mark.value
-    if (value != null) {
-        return when (value) {
-            in GOOD_MARK_THRESHOLD..MAX_MARK_VALUE -> MarkColors(
-                foreground = palette.greenMarkColor,
-                background = palette.greenBgMarkColor,
-                isNeutral = false,
-            )
-            in PASS_MARK_THRESHOLD..<GOOD_MARK_THRESHOLD -> MarkColors(
-                foreground = palette.yellowMarkColor,
-                background = palette.yellowBgMarkColor,
-                isNeutral = false,
-            )
-            in 0f..<PASS_MARK_THRESHOLD -> MarkColors(
-                foreground = palette.redMarkColor,
-                background = palette.redBgMarkColor,
-                isNeutral = false,
-            )
-            else -> neutral
+private fun buildMarkDetailLines(mark: BarsMark?): List<String> {
+    if (mark == null) return emptyList()
+    return buildList {
+        mark.retakenFrom?.trim()?.takeIf { it.isNotEmpty() }?.let { from ->
+            val dateSuffix = mark.retakenDate?.trim()?.takeIf { it.isNotEmpty() }?.let { " ($it)" }.orEmpty()
+            add("пересдано с $from$dateSuffix")
         }
-    }
-
-    val normalizedRaw = mark.raw.trim().lowercase()
-    return when {
-        isNegativeMarkText(normalizedRaw) -> MarkColors(
-            foreground = palette.redMarkColor,
-            background = palette.redBgMarkColor,
-            isNeutral = false,
-        )
-        isPositiveMarkText(normalizedRaw) -> MarkColors(
-            foreground = palette.greenMarkColor,
-            background = palette.greenBgMarkColor,
-            isNeutral = false,
-        )
-        normalizedRaw.contains("удовлетворительно") -> MarkColors(
-            foreground = palette.yellowMarkColor,
-            background = palette.yellowBgMarkColor,
-            isNeutral = false,
-        )
-        else -> neutral
+        val formattedAttempts = mark.attempts
+            .filter { it.label.isNotBlank() || it.rawValue.isNotBlank() }
+            .map(::formatAttempt)
+        if (formattedAttempts.isNotEmpty()) {
+            add("попытки: ${formattedAttempts.joinToString("; ")}")
+        }
+        mark.note?.trim()?.takeIf { it.isNotEmpty() }?.let(::add)
     }
 }
 
-private fun resolveMarkProgress(mark: BarsMark?): Float {
-    if (mark == null) return 0f
-    val verdictText = mark.verdict?.trim()?.lowercase()
-    if (verdictText != null && isNegativeMarkText(verdictText)) return 0f
-    mark.value?.let { value ->
-        return (value / MAX_MARK_VALUE).coerceIn(0f, 1f)
+private fun formatAttempt(attempt: BarsAttempt): String = buildString {
+    append(attempt.label.trim())
+    if (attempt.label.isNotBlank() && attempt.rawValue.isNotBlank()) {
+        append(" — ")
     }
-    val normalizedRaw = mark.raw.trim().lowercase()
-    return when {
-        isPositiveMarkText(normalizedRaw) -> 1f
-        normalizedRaw.contains("удовлетворительно") -> 0.6f
-        else -> 0f
+    append(attempt.rawValue.trim())
+    attempt.verdict?.trim()?.takeIf { it.isNotEmpty() }?.let { append(" / ").append(it) }
+    val extras = listOfNotNull(
+        attempt.tag?.trim()?.takeIf { it.isNotEmpty() },
+        attempt.date?.trim()?.takeIf { it.isNotEmpty() },
+    )
+    if (extras.isNotEmpty()) {
+        append(" (").append(extras.joinToString(", ")).append(')')
     }
 }
-
-private fun isNegativeMarkText(text: String): Boolean =
-    text.contains("не зач") ||
-        text.contains("неуд") ||
-        text == "н/я" ||
-        text == "нд" ||
-        text.contains("недопуск")
-
-private fun isPositiveMarkText(text: String): Boolean =
-    !text.contains("не зач") && (
-        text.contains("зачтено") ||
-            text.contains("отлично") ||
-            text.contains("хорошо")
-        )
 
 private fun formatWeight(raw: String?): String? {
     val trimmed = raw?.trim()?.removeSuffix("%")?.trim().orEmpty()

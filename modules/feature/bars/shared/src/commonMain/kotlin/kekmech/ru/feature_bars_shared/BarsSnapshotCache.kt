@@ -7,6 +7,7 @@ import kotlin.concurrent.Volatile
 data class BarsSnapshot(
     val content: BarsUiState.Content,
     val activeRole: BarsRole = content.activeRole,
+    val savedAtEpochMs: Long? = null,
 )
 
 /**

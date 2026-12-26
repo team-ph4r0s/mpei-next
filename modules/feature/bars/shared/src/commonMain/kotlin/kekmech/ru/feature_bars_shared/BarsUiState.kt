@@ -60,6 +60,10 @@ sealed interface BarsUiState {
         val availableRoles: Set<BarsRole> = setOf(BarsRole.STUDENT),
         /** True when displaying a cached offline snapshot because the portal could not be reached. */
         val offline: Boolean = false,
+        /** Epoch milliseconds when the displayed offline snapshot was saved, null when unavailable. */
+        val snapshotSavedAtEpochMs: Long? = null,
+        /** The semester that [attendance] belongs to, null until attendance is loaded. */
+        val attendanceSemesterId: String? = null,
     ) : BarsUiState {
 
         val semesterName: String? get() = semesters.firstOrNull { it.id == semesterId }?.name

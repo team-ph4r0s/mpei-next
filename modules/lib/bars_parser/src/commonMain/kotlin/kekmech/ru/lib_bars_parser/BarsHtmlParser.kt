@@ -84,7 +84,11 @@ object BarsHtmlParser {
             ?: throw BarsParseException("There is no #$SUMMARY_TABLE_ID in the text, it is not the summary")
 
         val weekHeaders = table.select("thead tr").lastOrNull()?.select("th").orEmpty()
-        val weekNumbers = weekHeaders.mapNotNull { it.text().trim().toIntOrNull() }
+        val weekNumbers = weekHeaders.withIndex()
+            .mapNotNull { (index, header) ->
+                header.text().trim().toIntOrNull()?.let { index to it }
+            }
+            .toMap()
         val currentWeek = weekHeaders.firstOrNull { it.hasClass("summary-td-current-week") }
             ?.text()?.trim()?.toIntOrNull()
 
@@ -99,7 +103,7 @@ object BarsHtmlParser {
         )
     }
 
-    private fun parseSummaryRow(row: Element, weekNumbers: List<Int>): BarsSummaryRow? {
+    private fun parseSummaryRow(row: Element, weekNumbers: Map<Int, Int>): BarsSummaryRow? {
         val cells = row.children().filter { it.tagName() == "td" }
         // the title, the weeks, then ТБ, ПА and И
         if (cells.size < 4) return null
@@ -112,7 +116,7 @@ object BarsHtmlParser {
             assessmentType = assessmentType,
             weeks = weekCells.withIndex().mapNotNull { (index, cell) ->
                 val marks = parseSummaryMarks(cell)
-                if (marks.isEmpty()) null else BarsSummaryWeek(weekNumbers.getOrNull(index) ?: (index + 1), marks)
+                if (marks.isEmpty()) null else BarsSummaryWeek(weekNumbers[index] ?: (index + 1), marks)
             },
             currentScore = currentScore,
             intermediate = intermediate,
@@ -346,7 +350,7 @@ object BarsHtmlParser {
         val first = texts.firstOrNull() ?: return null
 
         return when {
-            cells.size == 4 -> BarsActivity(
+            cells.size >= 4 -> BarsActivity(
                 type = BarsActivityType.CONTROL_ACTIVITY,
                 name = controlActivityName(cells[0]),
                 weight = texts[1].ifEmpty { null },

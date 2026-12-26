@@ -187,4 +187,23 @@ class BarsTextTest {
         assertEquals("экзамен", parseDisciplineHeader("Химия, экзамен").assessmentType)
         assertEquals("", parseDisciplineHeader("").name)
     }
+
+    @Test
+    fun `header units are case insensitive`() {
+        val lower = parseDisciplineHeader("Химия, Орлов О.О., экзамен, 4зе")
+        assertEquals("4ЗЕ", lower.units)
+        assertNull(lower.note)
+
+        val mixed = parseDisciplineHeader("Химия, Орлов О.О., экзамен, 4 Зе")
+        assertEquals("4ЗЕ", mixed.units)
+        assertNull(mixed.note)
+
+        val upper = parseDisciplineHeader("Химия, Орлов О.О., экзамен, 4ЗЕ")
+        assertEquals("4ЗЕ", upper.units)
+        assertNull(upper.note)
+
+        val decimalWithNote = parseDisciplineHeader("Химия, Орлов О.О., экзамен, 2,5 зе пересдача")
+        assertEquals("2,5ЗЕ", decimalWithNote.units)
+        assertEquals("пересдача", decimalWithNote.note)
+    }
 }

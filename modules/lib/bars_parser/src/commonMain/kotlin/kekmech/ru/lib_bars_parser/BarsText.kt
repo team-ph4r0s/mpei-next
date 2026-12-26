@@ -12,7 +12,7 @@ private val MAIN_BRACKET = Regex("^\\s*" + DATE_IN_BRACKETS.pattern)
 private val VERDICT = Regex("^/(не зачтено|зачтено)")
 // "ППА1 - 3 (не уч.)", "ППА2 - 2/не зачтено (НД, 20.06.26)"
 private val ATTEMPT = Regex("(ППА\\d+)\\s*-\\s*([^\\s(/]+)(?:/(не зачтено|зачтено))?(?:\\s*\\(([^)]*)\\))?")
-private val UNITS = Regex("^(\\d+(?:[.,]\\d+)?)\\s*ЗЕ(.*)$")
+private val UNITS = Regex("^(\\d+(?:[.,]\\d+)?)\\s*ЗЕ(.*)$", RegexOption.IGNORE_CASE)
 
 /** Collapses every kind of whitespace, non-breaking spaces included, into single spaces. */
 fun normalizeBarsText(text: String): String =
@@ -130,7 +130,18 @@ internal fun parseDisciplineHeader(text: String): DisciplineHeader {
 
     var units = ""
     var note: String? = null
-    val unitsMatch = parts.lastOrNull()?.let { UNITS.find(it) }
+    // Rejoin comma-decimal units split by comma delimiter, e.g. "2,5 зе пересдача" -> ["2", "5 зе пересдача"].
+    val unitsCandidate = if (parts.size >= 2 && parts[parts.lastIndex - 1].isNotEmpty() && parts[parts.lastIndex - 1].all(Char::isDigit)) {
+        val merged = "${parts[parts.lastIndex - 1]},${parts.last()}"
+        if (UNITS.matches(merged)) {
+            parts.removeAt(parts.lastIndex)
+            parts[parts.lastIndex] = merged
+        }
+        parts.lastOrNull()
+    } else {
+        parts.lastOrNull()
+    }
+    val unitsMatch = unitsCandidate?.let { UNITS.find(it) }
     if (unitsMatch != null) {
         units = unitsMatch.groupValues[1] + "ЗЕ"
         note = unitsMatch.groupValues[2].trim().ifEmpty { null }

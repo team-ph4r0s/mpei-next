@@ -97,6 +97,11 @@ private const val BADGE_BORDER_ALPHA = 0.3f
 private const val OLED_SELECTED_CHIP_BORDER_ALPHA = 0.5f
 private const val EXPANDED_ROTATION = 180f
 private const val COLLAPSED_ROTATION = 0f
+private const val MIN_DATE_DAY = 1
+private const val MAX_DATE_DAY = 31
+private const val MIN_DATE_MONTH = 1
+private const val MAX_DATE_MONTH = 12
+private val RECORD_DATE_REGEX = Regex("^(\\d{1,2})\\.(\\d{1,2})\\.(\\d{2}|\\d{4})$")
 
 private const val QR_BUTTON_LABEL = "Отметиться по QR"
 private const val QR_CARD_TITLE = "Отметка на занятии"
@@ -664,6 +669,10 @@ private fun AttendanceProgressBar(
 
 private fun overallRisk(attendance: AttendanceSummary): AttendanceRisk = when {
     attendance.absent == 0 -> AttendanceRisk.OK
+    attendance.disciplines.any {
+        it.longestSkipStreak >= AttendanceRules.CRITICAL_STREAK ||
+            it.currentSkipStreak >= AttendanceRules.CRITICAL_STREAK
+    } -> AttendanceRisk.CRITICAL
     attendance.total >= AttendanceRules.MIN_CLASSES_FOR_SHARE &&
         attendance.absent.toDouble() / attendance.total >= AttendanceRules.CRITICAL_SKIP_SHARE ->
         AttendanceRisk.CRITICAL
@@ -727,7 +736,7 @@ private fun matchesFilter(
     filter: AttendanceFilter,
 ): Boolean = when (filter) {
     AttendanceFilter.ALL -> true
-    AttendanceFilter.ABSENT -> status == BarsAttendanceStatus.ABSENT || status == BarsAttendanceStatus.UNKNOWN
+    AttendanceFilter.ABSENT -> status == BarsAttendanceStatus.ABSENT
     AttendanceFilter.EXCUSED -> status == BarsAttendanceStatus.EXCUSED
     AttendanceFilter.PRESENT -> status == BarsAttendanceStatus.PRESENT
 }
@@ -739,4 +748,12 @@ private fun emptyFilterMessage(filter: AttendanceFilter): String = when (filter)
     AttendanceFilter.PRESENT -> "Нет отметок о посещении"
 }
 
-private fun formatRecordDate(date: String): String = date.trim().substringBeforeLast('.')
+private fun formatRecordDate(date: String): String {
+    val trimmed = date.trim()
+    val match = RECORD_DATE_REGEX.matchEntire(trimmed) ?: return trimmed
+    val (dayRaw, monthRaw) = match.destructured
+    val day = dayRaw.toIntOrNull() ?: return trimmed
+    val month = monthRaw.toIntOrNull() ?: return trimmed
+    if (day !in MIN_DATE_DAY..MAX_DATE_DAY || month !in MIN_DATE_MONTH..MAX_DATE_MONTH) return trimmed
+    return "${day.toString().padStart(2, '0')}.${month.toString().padStart(2, '0')}"
+}

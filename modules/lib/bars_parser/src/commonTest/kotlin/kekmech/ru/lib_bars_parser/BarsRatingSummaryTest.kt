@@ -99,6 +99,16 @@ class BarsRatingSummaryTest {
         assertFailsWith<BarsParseException> { BarsHtmlParser.parseSummaryPage("<html><body></body></html>") }
     }
 
+    @Test
+    fun `non numeric summary header does not desync week columns`() {
+        val summary = BarsHtmlParser.parseSummaryPage(SUMMARY_WITH_NON_NUMERIC_HEADER)
+        val row = summary.rows.single()
+
+        assertEquals(3, summary.currentWeek)
+        assertEquals(listOf(1, 2, 3), row.weeks.map { it.week })
+        assertEquals(listOf(3f, 4f, 5f), row.weeks.map { it.marks.single().mark.value })
+    }
+
     private fun assertRating(rating: BarsRating) {
         assertEquals("28", rating.semesterId)
         assertEquals(
@@ -209,6 +219,19 @@ class BarsRatingSummaryTest {
   <tr><th>Дисциплина</th><th colspan="2">Неделя обучения</th><th>ТБ</th><th>ПА</th><th>И</th></tr>
   <tr><th>1</th><th>2</th></tr>
 </thead><tbody></tbody></table></div>
+"""
+
+        const val SUMMARY_WITH_NON_NUMERIC_HEADER = """
+<div id="div-Student_SemesterSheet__MarkSummary">
+<h5>2025/2026, Весенний семестр, успеваемость</h5>
+<table id="tableMarkSummary"><thead>
+  <tr><th rowspan="2">Дисциплина</th><th colspan="4">Неделя обучения</th><th rowspan="2">ТБ</th><th rowspan="2">ПА</th><th rowspan="2">И</th></tr>
+  <tr><th>1</th><th>КН</th><th>2</th><th class="summary-td-current-week">3</th></tr>
+</thead><tbody>
+  <tr><td class="summary-td-row-header">Физика (экзамен)</td>
+    <td>3</td><td></td><td>4</td><td>5</td>
+    <td>4,00</td><td></td><td></td></tr>
+</tbody></table></div>
 """
     }
 }

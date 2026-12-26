@@ -42,9 +42,48 @@ class BarsFormatEdgeCasesTest {
     }
 
     @Test
+    fun `formatScore rounds float drift to at most two decimals`() {
+        assertEquals("2,66", formatScore(2.6600001f))
+        assertEquals("2,66", formatScore(2.664f))
+        assertEquals("2,67", formatScore(2.666f))
+        assertEquals("2,05", formatScore(2.05f))
+        assertEquals("2,5", formatScore(2.50f))
+        assertEquals("4", formatScore(3.999f))
+        assertEquals("-0,5", formatScore(-0.5f))
+        assertEquals("0", formatScore(-0.001f))
+        assertEquals("—", formatScore(Float.NaN))
+        assertEquals("—", formatScore(Float.POSITIVE_INFINITY))
+    }
+
+    @Test
+    fun `classifyMark checks failing verdict and ND tag before numeric value`() {
+        assertEquals(ScoreLevel.NEUTRAL, classifyMark(null))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("5/не зачтено", 5.0f, verdict = "не зачтено")))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("5/НЕ ЗАЧ", 5.0f, verdict = "НЕ ЗАЧ")))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("4,5/неуд", 4.5f, verdict = "неуд")))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("4/Неуд.", 4.0f, verdict = "Неуд.")))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("5/зачтено (НД)", 5.0f, verdict = "зачтено", tag = "НД")))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("4 (нд)", 4.0f, tag = "нд")))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("3,5 ( НД )", 3.5f, tag = " НД ")))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("не зачтено", null, verdict = "не зачтено")))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("неуд", null, verdict = "неуд")))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("НД", null, tag = "НД")))
+        assertEquals(ScoreLevel.NEUTRAL, classifyMark(markOf("зачтено", null, verdict = "зачтено")))
+        assertEquals(ScoreLevel.NEUTRAL, classifyMark(markOf("н/я", null)))
+        assertEquals(ScoreLevel.GOOD, classifyMark(markOf("5", 5.0f)))
+        assertEquals(ScoreLevel.GOOD, classifyMark(markOf("4", 4.0f)))
+        assertEquals(ScoreLevel.WARN, classifyMark(markOf("3,99", 3.99f)))
+        assertEquals(ScoreLevel.WARN, classifyMark(markOf("3", 3.0f)))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("2,99", 2.99f)))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("2", 2.0f)))
+        assertEquals(ScoreLevel.DANGER, classifyMark(markOf("0", 0.0f)))
+    }
+
+    @Test
     fun `formatMark handles raw text without numeric value`() {
         assertEquals("н/я", formatMark(markOf(raw = "н/я", value = null)))
-        assertEquals("", formatMark(markOf(raw = "", value = null)))
+        assertEquals("—", formatMark(markOf(raw = "", value = null)))
+        assertEquals("—", formatMark(markOf(raw = "   ", value = null)))
         assertEquals("зачтено (12.05.26)", formatMark(parseBarsMark("зачтено (12.05.26)")))
     }
 
