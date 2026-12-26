@@ -36,6 +36,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
@@ -46,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +73,7 @@ import kekmech.ru.ui_shimmer.MpeiErrorState
 import kekmech.ru.ui_shimmer.MpeiSkeletonCard
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 private val ScreenHorizontalPadding = 16.dp
 private val ListBottomPadding = 24.dp
@@ -106,6 +111,7 @@ private val StateButtonTopSpacing = 8.dp
 private val MinTouchTarget = 48.dp
 private val CountTopPadding = 8.dp
 private val CountBottomPadding = 4.dp
+private val SnackbarBottomPadding = 16.dp
 
 private const val SKELETON_CARD_COUNT = 4
 private const val SKELETON_LINES_PRIMARY = 4
@@ -134,14 +140,11 @@ private const val RESULTS_FILTERED_PREFIX = "Показано "
 private const val RESULTS_FILTERED_SEPARATOR = " из "
 private const val BADGE_MAX_LINES = 1
 private const val SCHEDULE_TYPE_MAX_LINES = 2
-private const val EMAIL_MAX_LINES = 1
-private const val MAX_EMAIL_LENGTH = 254
 private const val MAILTO_SCHEME = "mailto:"
 private const val HEADER_TITLE_MAX_LINES = 2
 private const val DISABLED_ALPHA = 0.45f
 
 private val EmployeeSchedulePortalUrl = "${BarsPortalRouter.BASE_URL}$EMPLOYEE_SCHEDULE_PATH"
-private val ValidEmailRegex = Regex("""^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$""")
 
 @Immutable
 private data class EmployeeSchedulesUiState(
@@ -177,6 +180,8 @@ public fun EmployeeSchedulesScreen(
 ) {
     val palette = MpeixTheme.palette
     val uriHandler = LocalUriHandler.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     var state by remember { mutableStateOf(EmployeeSchedulesUiState()) }
     var searchQuery by remember { mutableStateOf("") }
     var institutesRefreshNonce by remember { mutableIntStateOf(0) }
@@ -253,64 +258,84 @@ public fun EmployeeSchedulesScreen(
         onOpenPortal(EmployeeSchedulePortalUrl, SCREEN_TITLE)
     }
     val openEmailAction: (String) -> Unit = { email ->
-        val safeEmail = validateEmail(email)
+        val safeEmail = validateSafeEmail(email)
         if (safeEmail != null) {
             runCatching { uriHandler.openUri("$MAILTO_SCHEME$safeEmail") }
         }
     }
+    val onEmailCopied: (String) -> Unit = {
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(
+                message = EMAIL_COPIED_MESSAGE,
+                duration = SnackbarDuration.Short,
+            )
+        }
+    }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background)
             .imePadding(),
     ) {
-        EmployeeSchedulesTopBar(
-            onBack = onBack,
-            onRefresh = triggerRefresh,
-            isRefreshing = state.isLoadingInstitutes || state.isLoadingEntries,
-        )
-        if (state.institutes.isNotEmpty()) {
-            InstituteFilterRow(
-                institutes = state.institutes,
-                selectedInstituteId = state.selectedInstituteId,
-                onSelectInstitute = { instituteId ->
-                    if (instituteId != state.selectedInstituteId) {
-                        state = state.copy(
-                            selectedInstituteId = instituteId,
-                            entries = emptyList(),
-                            isLoadingEntries = true,
-                            entriesError = null,
-                            entriesFromCache = false,
-                        )
-                    }
-                },
+        Column(modifier = Modifier.fillMaxSize()) {
+            EmployeeSchedulesTopBar(
+                onBack = onBack,
+                onRefresh = triggerRefresh,
+                isRefreshing = state.isLoadingInstitutes || state.isLoadingEntries,
+            )
+            if (state.institutes.isNotEmpty()) {
+                InstituteFilterRow(
+                    institutes = state.institutes,
+                    selectedInstituteId = state.selectedInstituteId,
+                    onSelectInstitute = { instituteId ->
+                        if (instituteId != state.selectedInstituteId) {
+                            state = state.copy(
+                                selectedInstituteId = instituteId,
+                                entries = emptyList(),
+                                isLoadingEntries = true,
+                                entriesError = null,
+                                entriesFromCache = false,
+                            )
+                        }
+                    },
+                )
+            }
+            EmployeeScheduleSearchField(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+            )
+            BarsSessionBanner(
+                offline = state.fromCache,
+                error = if (state.entries.isNotEmpty()) state.activeError else null,
+                onRetry = triggerRefresh,
+                modifier = Modifier.padding(
+                    horizontal = ScreenHorizontalPadding,
+                    vertical = BannerVerticalPadding,
+                ),
+            )
+            EmployeeSchedulesBody(
+                state = state,
+                filteredEntries = filteredEntries,
+                searchQuery = searchQuery,
+                onClearQuery = { searchQuery = "" },
+                onRetry = triggerRefresh,
+                onPreviewTeacher = onPreviewTeacher,
+                onOpenEmail = openEmailAction,
+                onEmailCopied = onEmailCopied,
+                onOpenPortal = openPortalAction,
+                modifier = Modifier.weight(1f),
             )
         }
-        EmployeeScheduleSearchField(
-            query = searchQuery,
-            onQueryChange = { searchQuery = it },
-        )
-        BarsSessionBanner(
-            offline = state.fromCache,
-            error = if (state.entries.isNotEmpty()) state.activeError else null,
-            onRetry = triggerRefresh,
-            modifier = Modifier.padding(
-                horizontal = ScreenHorizontalPadding,
-                vertical = BannerVerticalPadding,
-            ),
-        )
-        EmployeeSchedulesBody(
-            state = state,
-            filteredEntries = filteredEntries,
-            searchQuery = searchQuery,
-            onClearQuery = { searchQuery = "" },
-            onRetry = triggerRefresh,
-            onPreviewTeacher = onPreviewTeacher,
-            onOpenEmail = openEmailAction,
-            onOpenPortal = openPortalAction,
-            modifier = Modifier.weight(1f),
-        )
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = ScreenHorizontalPadding, vertical = SnackbarBottomPadding),
+        ) { data ->
+            EmailCopiedSnackbar(data = data)
+        }
     }
 }
 
@@ -494,6 +519,7 @@ private fun EmployeeSchedulesBody(
     onRetry: () -> Unit,
     onPreviewTeacher: (String) -> Unit,
     onOpenEmail: (String) -> Unit,
+    onEmailCopied: (String) -> Unit,
     onOpenPortal: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -525,6 +551,7 @@ private fun EmployeeSchedulesBody(
             isFiltered = searchQuery.isNotBlank(),
             onPreviewTeacher = onPreviewTeacher,
             onOpenEmail = onOpenEmail,
+            onEmailCopied = onEmailCopied,
             modifier = modifier,
         )
     }
@@ -643,6 +670,7 @@ private fun ScheduleEntriesList(
     isFiltered: Boolean,
     onPreviewTeacher: (String) -> Unit,
     onOpenEmail: (String) -> Unit,
+    onEmailCopied: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val countLabel = if (isFiltered) {
@@ -680,6 +708,7 @@ private fun ScheduleEntriesList(
                 entry = entry,
                 onPreviewTeacher = onPreviewTeacher,
                 onOpenEmail = onOpenEmail,
+                onEmailCopied = onEmailCopied,
             )
         }
     }
@@ -690,10 +719,11 @@ private fun EmployeeScheduleCard(
     entry: EmployeeScheduleEntry,
     onPreviewTeacher: (String) -> Unit,
     onOpenEmail: (String) -> Unit,
+    onEmailCopied: (String) -> Unit,
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
-    val safeEmail = remember(entry.email) { validateEmail(entry.email) }
+    val safeEmail = remember(entry.email) { validateSafeEmail(entry.email) }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -743,6 +773,7 @@ private fun EmployeeScheduleCard(
                 safeEmail = safeEmail,
                 onPreviewTeacher = onPreviewTeacher,
                 onOpenEmail = onOpenEmail,
+                onEmailCopied = onEmailCopied,
             )
         }
     }
@@ -887,6 +918,7 @@ private fun EntryActionsRow(
     safeEmail: String?,
     onPreviewTeacher: (String) -> Unit,
     onOpenEmail: (String) -> Unit,
+    onEmailCopied: (String) -> Unit,
 ) {
     val cleanTeacher = teacherName.trim()
     if (cleanTeacher.isEmpty() && safeEmail == null) return
@@ -900,7 +932,11 @@ private fun EntryActionsRow(
             PreviewTeacherActionChip(onClick = { onPreviewTeacher(cleanTeacher) })
         }
         if (safeEmail != null) {
-            EmailActionChip(email = safeEmail, onClick = { onOpenEmail(safeEmail) })
+            EmailCopyChip(
+                email = safeEmail,
+                onCopied = onEmailCopied,
+                onOpenMailto = onOpenEmail,
+            )
         }
     }
 }
@@ -943,41 +979,6 @@ private fun PreviewTeacherActionChip(onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun EmailActionChip(
-    email: String,
-    onClick: () -> Unit,
-) {
-    val palette = MpeixTheme.palette
-
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = MinTouchTarget),
-        shape = RoundedCornerShape(ActionCornerRadius),
-        color = palette.surfacePlus1,
-        contentColor = palette.content,
-        border = BorderStroke(HairlineWidth, palette.outline),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {
-        Box(
-            modifier = Modifier.padding(
-                horizontal = ActionHorizontalPadding,
-                vertical = ActionVerticalPadding,
-            ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = email,
-                style = MpeixTheme.typography.labelBig,
-                color = palette.content,
-                maxLines = EMAIL_MAX_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
 private fun selectDefaultInstituteId(
     institutes: List<BarsInstitute>,
     currentId: String?,
@@ -1003,10 +1004,4 @@ private fun filterScheduleEntries(
             entry.scheduleType.contains(query, ignoreCase = true) ||
             entry.schedule.contains(query, ignoreCase = true)
     }
-}
-
-private fun validateEmail(rawEmail: String?): String? {
-    val trimmed = rawEmail?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_EMAIL_LENGTH }
-        ?: return null
-    return trimmed.takeIf(ValidEmailRegex::matches)
 }

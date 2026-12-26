@@ -35,6 +35,7 @@ internal class MpeiScheduleMapperTest {
         buildingOid: Long? = null,
         lecturerTitle: String? = null,
         lecturerRank: String? = null,
+        lecturerEmail: String? = null,
         listOfLecturers: List<MpeiLecturerDto> = emptyList(),
         listGroups: List<MpeiGroupRefDto> = emptyList(),
         url1: String? = null,
@@ -59,6 +60,7 @@ internal class MpeiScheduleMapperTest {
         buildingOid = buildingOid,
         lecturerTitle = lecturerTitle,
         lecturerRank = lecturerRank,
+        lecturerEmail = lecturerEmail,
         listOfLecturers = listOfLecturers,
         listGroups = listGroups,
         url1 = url1,
@@ -546,5 +548,95 @@ internal class MpeiScheduleMapperTest {
             MpeiScheduleMapper.mapWeek("x", 1, ScheduleType.GROUP, LocalDate(2026, 7, 6), emptyList())
                 .weeks.single().weekOfSemester,
         )
+    }
+
+    @Test
+    fun `lecturerEmail maps direct value trimmed and prefers it over listOfLecturers`() {
+        val mapped = map(
+            dto(
+                lecturer = "Иванов И.И.",
+                lecturerEmail = "  ivanov.i+lab@mpei.ru  ",
+                listOfLecturers = listOf(
+                    MpeiLecturerDto(lecturer = "Иванов И.И.", lecturerEmail = "other@mpei.ru"),
+                ),
+            ),
+        ).weeks.single().days[1].classes.single()
+
+        assertEquals("ivanov.i+lab@mpei.ru", mapped.lecturerEmail)
+    }
+
+    @Test
+    fun `lecturerEmail falls back to matching entry in listOfLecturers case insensitively`() {
+        val matched = map(
+            dto(
+                lecturer = "Иванов И.И.",
+                lecturerEmail = "-",
+                listOfLecturers = listOf(
+                    MpeiLecturerDto(lecturer = "Петров П.П.", lecturerEmail = "petrov@mpei.ru"),
+                    MpeiLecturerDto(lecturer = "иванов и.и.", lecturerEmail = "!Не определена"),
+                    MpeiLecturerDto(lecturer = "  ИВАНОВ И.И. ", lecturerEmail = "  ivanov@mpei.ru "),
+                ),
+            ),
+        ).weeks.single().days[1].classes.single()
+
+        assertEquals("ivanov@mpei.ru", matched.lecturerEmail)
+
+        val unmatchedWithPrimary = map(
+            dto(
+                lecturer = "Иванов И.И.",
+                lecturerEmail = null,
+                listOfLecturers = listOf(
+                    MpeiLecturerDto(lecturer = "Петров П.П.", lecturerEmail = "petrov@mpei.ru"),
+                ),
+            ),
+        ).weeks.single().days[1].classes.single()
+
+        assertNull(unmatchedWithPrimary.lecturerEmail)
+
+        val fallbackWhenPrimaryMissing = map(
+            dto(
+                lecturer = "!Вакансия",
+                lecturerEmail = null,
+                listOfLecturers = listOf(
+                    MpeiLecturerDto(lecturer = "Петров П.П.", lecturerEmail = "invalid"),
+                    MpeiLecturerDto(lecturer = "Сидоров С.С.", lecturerEmail = " sidorov@mpei.ru "),
+                ),
+            ),
+        ).weeks.single().days[1].classes.single()
+
+        assertEquals("sidorov@mpei.ru", fallbackWhenPrimaryMissing.lecturerEmail)
+    }
+
+    @Test
+    fun `lecturerEmail drops invalid placeholder and oversized values to null`() {
+        val maxValidEmail = "${"a".repeat(246)}@mpei.ru"
+        assertEquals(254, maxValidEmail.length)
+        val oversizedEmail = "${"a".repeat(247)}@mpei.ru"
+        assertEquals(255, oversizedEmail.length)
+
+        val invalidSamples = listOf(
+            null,
+            "",
+            "   ",
+            "-",
+            "!",
+            "!Не определена",
+            "!user@mpei.ru",
+            "not-an-email",
+            "user@localhost",
+            "user@mpei.a",
+            "@mpei.ru",
+            "user@",
+            "user name@mpei.ru",
+            oversizedEmail,
+        )
+
+        for (raw in invalidSamples) {
+            val mapped = map(dto(lecturerEmail = raw)).weeks.single().days[1].classes.single()
+            assertNull(mapped.lecturerEmail, "Expected null for '$raw'")
+        }
+
+        val acceptedMax = map(dto(lecturerEmail = maxValidEmail)).weeks.single().days[1].classes.single()
+        assertEquals(maxValidEmail, acceptedMax.lecturerEmail)
     }
 }

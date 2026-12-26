@@ -294,6 +294,13 @@ private fun BarsLoginFormCard(
                 singleLine = true,
                 enabled = !busy,
                 shape = fieldShape,
+                leadingIcon = {
+                    Icon(
+                        imageVector = MpeiIcons.Key,
+                        contentDescription = null,
+                        modifier = Modifier.size(InputIconSize),
+                    )
+                },
                 visualTransformation = if (passwordVisible) {
                     VisualTransformation.None
                 } else {

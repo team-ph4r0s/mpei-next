@@ -78,6 +78,7 @@ public data class Classes(
     val subGroup: String? = null,
     val stream: String? = null,
     val detailInfo: String? = null,
+    val lecturerEmail: String? = null,
 )
 
 @Serializable

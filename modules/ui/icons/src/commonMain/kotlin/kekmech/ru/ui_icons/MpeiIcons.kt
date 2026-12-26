@@ -417,6 +417,29 @@ public object MpeiIcons {
             }
         }.also { _person = it }
 
+    private var _key: ImageVector? = null
+    public val Key: ImageVector
+        get() = _key ?: mpeiIcon("Key") {
+            strokePath {
+                circle(7.7f, 15.4f, 3.6f)
+                moveTo(10.25f, 12.85f)
+                lineTo(18.1f, 5f)
+                lineTo(20.1f, 7f)
+                segment(15.2f, 7.9f, 17f, 9.7f)
+            }
+        }.also { _key = it }
+
+    private var _mail: ImageVector? = null
+    public val Mail: ImageVector
+        get() = _mail ?: mpeiIcon("Mail") {
+            strokePath {
+                roundedRect(3.5f, 5.5f, 20.5f, 18.5f, 2.2f)
+                moveTo(3.5f, 7.7f)
+                lineTo(12f, 12.8f)
+                lineTo(20.5f, 7.7f)
+            }
+        }.also { _mail = it }
+
     private var _group: ImageVector? = null
     public val Group: ImageVector
         get() = _group ?: mpeiIcon("Group") {

@@ -4,6 +4,7 @@ package kekmech.ru.shared.schedule
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -33,6 +38,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,12 +57,15 @@ import kekmech.ru.feature_notes_shared.NotesController
 import kekmech.ru.feature_schedule_shared.Classes
 import kekmech.ru.feature_schedule_shared.ClassesType
 import kekmech.ru.feature_schedule_shared.expandMpeiGroups
+import kekmech.ru.shared.bars.EmailCopyChip
+import kekmech.ru.shared.bars.validateSafeEmail
 import kekmech.ru.shared.typeTitle
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiGhostButton
 import kekmech.ru.ui_kit_buttons.MpeiPrimaryButton
 import kekmech.ru.ui_kit_buttons.MpeiSecondaryButton
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 
 private val SheetCornerRadius = 20.dp
@@ -66,6 +75,8 @@ private val BadgeCornerRadius = 6.dp
 private val BorderWidth = 1.dp
 private val HorizontalPadding = 16.dp
 private val SectionSpacing = 14.dp
+private val LecturerItemSpacing = 6.dp
+private val SnackbarVerticalPadding = 8.dp
 private val BlockContentPadding = 12.dp
 private val ChipSpacing = 8.dp
 private val ChipMinHeight = 40.dp
@@ -91,6 +102,7 @@ private const val OpenNotesActionLabel = "Открыть"
 private const val AddNoteActionLabel = "Добавить"
 private const val BarsButtonLabel = "Открыть в БАРС"
 private const val DefaultClassTypeLabel = "Занятие"
+private const val EmailCopiedMessage = "Почта скопирована"
 
 @Immutable
 private data class TypeBadgeColors(
@@ -124,6 +136,8 @@ public fun ClassDetailSheet(
 ) {
     val palette = MpeixTheme.palette
     val uriHandler = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val allNotes by notes.notes.collectAsState()
     val classNotes = remember(allNotes, classes.name, dateTime) {
@@ -133,6 +147,7 @@ public fun ClassDetailSheet(
     val meetingLinks = remember(classes) { extractMeetingLinks(classes) }
     val groups = remember(classes) { extractGroups(classes) }
     val primaryLecturer = remember(classes.person) { classes.person.trim().takeIf(String::isNotEmpty) }
+    val safeLecturerEmail = remember(classes.lecturerEmail) { validateSafeEmail(classes.lecturerEmail) }
     val lecturerMeta = remember(classes.lecturerTitle, classes.lecturerRank) { extractLecturerMeta(classes) }
     val coLecturers = remember(classes.coLecturers, primaryLecturer) {
         extractCoLecturers(classes.coLecturers, primaryLecturer)
@@ -164,49 +179,76 @@ public fun ClassDetailSheet(
             )
             HorizontalDivider(thickness = BorderWidth, color = palette.outline)
 
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = HorizontalPadding, vertical = SectionSpacing),
-                verticalArrangement = Arrangement.spacedBy(SectionSpacing),
+                    .weight(1f, fill = false),
             ) {
-                if (place != null || building != null) {
-                    LocationSection(place = place, building = building)
-                }
-                if (meetingLinks.isNotEmpty()) {
-                    MeetingLinksSection(
-                        links = meetingLinks,
-                        onOpenLink = { url ->
-                            if (url.startsWith(HttpsScheme, ignoreCase = true)) {
-                                runCatching { uriHandler.openUri(url) }
-                            }
-                        },
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = HorizontalPadding, vertical = SectionSpacing),
+                    verticalArrangement = Arrangement.spacedBy(SectionSpacing),
+                ) {
+                    if (place != null || building != null) {
+                        LocationSection(place = place, building = building)
+                    }
+                    if (meetingLinks.isNotEmpty()) {
+                        MeetingLinksSection(
+                            links = meetingLinks,
+                            onOpenLink = { url ->
+                                if (url.startsWith(HttpsScheme, ignoreCase = true)) {
+                                    runCatching { uriHandler.openUri(url) }
+                                }
+                            },
+                        )
+                    }
+                    if (groups.isNotEmpty()) {
+                        GroupsSection(
+                            groups = groups,
+                            onPreviewGroup = onPreviewGroup,
+                        )
+                    }
+                    if (primaryLecturer != null || coLecturers.isNotEmpty() || safeLecturerEmail != null) {
+                        LecturersSection(
+                            primaryName = primaryLecturer,
+                            primaryMeta = lecturerMeta,
+                            lecturerEmail = safeLecturerEmail,
+                            coLecturers = coLecturers,
+                            onPreviewTeacher = onPreviewTeacher,
+                            onEmailCopied = {
+                                scope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    snackbarHostState.showSnackbar(
+                                        message = EmailCopiedMessage,
+                                        duration = SnackbarDuration.Short,
+                                    )
+                                }
+                            },
+                            onOpenMailto = { email ->
+                                runCatching { uriHandler.openUri("mailto:$email") }
+                            },
+                        )
+                    }
+                    if (detailInfo != null) {
+                        DetailInfoSection(detailInfo = detailInfo)
+                    }
+                    NotesSummarySection(
+                        noteCount = classNotes.size,
+                        latestNote = latestNote,
+                        onOpenNotes = onOpenNotes,
                     )
                 }
-                if (groups.isNotEmpty()) {
-                    GroupsSection(
-                        groups = groups,
-                        onPreviewGroup = onPreviewGroup,
-                    )
+
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth(),
+                ) { data ->
+                    ClassDetailSnackbar(message = data.visuals.message)
                 }
-                if (primaryLecturer != null || coLecturers.isNotEmpty()) {
-                    LecturersSection(
-                        primaryName = primaryLecturer,
-                        primaryMeta = lecturerMeta,
-                        coLecturers = coLecturers,
-                        onPreviewTeacher = onPreviewTeacher,
-                    )
-                }
-                if (detailInfo != null) {
-                    DetailInfoSection(detailInfo = detailInfo)
-                }
-                NotesSummarySection(
-                    noteCount = classNotes.size,
-                    latestNote = latestNote,
-                    onOpenNotes = onOpenNotes,
-                )
             }
 
             ClassDetailFooter(
@@ -473,14 +515,18 @@ private fun GroupsSection(
 private fun LecturersSection(
     primaryName: String?,
     primaryMeta: String?,
+    lecturerEmail: String?,
     coLecturers: List<String>,
     onPreviewTeacher: (String) -> Unit,
+    onEmailCopied: () -> Unit,
+    onOpenMailto: (String) -> Unit,
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
+    val safeEmail = remember(lecturerEmail) { validateSafeEmail(lecturerEmail) }
     val isPlural = (if (primaryName != null) 1 else 0) + coLecturers.size > 1
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(LecturerItemSpacing)) {
         SectionLabel(text = if (isPlural) "Преподаватели" else "Преподаватель")
         if (primaryName != null) {
             Surface(
@@ -534,6 +580,15 @@ private fun LecturersSection(
                     )
                 }
             }
+        }
+        if (safeEmail != null) {
+            EmailCopyChip(
+                email = safeEmail,
+                modifier = Modifier.fillMaxWidth(),
+                onCopied = { onEmailCopied() },
+                onOpenMailto = onOpenMailto,
+                fullWidth = true,
+            )
         }
         if (coLecturers.isNotEmpty()) {
             FlowRow(
@@ -687,6 +742,26 @@ private fun ClassDetailFooter(
                 modifier = Modifier.weight(FooterPrimaryWeight),
             )
         }
+    }
+}
+
+@Composable
+private fun ClassDetailSnackbar(message: String) {
+    val palette = MpeixTheme.palette
+    val shape = RoundedCornerShape(ChipCornerRadius)
+    Snackbar(
+        modifier = Modifier
+            .padding(horizontal = HorizontalPadding, vertical = SnackbarVerticalPadding)
+            .border(BorderStroke(BorderWidth, palette.outline), shape),
+        shape = shape,
+        containerColor = palette.surfacePlus3,
+        contentColor = palette.content,
+    ) {
+        Text(
+            text = message,
+            style = MpeixTheme.typography.paragraphNormal,
+            color = palette.content,
+        )
     }
 }
 

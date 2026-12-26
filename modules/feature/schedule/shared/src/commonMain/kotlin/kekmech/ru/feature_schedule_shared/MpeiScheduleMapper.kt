@@ -157,7 +157,36 @@ internal object MpeiScheduleMapper {
             subGroup = subGroup,
             stream = stream,
             detailInfo = cleanOptionalText(item.detailInfo),
+            lecturerEmail = resolveLecturerEmail(item, primaryLecturer, person),
         )
+    }
+
+    private fun resolveLecturerEmail(
+        item: MpeiClassesDto,
+        primaryLecturer: String?,
+        person: String,
+    ): String? {
+        cleanEmail(item.lecturerEmail)?.let { return it }
+        if (person.isNotEmpty()) {
+            item.listOfLecturers.firstNotNullOfOrNull { entry ->
+                if (cleanText(entry.lecturer)?.equals(person, ignoreCase = true) == true) {
+                    cleanEmail(entry.lecturerEmail)
+                } else {
+                    null
+                }
+            }?.let { return it }
+        }
+        if (primaryLecturer == null) {
+            return item.listOfLecturers.firstNotNullOfOrNull { cleanEmail(it.lecturerEmail) }
+        }
+        return null
+    }
+
+    private fun cleanEmail(raw: String?): String? {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty() || trimmed == PLACEHOLDER_DASH || trimmed.startsWith("!")) return null
+        if (trimmed.length > MAX_EMAIL_LENGTH) return null
+        return trimmed.takeIf { EMAIL_REGEX.matches(it) }
     }
 
     private fun cleanText(raw: String?): String? {
@@ -256,6 +285,9 @@ internal object MpeiScheduleMapper {
     private const val PLACEHOLDER_UNDEFINED = "не определена"
     private const val PLACEHOLDER_BANG_UNDEFINED = "!не определена"
     private const val PLACEHOLDER_BANG_VACANCY = "!вакансия"
+    private const val MAX_EMAIL_LENGTH = 254
+
+    private val EMAIL_REGEX = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
     // 8:30-10:15, 10:16-12:45, 12:46-14:40, 14:41-16:30, 16:31-18:15, 18:16-19:45, 19:46-21:30
     private val LESSON_STARTS = listOf(

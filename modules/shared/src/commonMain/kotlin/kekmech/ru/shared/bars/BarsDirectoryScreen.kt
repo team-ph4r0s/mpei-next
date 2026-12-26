@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -29,6 +30,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
@@ -38,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +70,7 @@ import kekmech.ru.ui_shimmer.MpeiEmptyState
 import kekmech.ru.ui_shimmer.MpeiErrorState
 import kekmech.ru.ui_shimmer.MpeiSkeletonCard
 import kekmech.ru.ui_theme.theme.MpeixTheme
+import kotlinx.coroutines.launch
 
 private val ScreenHorizontalPadding = 16.dp
 private val ControlsTopPadding = 12.dp
@@ -100,6 +106,7 @@ private val StateIconSize = 32.dp
 private val MinTouchTarget = 48.dp
 private val TopActionEndPadding = 4.dp
 private val SearchCornerRadius = 12.dp
+private val SnackbarBottomPadding = 16.dp
 
 private const val SKELETON_CARD_COUNT = 4
 private const val SKELETON_LINES = 3
@@ -107,7 +114,6 @@ private const val TABULAR_NUMS = "tnum"
 private const val BANNER_BORDER_ALPHA = 0.35f
 private const val OLED_BANNER_BORDER_ALPHA = 0.6f
 private const val DISABLED_ALPHA = 0.38f
-private const val MAX_EMAIL_LENGTH = 254
 private const val MAX_PHONE_LENGTH = 40
 private const val MIN_PHONE_DIGITS = 3
 private const val MAX_PHONE_DIGITS = 15
@@ -138,7 +144,6 @@ private const val COUNT_SEPARATOR = " из "
 private const val MAILTO_SCHEME = "mailto:"
 private const val TEL_SCHEME = "tel:"
 
-private val SAFE_EMAIL_REGEX = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 private val SAFE_PHONE_CHARS_REGEX = Regex("^[0-9+()\\s-]+$")
 private val SAFE_DIALABLE_REGEX = Regex("^\\+?[0-9]{$MIN_PHONE_DIGITS,$MAX_PHONE_DIGITS}$")
 
@@ -176,6 +181,8 @@ public fun BarsDirectoryScreen(
     onBack: () -> Unit,
 ) {
     val palette = MpeixTheme.palette
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     var selectedKind by remember { mutableStateOf(BarsDirectoryKind.COORDINATORS) }
     var query by remember { mutableStateOf("") }
     var request by remember {
@@ -204,37 +211,58 @@ public fun BarsDirectoryScreen(
     val refreshAction: () -> Unit = {
         request = request.copy(nonce = request.nonce + 1, forceRefresh = true)
     }
+    val onEmailCopied: (String) -> Unit = {
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(
+                message = EMAIL_COPIED_MESSAGE,
+                duration = SnackbarDuration.Short,
+            )
+        }
+    }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background),
+            .background(palette.background)
+            .imePadding(),
     ) {
-        DirectoryTopBar(
-            isLoading = uiState is DirectoryUiState.Loading,
-            onBack = onBack,
-            onRefresh = refreshAction,
-        )
-        DirectoryControls(
-            selectedKind = selectedKind,
-            query = query,
-            onSelectKind = { kind ->
-                if (kind != selectedKind) {
-                    selectedKind = kind
-                    request = DirectoryRequest(kind = kind, nonce = request.nonce + 1, forceRefresh = false)
-                }
-            },
-            onQueryChange = { query = it },
-        )
-        DirectoryBody(
-            uiState = uiState,
-            selectedKind = selectedKind,
-            query = query,
-            onResetQuery = { query = "" },
-            onRetry = refreshAction,
-            onOpenPortal = { onOpenPortal(selectedKind.portalUrl, selectedKind.title) },
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.fillMaxSize()) {
+            DirectoryTopBar(
+                isLoading = uiState is DirectoryUiState.Loading,
+                onBack = onBack,
+                onRefresh = refreshAction,
+            )
+            DirectoryControls(
+                selectedKind = selectedKind,
+                query = query,
+                onSelectKind = { kind ->
+                    if (kind != selectedKind) {
+                        selectedKind = kind
+                        request = DirectoryRequest(kind = kind, nonce = request.nonce + 1, forceRefresh = false)
+                    }
+                },
+                onQueryChange = { query = it },
+            )
+            DirectoryBody(
+                uiState = uiState,
+                selectedKind = selectedKind,
+                query = query,
+                onResetQuery = { query = "" },
+                onRetry = refreshAction,
+                onOpenPortal = { onOpenPortal(selectedKind.portalUrl, selectedKind.title) },
+                onEmailCopied = onEmailCopied,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = ScreenHorizontalPadding, vertical = SnackbarBottomPadding),
+        ) { data ->
+            EmailCopiedSnackbar(data = data)
+        }
     }
 }
 
@@ -391,6 +419,7 @@ private fun DirectoryBody(
     onResetQuery: () -> Unit,
     onRetry: () -> Unit,
     onOpenPortal: () -> Unit,
+    onEmailCopied: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (uiState) {
@@ -408,6 +437,7 @@ private fun DirectoryBody(
             onResetQuery = onResetQuery,
             onRetry = onRetry,
             onOpenPortal = onOpenPortal,
+            onEmailCopied = onEmailCopied,
             modifier = modifier,
         )
     }
@@ -482,6 +512,7 @@ private fun DirectoryLoadedContent(
     onResetQuery: () -> Unit,
     onRetry: () -> Unit,
     onOpenPortal: () -> Unit,
+    onEmailCopied: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val filtered = remember(state.contacts, query) {
@@ -541,7 +572,10 @@ private fun DirectoryLoadedContent(
             items = filtered,
             key = { index, contact -> "${selectedKind.name}:$index:${contact.name}" },
         ) { _, contact ->
-            DirectoryContactCard(contact = contact)
+            DirectoryContactCard(
+                contact = contact,
+                onEmailCopied = onEmailCopied,
+            )
         }
     }
 }
@@ -688,10 +722,13 @@ private fun DynamicReportEmptyCard(
 }
 
 @Composable
-private fun DirectoryContactCard(contact: BarsDirectoryContact) {
+private fun DirectoryContactCard(
+    contact: BarsDirectoryContact,
+    onEmailCopied: (String) -> Unit,
+) {
     val palette = MpeixTheme.palette
     val uriHandler = LocalUriHandler.current
-    val safeEmail = remember(contact.email) { extractSafeEmail(contact.email) }
+    val safeEmail = remember(contact.email) { validateSafeEmail(contact.email) }
     val safeTelUri = remember(contact.phone) { extractSafeTelUri(contact.phone) }
     val rawPhone = contact.phone?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -727,6 +764,7 @@ private fun DirectoryContactCard(contact: BarsDirectoryContact) {
                 safeEmail = safeEmail,
                 rawPhone = rawPhone,
                 safeTelUri = safeTelUri,
+                onEmailCopied = onEmailCopied,
                 onOpenUri = { uri -> runCatching { uriHandler.openUri(uri) } },
             )
         }
@@ -823,6 +861,7 @@ private fun ContactActionsBlock(
     safeEmail: String?,
     rawPhone: String?,
     safeTelUri: String?,
+    onEmailCopied: (String) -> Unit,
     onOpenUri: (String) -> Unit,
 ) {
     if (safeEmail == null && rawPhone == null) return
@@ -831,10 +870,11 @@ private fun ContactActionsBlock(
         verticalArrangement = Arrangement.spacedBy(CardContentSpacing),
     ) {
         if (safeEmail != null) {
-            ContactActionChip(
-                label = safeEmail,
-                tabularNums = false,
-                onClick = { onOpenUri("$MAILTO_SCHEME$safeEmail") },
+            EmailCopyChip(
+                email = safeEmail,
+                onCopied = onEmailCopied,
+                onOpenMailto = { validated -> onOpenUri("$MAILTO_SCHEME$validated") },
+                fullWidth = true,
             )
         }
         if (rawPhone != null && safeTelUri != null) {
@@ -913,12 +953,6 @@ private fun filterDirectoryContacts(
             contact.phone?.lowercase()?.contains(normalized) == true ||
             contact.note?.lowercase()?.contains(normalized) == true
     }
-}
-
-private fun extractSafeEmail(raw: String?): String? {
-    val candidate = raw?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_EMAIL_LENGTH }
-        ?: return null
-    return candidate.takeIf { SAFE_EMAIL_REGEX.matches(it) }
 }
 
 private fun extractSafeTelUri(raw: String?): String? {
