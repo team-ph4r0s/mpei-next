@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,12 +66,17 @@ import kekmech.ru.res_strings_cmp.notes_cd_close
 import kekmech.ru.res_strings_cmp.notes_cd_delete
 import kekmech.ru.res_strings_cmp.notes_cd_dismiss_banner
 import kekmech.ru.res_strings_cmp.notes_cd_edit
+import kekmech.ru.res_strings_cmp.notes_checklist_add
+import kekmech.ru.res_strings_cmp.notes_checklist_add_hint
+import kekmech.ru.res_strings_cmp.notes_checklist_title
 import kekmech.ru.res_strings_cmp.notes_class_empty_subtitle
 import kekmech.ru.res_strings_cmp.notes_class_empty_title
 import kekmech.ru.res_strings_cmp.notes_deleted_snackbar
 import kekmech.ru.res_strings_cmp.notes_edit_field_label
 import kekmech.ru.res_strings_cmp.notes_new_field_label
 import kekmech.ru.res_strings_cmp.notes_new_field_placeholder
+import kekmech.ru.res_strings_cmp.notes_pin
+import kekmech.ru.res_strings_cmp.notes_unpin
 import kekmech.ru.shared.schedule.dayTitle
 import kekmech.ru.shared.schedule.formatTime
 import kekmech.ru.ui_icons.MpeiIcons
@@ -118,7 +124,8 @@ public fun ClassNotesSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val allNotes by controller.notes.collectAsState()
     val classNotes = remember(allNotes, classesName, dateTime) {
-        controller.notesFor(classesName, dateTime)
+        NotesController.notesFor(allNotes, classesName, dateTime)
+            .sortedByDescending { it.isPinned }
     }
 
     var editingNoteId by remember(classesName, dateTime) { mutableStateOf<Long?>(null) }
@@ -183,12 +190,16 @@ public fun ClassNotesSheet(
                             editText = editText,
                             onEditTextChange = { editText = it },
                             onToggleCompleted = { controller.toggleCompleted(note) },
+                            onTogglePinned = { controller.togglePinned(note) },
+                            onAddChecklistItem = { text -> controller.addChecklistItem(note, text) },
+                            onToggleChecklistItem = { itemId -> controller.toggleChecklistItem(note, itemId) },
+                            onRemoveChecklistItem = { itemId -> controller.removeChecklistItem(note, itemId) },
                             onStartEdit = {
                                 editingNoteId = note.id
                                 editText = note.content
                             },
                             onSaveEdit = {
-                                controller.updateNote(note, editText)
+                                controller.updateNoteWithChecklist(note, editText, note.checklist)
                                 editingNoteId = null
                                 editText = ""
                             },
@@ -341,6 +352,10 @@ private fun ClassNoteItem(
     editText: String,
     onEditTextChange: (String) -> Unit,
     onToggleCompleted: () -> Unit,
+    onTogglePinned: () -> Unit,
+    onAddChecklistItem: (String) -> Unit,
+    onToggleChecklistItem: (Long) -> Unit,
+    onRemoveChecklistItem: (Long) -> Unit,
     onStartEdit: () -> Unit,
     onSaveEdit: () -> Unit,
     onCancelEdit: () -> Unit,
@@ -358,91 +373,246 @@ private fun ClassNoteItem(
         border = BorderStroke(BorderWidth, palette.outline),
     ) {
         if (isEditing) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedTextField(
-                    value = editText,
-                    onValueChange = onEditTextChange,
-                    label = { Text(stringResource(Res.string.notes_edit_field_label), style = typography.labelNormal) },
-                    textStyle = typography.paragraphNormal,
-                    minLines = EDIT_NOTE_MIN_LINES,
-                    maxLines = EDIT_NOTE_MAX_LINES,
-                    shape = RoundedCornerShape(EditInputCornerRadius),
-                    colors = mpeiTextFieldColors(),
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Default,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    MpeiSecondaryButton(
-                        text = stringResource(Res.string.notes_action_cancel),
-                        onClick = onCancelEdit,
-                        modifier = Modifier.weight(1f),
-                    )
-                    MpeiPrimaryButton(
-                        text = stringResource(Res.string.notes_action_save),
-                        onClick = onSaveEdit,
-                        enabled = editText.isNotBlank(),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            EditNoteContent(
+                editText = editText,
+                saveEnabled = editText.isNotBlank() || note.checklist.isNotEmpty(),
+                onEditTextChange = onEditTextChange,
+                onSaveEdit = onSaveEdit,
+                onCancelEdit = onCancelEdit,
+            )
         } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                CompletedToggle(
-                    completed = note.completed,
-                    onToggle = onToggleCompleted,
-                )
-                Text(
-                    text = note.content,
-                    style = typography.paragraphNormal,
-                    color = if (note.completed) palette.contentDisabled else palette.content,
-                    textDecoration = if (note.completed) TextDecoration.LineThrough else TextDecoration.None,
+            val hasText = note.content.isNotBlank()
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(EditInputCornerRadius))
-                        .clickable(enabled = note.id != null, onClick = onStartEdit)
-                        .padding(vertical = 14.dp, horizontal = 2.dp),
-                )
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    CompletedToggle(
+                        completed = note.completed,
+                        onToggle = onToggleCompleted,
+                    )
+                    Text(
+                        text = if (hasText) note.content else stringResource(Res.string.notes_checklist_title),
+                        style = if (hasText) typography.paragraphNormal else typography.labelBig,
+                        color = when {
+                            !hasText -> palette.contentVariant
+                            note.completed -> palette.contentDisabled
+                            else -> palette.content
+                        },
+                        textDecoration = if (hasText && note.completed) {
+                            TextDecoration.LineThrough
+                        } else {
+                            TextDecoration.None
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(EditInputCornerRadius))
+                            .clickable(enabled = note.id != null, onClick = onStartEdit)
+                            .padding(start = 2.dp, end = 12.dp, top = if (hasText) 12.dp else 14.dp, bottom = 8.dp),
+                    )
+                }
+                if (note.checklist.isNotEmpty()) {
+                    NoteChecklistInline(
+                        items = note.checklist,
+                        onToggle = onToggleChecklistItem,
+                        onRemove = if (note.id != null) onRemoveChecklistItem else null,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
                 if (note.id != null) {
-                    IconButton(
-                        onClick = onStartEdit,
-                        modifier = Modifier.size(MinTouchTarget),
-                    ) {
-                        Icon(
-                            imageVector = MpeiIcons.Edit,
-                            contentDescription = stringResource(Res.string.notes_cd_edit),
-                            tint = palette.contentVariant,
-                            modifier = Modifier.size(ActionIconSize),
-                        )
-                    }
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.size(MinTouchTarget),
-                    ) {
-                        Icon(
-                            imageVector = MpeiIcons.Delete,
-                            contentDescription = stringResource(Res.string.notes_cd_delete),
-                            tint = palette.error,
-                            modifier = Modifier.size(ActionIconSize),
-                        )
-                    }
+                    ChecklistQuickAddRow(
+                        noteId = note.id,
+                        onAdd = onAddChecklistItem,
+                    )
+                }
+                if (note.id != null || note.isPinned || note.checklist.isNotEmpty()) {
+                    NoteActionsBar(
+                        note = note,
+                        onTogglePinned = onTogglePinned,
+                        onStartEdit = onStartEdit,
+                        onDelete = onDelete,
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EditNoteContent(
+    editText: String,
+    saveEnabled: Boolean,
+    onEditTextChange: (String) -> Unit,
+    onSaveEdit: () -> Unit,
+    onCancelEdit: () -> Unit,
+) {
+    val typography = MpeixTheme.typography
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedTextField(
+            value = editText,
+            onValueChange = onEditTextChange,
+            label = { Text(stringResource(Res.string.notes_edit_field_label), style = typography.labelNormal) },
+            textStyle = typography.paragraphNormal,
+            minLines = EDIT_NOTE_MIN_LINES,
+            maxLines = EDIT_NOTE_MAX_LINES,
+            shape = RoundedCornerShape(EditInputCornerRadius),
+            colors = mpeiTextFieldColors(),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Default,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MpeiSecondaryButton(
+                text = stringResource(Res.string.notes_action_cancel),
+                onClick = onCancelEdit,
+                modifier = Modifier.weight(1f),
+            )
+            MpeiPrimaryButton(
+                text = stringResource(Res.string.notes_action_save),
+                onClick = onSaveEdit,
+                enabled = saveEnabled,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun NoteActionsBar(
+    note: Note,
+    onTogglePinned: () -> Unit,
+    onStartEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val palette = MpeixTheme.palette
+    val doneCount = remember(note.checklist) { note.checklist.count { it.checked } }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (note.isPinned) {
+                NotePinnedBadge()
+            }
+            if (note.checklist.isNotEmpty()) {
+                NoteChecklistProgressBadge(done = doneCount, total = note.checklist.size)
+            }
+        }
+        if (note.id != null) {
+            IconButton(
+                onClick = onTogglePinned,
+                modifier = Modifier.size(MinTouchTarget),
+            ) {
+                Icon(
+                    imageVector = MpeiIcons.Bookmark,
+                    contentDescription = stringResource(
+                        if (note.isPinned) Res.string.notes_unpin else Res.string.notes_pin,
+                    ),
+                    tint = if (note.isPinned) palette.primary else palette.contentVariant,
+                    modifier = Modifier.size(ActionIconSize),
+                )
+            }
+            IconButton(
+                onClick = onStartEdit,
+                modifier = Modifier.size(MinTouchTarget),
+            ) {
+                Icon(
+                    imageVector = MpeiIcons.Edit,
+                    contentDescription = stringResource(Res.string.notes_cd_edit),
+                    tint = palette.contentVariant,
+                    modifier = Modifier.size(ActionIconSize),
+                )
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(MinTouchTarget),
+            ) {
+                Icon(
+                    imageVector = MpeiIcons.Delete,
+                    contentDescription = stringResource(Res.string.notes_cd_delete),
+                    tint = palette.error,
+                    modifier = Modifier.size(ActionIconSize),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChecklistQuickAddRow(
+    noteId: Long?,
+    onAdd: (String) -> Unit,
+) {
+    val palette = MpeixTheme.palette
+    val typography = MpeixTheme.typography
+    var draft by remember(noteId) { mutableStateOf("") }
+    val submit = {
+        val trimmed = draft.trim()
+        if (trimmed.isNotEmpty()) {
+            onAdd(trimmed)
+            draft = ""
+        }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 2.dp, top = 4.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            placeholder = {
+                Text(
+                    text = stringResource(Res.string.notes_checklist_add_hint),
+                    style = typography.labelNormal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            textStyle = typography.paragraphNormal,
+            singleLine = true,
+            shape = RoundedCornerShape(EditInputCornerRadius),
+            colors = mpeiTextFieldColors(),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(
+            onClick = submit,
+            enabled = draft.isNotBlank(),
+            modifier = Modifier.size(MinTouchTarget),
+        ) {
+            Icon(
+                imageVector = MpeiIcons.Add,
+                contentDescription = stringResource(Res.string.notes_checklist_add),
+                tint = if (draft.isNotBlank()) palette.primary else palette.contentDisabled,
+                modifier = Modifier.size(ActionIconSize),
+            )
         }
     }
 }

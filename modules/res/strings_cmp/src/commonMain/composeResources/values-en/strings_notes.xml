@@ -31,4 +31,12 @@
     <string name="notes_action_save">Save</string>
     <string name="notes_class_empty_title">No notes yet</string>
     <string name="notes_class_empty_subtitle">Jot down an assignment, a question for the teacher, or what to bring to class.</string>
+    <string name="notes_pin">Pin</string>
+    <string name="notes_unpin">Unpin</string>
+    <string name="notes_pinned_badge">Pinned</string>
+    <string name="notes_checklist_title">Checklist</string>
+    <string name="notes_checklist_add_hint">New item…</string>
+    <string name="notes_checklist_add">Add</string>
+    <string name="notes_checklist_remove_cd">Remove item</string>
+    <string name="notes_checklist_progress">%1$d/%2$d</string>
 </resources>

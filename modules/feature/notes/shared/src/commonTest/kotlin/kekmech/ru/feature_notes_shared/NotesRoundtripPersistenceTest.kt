@@ -182,6 +182,47 @@ internal class NotesRoundtripPersistenceTest {
         assertNull(reloadedStore.find(primarySchedule, "Электротехника", labTime))
     }
 
+    @Test
+    fun `pinned flag and checklist items survive full store and controller reload`() {
+        val keyValues = InMemoryKeyValueStore()
+        val (_, controller) = newSession(keyValues, primarySchedule)
+
+        val older = assertNotNull(
+            controller.addNoteWithChecklist(
+                classesName = "Электротехника",
+                dateTime = lectureTime,
+                text = "Подготовка к допуску",
+                checklist = listOf(
+                    NoteChecklistItem(id = 1L, text = "Схема цепи", checked = false),
+                    NoteChecklistItem(id = 2L, text = "Таблица измерений", checked = true),
+                ),
+            ),
+        )
+        val newer = assertNotNull(controller.addNote("Высшая математика", labTime, "Обычная заметка"))
+
+        controller.togglePinned(older)
+        controller.toggleChecklistItem(older, 1L)
+        controller.addChecklistItem(older, "Подпись преподавателя")
+
+        val (reloadedStore, reloadedController) = newSession(keyValues, primarySchedule)
+        val reloadedList = reloadedController.notes.value
+
+        assertEquals(listOf(older.id, newer.id), reloadedList.map { it.id })
+        assertEquals(listOf(older.id, newer.id), reloadedStore.list(primarySchedule).map { it.id })
+
+        val reloadedOlder = reloadedList.first()
+        assertTrue(reloadedOlder.isPinned)
+        assertEquals(
+            listOf(
+                NoteChecklistItem(id = 1L, text = "Схема цепи", checked = true),
+                NoteChecklistItem(id = 2L, text = "Таблица измерений", checked = true),
+                NoteChecklistItem(id = 3L, text = "Подпись преподавателя", checked = false),
+            ),
+            reloadedOlder.checklist,
+        )
+        assertEquals(listOf(reloadedOlder), reloadedController.search("подпись"))
+    }
+
     private companion object {
         const val TARGET_SECOND_SUBGROUP = 2
         const val EXPLICIT_UPDATED_AT_MS = 1_762_766_400_000L

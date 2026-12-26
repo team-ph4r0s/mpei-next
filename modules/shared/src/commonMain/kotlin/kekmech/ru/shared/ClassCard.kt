@@ -2,6 +2,7 @@ package kekmech.ru.shared
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,8 +65,11 @@ private val LessonNumberCornerRadius = 6.dp
 private val LessonNumberSize = 22.dp
 private val OnlineIconSize = 11.dp
 private val NoteIconSize = 13.dp
+private val PinIconSize = 12.dp
 private val BadgeSpacing = 6.dp
 private val MinNoteTouchTarget = 48.dp
+private const val PIN_BG_ALPHA = 0.45f
+private const val PIN_BORDER_ALPHA = 0.25f
 private const val TABULAR_NUMERALS = "tnum"
 private const val TIME_SEPARATOR = "\u2013"
 private const val META_SEPARATOR = " \u00B7 "
@@ -83,10 +87,11 @@ private data class TypeBadgeColors(
  * indicator when meeting links are attached, a co-lecturers count suffix, and a note preview
  * with a multi-note pill badge.
  *
- * @param caption optional line above the header row (for example, day label or "идёт сейчас")
+ * @param caption optional line above the header row (for example, day label or "in progress")
  * @param highlighted whether the class is currently in progress
  * @param noteCount total number of notes attached to this class
  * @param onNotesClick optional direct action to open/add notes for this class
+ * @param notePinned whether any note attached to this class is pinned
  */
 @Composable
 internal fun ClassCard(
@@ -98,6 +103,7 @@ internal fun ClassCard(
     onClick: (() -> Unit)? = null,
     noteCount: Int = if (note != null) 1 else 0,
     onNotesClick: (() -> Unit)? = null,
+    notePinned: Boolean = note?.isPinned == true,
 ) {
     val palette = MpeixTheme.palette
     val cardShape = RoundedCornerShape(CardCornerRadius)
@@ -191,6 +197,7 @@ internal fun ClassCard(
                     NotePreviewBlock(
                         note = note,
                         noteCount = noteCount,
+                        notePinned = notePinned,
                         onClick = onNotesClick,
                     )
                 } else if (onNotesClick != null) {
@@ -364,7 +371,7 @@ private fun OnlineBadge() {
     }
 }
 
-/** The badge with the kind of the class ("Лекция") in its palette colors. */
+/** The badge with the kind of the class ("Lecture") in its palette colors. */
 @Composable
 private fun TypeBadge(
     classes: Classes,
@@ -396,15 +403,32 @@ private fun TypeBadge(
 private fun NotePreviewBlock(
     note: Note?,
     noteCount: Int,
+    notePinned: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val palette = MpeixTheme.palette
     val blockShape = RoundedCornerShape(NoteBlockCornerRadius)
     val isCompleted = note?.completed == true
+    val backgroundColor = if (notePinned) {
+        palette.primaryContainer.copy(alpha = PIN_BG_ALPHA)
+    } else {
+        palette.surfacePlus1
+    }
     val baseModifier = Modifier
         .fillMaxWidth()
         .clip(blockShape)
-        .background(palette.surfacePlus1)
+        .background(backgroundColor)
+        .let { mod ->
+            if (notePinned) {
+                mod.border(
+                    width = CardBorderWidth,
+                    color = palette.primary.copy(alpha = PIN_BORDER_ALPHA),
+                    shape = blockShape,
+                )
+            } else {
+                mod
+            }
+        }
     val clickableModifier = if (onClick != null) {
         baseModifier
             .heightIn(min = MinNoteTouchTarget)
@@ -418,16 +442,29 @@ private fun NotePreviewBlock(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(
-            imageVector = MpeiIcons.Note,
-            contentDescription = if (onClick != null) {
-                stringResource(Res.string.shell_class_notes_action)
-            } else {
-                null
-            },
-            tint = palette.contentVariant,
-            modifier = Modifier.size(NoteIconSize),
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = MpeiIcons.Note,
+                contentDescription = if (onClick != null) {
+                    stringResource(Res.string.shell_class_notes_action)
+                } else {
+                    null
+                },
+                tint = if (notePinned) palette.primary else palette.contentVariant,
+                modifier = Modifier.size(NoteIconSize),
+            )
+            if (notePinned) {
+                Icon(
+                    imageVector = MpeiIcons.Bookmark,
+                    contentDescription = null,
+                    tint = palette.primary,
+                    modifier = Modifier.size(PinIconSize),
+                )
+            }
+        }
         if (note != null) {
             Text(
                 text = NotesController.preview(note),

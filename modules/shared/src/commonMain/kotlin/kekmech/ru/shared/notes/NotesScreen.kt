@@ -19,10 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.ext_datetime.moscowDate
 import kekmech.ru.feature_notes_shared.Note
+import kekmech.ru.feature_notes_shared.NoteChecklistItem
 import kekmech.ru.feature_notes_shared.NotesController
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.notes_action_cancel
@@ -107,11 +109,11 @@ private val NoteContentSpacing = 4.dp
 private val HeaderTopSpacing = 8.dp
 private val HeaderSpacing = 8.dp
 private val CheckboxCircleSize = 22.dp
-private val CheckboxBorderWidth = 1.5.dp
 private val CheckIconSize = 14.dp
 private val ActionIconSize = 20.dp
 private val EmptyIconSize = 32.dp
 private val MinTouchTarget = 48.dp
+private val EditorSectionSpacing = 12.dp
 private val SnackbarVerticalPadding = 8.dp
 private val DialogActionHorizontalPadding = 8.dp
 private val DialogActionVerticalPadding = 8.dp
@@ -148,17 +150,26 @@ public fun NotesScreen(
         } else {
             notes.filter { note ->
                 note.classesName.contains(trimmedQuery, ignoreCase = true) ||
-                    note.content.contains(trimmedQuery, ignoreCase = true)
+                    note.content.contains(trimmedQuery, ignoreCase = true) ||
+                    note.checklist.any { it.text.contains(trimmedQuery, ignoreCase = true) }
             }
         }
     }
     val (actualNotes, pastNotes) = remember(filteredNotes, today) {
         val upcoming = filteredNotes
             .filter { it.dateTime.date >= today }
-            .sortedWith(compareBy<Note> { it.dateTime }.thenBy { it.id ?: Long.MAX_VALUE })
+            .sortedWith(
+                compareByDescending<Note> { it.isPinned }
+                    .thenBy { it.dateTime }
+                    .thenBy { it.id ?: Long.MAX_VALUE },
+            )
         val past = filteredNotes
             .filter { it.dateTime.date < today }
-            .sortedWith(compareByDescending<Note> { it.dateTime }.thenBy { it.id ?: Long.MAX_VALUE })
+            .sortedWith(
+                compareByDescending<Note> { it.isPinned }
+                    .thenByDescending { it.dateTime }
+                    .thenBy { it.id ?: Long.MAX_VALUE },
+            )
         upcoming to past
     }
 
@@ -182,11 +193,14 @@ public fun NotesScreen(
     editing?.let { note ->
         EditNoteDialog(
             note = note,
-            onSave = { text ->
-                if (text.isBlank()) {
+            onSave = { text, checklist ->
+                val cleanedChecklist = checklist
+                    .map { it.copy(text = it.text.trim()) }
+                    .filter { it.text.isNotEmpty() }
+                if (text.isBlank() && cleanedChecklist.isEmpty()) {
                     deleteWithUndo(note)
                 } else {
-                    controller.updateNote(note, text)
+                    controller.updateNoteWithChecklist(note, text, cleanedChecklist)
                 }
                 editing = null
             },
@@ -276,8 +290,8 @@ public fun NotesScreen(
                                     count = actualNotes.size,
                                     emphasized = true,
                                     items = actualNotes,
+                                    controller = controller,
                                     onEdit = { editing = it },
-                                    onToggleCompleted = controller::toggleCompleted,
                                     onDelete = deleteWithUndo,
                                 )
                                 noteSection(
@@ -286,8 +300,8 @@ public fun NotesScreen(
                                     count = pastNotes.size,
                                     emphasized = false,
                                     items = pastNotes,
+                                    controller = controller,
                                     onEdit = { editing = it },
-                                    onToggleCompleted = controller::toggleCompleted,
                                     onDelete = deleteWithUndo,
                                 )
                             }
@@ -305,8 +319,8 @@ private fun LazyListScope.noteSection(
     count: Int,
     emphasized: Boolean,
     items: List<Note>,
+    controller: NotesController,
     onEdit: (Note) -> Unit,
-    onToggleCompleted: (Note) -> Unit,
     onDelete: (Note) -> Unit,
 ) {
     if (items.isEmpty()) return
@@ -315,11 +329,7 @@ private fun LazyListScope.noteSection(
             title = title,
             count = count,
             emphasized = emphasized,
-            modifier = if (key == "header_past") {
-                Modifier.padding(top = HeaderTopSpacing)
-            } else {
-                Modifier
-            },
+            modifier = if (key == "header_past") Modifier.padding(top = HeaderTopSpacing) else Modifier,
         )
     }
     itemsIndexed(
@@ -329,7 +339,10 @@ private fun LazyListScope.noteSection(
         NoteListItem(
             note = note,
             onClick = { onEdit(note) },
-            onToggleCompleted = { onToggleCompleted(note) },
+            onToggleCompleted = { controller.toggleCompleted(note) },
+            onTogglePinned = { controller.togglePinned(note) },
+            onToggleChecklistItem = { itemId -> controller.toggleChecklistItem(note, itemId) },
+            onRemoveChecklistItem = { itemId -> controller.removeChecklistItem(note, itemId) },
             onDelete = { onDelete(note) },
         )
     }
@@ -478,6 +491,9 @@ private fun NoteListItem(
     note: Note,
     onClick: () -> Unit,
     onToggleCompleted: () -> Unit,
+    onTogglePinned: () -> Unit,
+    onToggleChecklistItem: (Long) -> Unit,
+    onRemoveChecklistItem: (Long) -> Unit,
     onDelete: () -> Unit,
 ) {
     val palette = MpeixTheme.palette
@@ -487,7 +503,6 @@ private fun NoteListItem(
     val titleColor = if (completed) palette.contentVariant else palette.content
     val bodyColor = if (completed) palette.contentDisabled else palette.contentVariant
     val titleDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None
-
     val completionStateDescription = stringResource(
         if (completed) Res.string.notes_state_completed else Res.string.notes_state_incomplete,
     )
@@ -497,9 +512,7 @@ private fun NoteListItem(
 
     Surface(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { role = Role.Button },
+        modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
         shape = RoundedCornerShape(CardCornerRadius),
         color = cardColor,
         contentColor = palette.content,
@@ -507,88 +520,70 @@ private fun NoteListItem(
         shadowElevation = 0.dp,
         border = BorderStroke(CardBorderWidth, palette.outline),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(
-                onClick = onToggleCompleted,
-                modifier = Modifier
-                    .size(MinTouchTarget)
-                    .semantics {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                IconButton(
+                    onClick = onToggleCompleted,
+                    modifier = Modifier.size(MinTouchTarget).semantics {
                         role = Role.Checkbox
                         stateDescription = completionStateDescription
                         contentDescription = completionActionDescription
                     },
-            ) {
-                CompletionCircle(completed = completed)
+                ) {
+                    NoteCheckboxCircle(checked = completed, size = CheckboxCircleSize, iconSize = CheckIconSize)
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = NoteVerticalPadding, bottom = NoteVerticalPadding, end = NoteVerticalPadding),
+                    verticalArrangement = Arrangement.spacedBy(NoteContentSpacing),
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "${dayTitle(note.dateTime.date)} · ${formatTime(note.dateTime.time)}",
+                            style = typography.numericSmall,
+                            color = bodyColor,
+                            maxLines = TitleMaxLines,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        NotePinIconButton(isPinned = note.isPinned, onClick = onTogglePinned)
+                        IconButton(onClick = onDelete, modifier = Modifier.size(MinTouchTarget)) {
+                            Icon(
+                                imageVector = MpeiIcons.Delete,
+                                contentDescription = stringResource(Res.string.notes_cd_delete),
+                                tint = palette.contentVariant,
+                                modifier = Modifier.size(ActionIconSize),
+                            )
+                        }
+                    }
+                    NoteMetaBadges(isPinned = note.isPinned, checklist = note.checklist)
+                    Text(
+                        text = note.classesName,
+                        style = typography.paragraphNormalAccent,
+                        color = titleColor,
+                        textDecoration = titleDecoration,
+                        maxLines = TitleMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (note.content.isNotBlank()) {
+                        Text(
+                            text = NotesController.preview(note),
+                            style = typography.paragraphNormal,
+                            color = bodyColor,
+                            maxLines = PreviewMaxLines,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = NoteVerticalPadding),
-                verticalArrangement = Arrangement.spacedBy(NoteContentSpacing),
-            ) {
-                Text(
-                    text = "${dayTitle(note.dateTime.date)} · ${formatTime(note.dateTime.time)}",
-                    style = typography.numericSmall,
-                    color = bodyColor,
-                    maxLines = TitleMaxLines,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = note.classesName,
-                    style = typography.paragraphNormalAccent,
-                    color = titleColor,
-                    textDecoration = titleDecoration,
-                    maxLines = TitleMaxLines,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = NotesController.preview(note),
-                    style = typography.paragraphNormal,
-                    color = bodyColor,
-                    maxLines = PreviewMaxLines,
-                    overflow = TextOverflow.Ellipsis,
+            if (note.checklist.isNotEmpty()) {
+                NoteChecklistInline(
+                    items = note.checklist,
+                    onToggle = onToggleChecklistItem,
+                    onRemove = onRemoveChecklistItem,
                 )
             }
-            IconButton(
-                onClick = onDelete,
-                modifier = Modifier.size(MinTouchTarget),
-            ) {
-                Icon(
-                    imageVector = MpeiIcons.Delete,
-                    contentDescription = stringResource(Res.string.notes_cd_delete),
-                    tint = palette.contentVariant,
-                    modifier = Modifier.size(ActionIconSize),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CompletionCircle(completed: Boolean) {
-    val palette = MpeixTheme.palette
-    Box(
-        modifier = Modifier
-            .size(CheckboxCircleSize)
-            .clip(CircleShape)
-            .background(if (completed) palette.primary else palette.surface)
-            .border(
-                width = CheckboxBorderWidth,
-                color = if (completed) palette.primary else palette.contentVariant,
-                shape = CircleShape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (completed) {
-            Icon(
-                imageVector = MpeiIcons.Check,
-                contentDescription = null,
-                tint = palette.contentAccent,
-                modifier = Modifier.size(CheckIconSize),
-            )
         }
     }
 }
@@ -637,18 +632,15 @@ private fun NotesSnackbar(
 @Composable
 private fun EditNoteDialog(
     note: Note,
-    onSave: (String) -> Unit,
+    onSave: (String, List<NoteChecklistItem>) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
-    var text by remember(note.id, note.content) { mutableStateOf(note.content) }
-    val actionPadding = PaddingValues(
-        horizontal = DialogActionHorizontalPadding,
-        vertical = DialogActionVerticalPadding,
-    )
-
+    var draftText by remember(note.id, note.content) { mutableStateOf(note.content) }
+    var draftChecklist by remember(note.id, note.checklist) { mutableStateOf(note.checklist) }
+    val actionPadding = PaddingValues(DialogActionHorizontalPadding, DialogActionVerticalPadding)
     val dialogShape = RoundedCornerShape(DialogCornerRadius)
 
     AlertDialog(
@@ -656,11 +648,7 @@ private fun EditNoteDialog(
         modifier = Modifier
             .imePadding()
             .then(
-                if (palette.isOled) {
-                    Modifier.border(CardBorderWidth, palette.outline, dialogShape)
-                } else {
-                    Modifier
-                },
+                if (palette.isOled) Modifier.border(CardBorderWidth, palette.outline, dialogShape) else Modifier,
             ),
         shape = dialogShape,
         containerColor = palette.surface,
@@ -686,32 +674,40 @@ private fun EditNoteDialog(
             }
         },
         text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(CardCornerRadius),
-                textStyle = typography.paragraphNormal.copy(color = palette.content),
-                label = {
-                    Text(
-                        text = stringResource(Res.string.notes_field_label),
-                        style = typography.labelNormal,
-                    )
-                },
-                minLines = EditorMinLines,
-                maxLines = EditorMaxLines,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = palette.content,
-                    unfocusedTextColor = palette.content,
-                    focusedContainerColor = palette.surfacePlus1,
-                    unfocusedContainerColor = palette.surfacePlus1,
-                    cursorColor = palette.primary,
-                    focusedBorderColor = palette.primary,
-                    unfocusedBorderColor = palette.outline,
-                    focusedLabelColor = palette.primary,
-                    unfocusedLabelColor = palette.contentVariant,
-                ),
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(EditorSectionSpacing),
+            ) {
+                OutlinedTextField(
+                    value = draftText,
+                    onValueChange = { draftText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(CardCornerRadius),
+                    textStyle = typography.paragraphNormal.copy(color = palette.content),
+                    label = {
+                        Text(text = stringResource(Res.string.notes_field_label), style = typography.labelNormal)
+                    },
+                    minLines = EditorMinLines,
+                    maxLines = EditorMaxLines,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = palette.content,
+                        unfocusedTextColor = palette.content,
+                        focusedContainerColor = palette.surfacePlus1,
+                        unfocusedContainerColor = palette.surfacePlus1,
+                        cursorColor = palette.primary,
+                        focusedBorderColor = palette.primary,
+                        unfocusedBorderColor = palette.outline,
+                        focusedLabelColor = palette.primary,
+                        unfocusedLabelColor = palette.contentVariant,
+                    ),
+                )
+                NoteChecklistEditor(
+                    items = draftChecklist,
+                    onItemsChange = { draftChecklist = it },
+                )
+            }
         },
         confirmButton = {
             Row(
@@ -724,12 +720,7 @@ private fun EditNoteDialog(
                     contentPadding = actionPadding,
                     modifier = Modifier.heightIn(min = MinTouchTarget),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.notes_action_delete),
-                        style = typography.labelBig,
-                        color = palette.error,
-                        maxLines = 1,
-                    )
+                    Text(stringResource(Res.string.notes_action_delete), style = typography.labelBig, color = palette.error, maxLines = 1)
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 TextButton(
@@ -737,24 +728,14 @@ private fun EditNoteDialog(
                     contentPadding = actionPadding,
                     modifier = Modifier.heightIn(min = MinTouchTarget),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.notes_action_cancel),
-                        style = typography.labelBig,
-                        color = palette.contentVariant,
-                        maxLines = 1,
-                    )
+                    Text(stringResource(Res.string.notes_action_cancel), style = typography.labelBig, color = palette.contentVariant, maxLines = 1)
                 }
                 TextButton(
-                    onClick = { onSave(text) },
+                    onClick = { onSave(draftText, draftChecklist) },
                     contentPadding = actionPadding,
                     modifier = Modifier.heightIn(min = MinTouchTarget),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.notes_action_save),
-                        style = typography.labelBig,
-                        color = palette.primary,
-                        maxLines = 1,
-                    )
+                    Text(stringResource(Res.string.notes_action_save), style = typography.labelBig, color = palette.primary, maxLines = 1)
                 }
             }
         },

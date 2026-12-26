@@ -239,6 +239,8 @@ internal class NotesControllerTest {
         assertEquals("Старая заметка", decoded.content)
         assertEquals(0L, decoded.updatedAtMs)
         assertFalse(decoded.completed)
+        assertFalse(decoded.isPinned)
+        assertEquals(emptyList(), decoded.checklist)
 
         val legacyKeys = InMemoryKeyValueStore()
         legacyKeys.putString("mpeix_notes:а-01-22", legacyJson)
@@ -247,9 +249,180 @@ internal class NotesControllerTest {
         assertEquals(42L, loaded.id)
         assertEquals(0L, loaded.updatedAtMs)
         assertFalse(loaded.completed)
+        assertFalse(loaded.isPinned)
+        assertEquals(emptyList(), loaded.checklist)
 
         legacyController.restoreNote(loaded)
         val next = assertNotNull(legacyController.addNote("Математика", math, "Новая"))
         assertTrue((next.id ?: 0L) > 42L)
+    }
+
+    @Test
+    fun `togglePinned moves note ahead of newer unpinned notes in store list and controller`() {
+        val older = assertNotNull(controller.addNote("Физика", physics, "Старая но важная"))
+        val newer = assertNotNull(controller.addNote("Математика", math, "Более новая"))
+
+        assertEquals(listOf(newer.id, older.id), controller.notes.value.map { it.id })
+
+        controller.togglePinned(older)
+
+        val pinned = assertNotNull(controller.notes.value.firstOrNull { it.id == older.id })
+        assertTrue(pinned.isPinned)
+        assertEquals(listOf(older.id, newer.id), controller.notes.value.map { it.id })
+        assertEquals(listOf(older.id, newer.id), store.list("А-01-22").map { it.id })
+
+        controller.togglePinned(pinned)
+
+        val unpinned = assertNotNull(controller.notes.value.firstOrNull { it.id == older.id })
+        assertFalse(unpinned.isPinned)
+        assertEquals(listOf(newer.id, older.id), controller.notes.value.map { it.id })
+    }
+
+    @Test
+    fun `actual sorts pinned notes ahead of unpinned notes within upcoming window`() {
+        val today = LocalDate(2026, 10, 27)
+        val soonUnpinned = Note(
+            content = "Скоро",
+            dateTime = LocalDateTime(2026, 10, 27, 9, 20),
+            classesName = "Физика",
+            isPinned = false,
+        )
+        val laterPinned = Note(
+            content = "Позже но закреплено",
+            dateTime = LocalDateTime(2026, 10, 30, 9, 20),
+            classesName = "Математика",
+            isPinned = true,
+        )
+        val middleUnpinned = Note(
+            content = "Середина",
+            dateTime = LocalDateTime(2026, 10, 28, 9, 20),
+            classesName = "Химия",
+            isPinned = false,
+        )
+        val pastPinned = Note(
+            content = "Прошлая закрепленная",
+            dateTime = LocalDateTime(2026, 10, 26, 9, 20),
+            classesName = "История",
+            isPinned = true,
+        )
+
+        val actual = NotesController.actual(
+            listOf(soonUnpinned, laterPinned, middleUnpinned, pastPinned),
+            today,
+        )
+
+        assertEquals(listOf("Математика", "Физика", "Химия"), actual.map { it.classesName })
+    }
+
+    @Test
+    fun `checklist item add toggle and remove update note immutably`() {
+        val note = assertNotNull(controller.addNote("Физика", physics, "Лабораторная"))
+
+        controller.addChecklistItem(note, "   ")
+        assertEquals(emptyList(), controller.noteFor("Физика", physics)?.checklist)
+
+        controller.addChecklistItem(note, "  Распечатать отчет  ")
+        controller.addChecklistItem(note, "Взять зачетку")
+        val withItems = assertNotNull(controller.noteFor("Физика", physics))
+        assertEquals(
+            listOf(
+                NoteChecklistItem(id = 1L, text = "Распечатать отчет", checked = false),
+                NoteChecklistItem(id = 2L, text = "Взять зачетку", checked = false),
+            ),
+            withItems.checklist,
+        )
+
+        controller.toggleChecklistItem(withItems, 1L)
+        val toggled = assertNotNull(controller.noteFor("Физика", physics))
+        assertTrue(toggled.checklist[0].checked)
+        assertFalse(toggled.checklist[1].checked)
+
+        controller.toggleChecklistItem(toggled, 999L)
+        assertEquals(toggled.checklist, controller.noteFor("Физика", physics)?.checklist)
+
+        controller.removeChecklistItem(toggled, 1L)
+        val afterRemove = assertNotNull(controller.noteFor("Физика", physics))
+        assertEquals(listOf(NoteChecklistItem(id = 2L, text = "Взять зачетку", checked = false)), afterRemove.checklist)
+
+        controller.removeChecklistItem(afterRemove, 2L)
+        val stillKeptWithText = assertNotNull(controller.noteFor("Физика", physics))
+        assertEquals("Лабораторная", stillKeptWithText.content)
+        assertEquals(emptyList(), stillKeptWithText.checklist)
+    }
+
+    @Test
+    fun `checklist only note stays when text is blank and deletes when both become empty`() {
+        assertNull(controller.addNoteWithChecklist("Физика", physics, "   ", listOf(NoteChecklistItem(id = 1L, text = "   "))))
+        assertEquals(emptyList(), controller.notes.value)
+
+        val created = assertNotNull(
+            controller.addNoteWithChecklist(
+                classesName = "Физика",
+                dateTime = physics,
+                text = "   ",
+                checklist = listOf(
+                    NoteChecklistItem(id = 0L, text = "  Калькулятор  ", checked = false),
+                    NoteChecklistItem(id = 0L, text = "Линейка", checked = true),
+                    NoteChecklistItem(id = 5L, text = "  "),
+                ),
+            ),
+        )
+        assertEquals("", created.content)
+        assertEquals(2, created.checklist.size)
+        assertNotEquals(created.checklist[0].id, created.checklist[1].id)
+
+        controller.togglePinned(created)
+        controller.toggleCompleted(created)
+        val flagged = assertNotNull(controller.noteFor("Физика", physics))
+
+        controller.updateNoteWithChecklist(
+            flagged,
+            "   ",
+            listOf(NoteChecklistItem(id = 10L, text = "  Циркуль  ", checked = false)),
+        )
+        val updated = assertNotNull(controller.noteFor("Физика", physics))
+        assertEquals(created.id, updated.id)
+        assertEquals("", updated.content)
+        assertTrue(updated.isPinned)
+        assertTrue(updated.completed)
+        assertEquals(listOf(NoteChecklistItem(id = 10L, text = "Циркуль", checked = false)), updated.checklist)
+
+        controller.updateNoteWithChecklist(updated, "   ", emptyList())
+        assertNull(controller.noteFor("Физика", physics))
+        assertEquals(emptyList(), controller.notes.value)
+    }
+
+    @Test
+    fun `removing last checklist item on blank text note deletes the note`() {
+        val created = assertNotNull(
+            controller.addNoteWithChecklist(
+                classesName = "Физика",
+                dateTime = physics,
+                text = "",
+                checklist = listOf(NoteChecklistItem(id = 1L, text = "Единственный пункт")),
+            ),
+        )
+
+        controller.removeChecklistItem(created, 1L)
+
+        assertNull(controller.noteFor("Физика", physics))
+        assertEquals(emptyList(), controller.notes.value)
+    }
+
+    @Test
+    fun `search matches checklist item text case insensitively`() {
+        val withChecklist = assertNotNull(
+            controller.addNoteWithChecklist(
+                classesName = "Физика",
+                dateTime = physics,
+                text = "Подготовка к зачету",
+                checklist = listOf(NoteChecklistItem(id = 1L, text = "Купить осциллограф")),
+            ),
+        )
+        assertNotNull(controller.addNote("Математика", math, "Повторить интегралы"))
+
+        assertEquals(listOf(withChecklist), controller.search("ОСЦИЛЛОГРАФ"))
+        assertEquals(listOf(withChecklist), controller.search("купить"))
+        assertEquals(emptyList(), controller.search("микроскоп"))
     }
 }

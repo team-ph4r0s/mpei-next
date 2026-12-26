@@ -31,4 +31,12 @@
     <string name="notes_action_save">Сохранить</string>
     <string name="notes_class_empty_title">Заметок пока нет</string>
     <string name="notes_class_empty_subtitle">Запишите задание, вопрос к преподавателю или что взять на занятие.</string>
+    <string name="notes_pin">Закрепить</string>
+    <string name="notes_unpin">Открепить</string>
+    <string name="notes_pinned_badge">Закреплено</string>
+    <string name="notes_checklist_title">Чек-лист</string>
+    <string name="notes_checklist_add_hint">Новый пункт…</string>
+    <string name="notes_checklist_add">Добавить</string>
+    <string name="notes_checklist_remove_cd">Удалить пункт</string>
+    <string name="notes_checklist_progress">%1$d/%2$d</string>
 </resources>

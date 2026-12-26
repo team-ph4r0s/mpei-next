@@ -4,6 +4,16 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
 
 /**
+ * One checklist item attached to a [Note].
+ */
+@Serializable
+public data class NoteChecklistItem(
+    val id: Long,
+    val text: String,
+    val checked: Boolean = false,
+)
+
+/**
  * A note of the student for one class. The class is told by its name and by the date and the start time of it
  * ([dateTime]), the same as in the Android app.
  */
@@ -20,4 +30,8 @@ public data class Note(
     val updatedAtMs: Long = 0L,
     /** Whether the note has been marked as completed. */
     val completed: Boolean = false,
+    /** Whether the note is pinned to the top of lists. */
+    val isPinned: Boolean = false,
+    /** Optional checklist items attached to the note. */
+    val checklist: List<NoteChecklistItem> = emptyList(),
 )

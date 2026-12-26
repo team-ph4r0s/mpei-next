@@ -14,10 +14,12 @@ public class NotesStore(
     private val json: Json = Json { ignoreUnknownKeys = true },
 ) {
 
-    /** The newest first; notes for the same start time are ordered by id ascending. */
+    /** Pinned notes first, then the newest first; notes for the same start time are ordered by id ascending. */
     public fun list(scheduleName: String): List<Note> =
         read(scheduleName).sortedWith(
-            compareByDescending<Note> { it.dateTime }.thenBy { it.id ?: Long.MAX_VALUE },
+            compareByDescending<Note> { it.isPinned }
+                .thenByDescending { it.dateTime }
+                .thenBy { it.id ?: Long.MAX_VALUE },
         )
 
     /** The first note for the class that starts at [dateTime], or `null`. */
