@@ -17,7 +17,7 @@
     <string name="prof_theme_dark">Dark</string>
     <string name="prof_theme_oled">OLED</string>
     <string name="prof_language_title">Language</string>
-    <string name="prof_language_description">Saved locally and applied to supported strings</string>
+    <string name="prof_language_description">Saved locally and applied immediately</string>
     <string name="prof_language_system">System</string>
     <string name="prof_language_ru">Russian</string>
     <string name="prof_language_en">English</string>

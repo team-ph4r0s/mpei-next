@@ -47,6 +47,15 @@
     <string name="bauth_cd_portal_services">Сервисы портала</string>
     <string name="bauth_failed_title">Не удалось открыть БАРС</string>
 
+    <!-- BARS Controller Errors -->
+    <string name="bauth_err_empty_credentials">Введите логин и пароль</string>
+    <string name="bauth_err_empty_code">Введите код</string>
+    <string name="bauth_err_resend_failed">Не удалось отправить код</string>
+    <string name="bauth_err_multi_student">На этом аккаунте несколько студентов, такой вход пока не поддерживается</string>
+    <string name="bauth_err_session_expired">Сессия закончилась, войдите снова</string>
+    <string name="bauth_err_unexpected_response">БАРС ответил не так, как ожидалось</string>
+    <string name="bauth_err_network">Не удалось связаться с БАРС. Проверьте интернет и попробуйте ещё раз</string>
+
     <!-- Email Copy Chip -->
     <string name="bauth_email_copy_label">Скопировать почту</string>
     <string name="bauth_email_open_mail">Написать письмо</string>

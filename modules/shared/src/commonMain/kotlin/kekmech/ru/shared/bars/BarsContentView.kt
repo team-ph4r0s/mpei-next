@@ -252,7 +252,7 @@ private fun SessionStatusSection(
     ) {
         BarsSessionBanner(
             offline = offline,
-            error = error,
+            error = error?.let { localizedBarsError(it) },
             onRetry = onRetry,
         )
         if (timestamp != null) {

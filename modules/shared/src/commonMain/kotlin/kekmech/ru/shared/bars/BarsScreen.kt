@@ -27,6 +27,13 @@ import kekmech.ru.lib_bars_client.BarsPortalRouter
 import kekmech.ru.lib_bars_parser.BarsRole
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.action_retry
+import kekmech.ru.res_strings_cmp.bauth_err_empty_code
+import kekmech.ru.res_strings_cmp.bauth_err_empty_credentials
+import kekmech.ru.res_strings_cmp.bauth_err_multi_student
+import kekmech.ru.res_strings_cmp.bauth_err_network
+import kekmech.ru.res_strings_cmp.bauth_err_resend_failed
+import kekmech.ru.res_strings_cmp.bauth_err_session_expired
+import kekmech.ru.res_strings_cmp.bauth_err_unexpected_response
 import kekmech.ru.res_strings_cmp.bauth_failed_title
 import kekmech.ru.res_strings_cmp.loading
 import kekmech.ru.ui_icons.MpeiIcons
@@ -70,7 +77,7 @@ public fun BarsScreen(
             is BarsUiState.Failed -> Centered {
                 MpeiErrorState(
                     title = stringResource(Res.string.bauth_failed_title),
-                    message = current.message,
+                    message = localizedBarsError(current.message),
                     retryLabel = stringResource(Res.string.action_retry),
                     onRetry = { controller.start() },
                     icon = {
@@ -108,7 +115,7 @@ public fun BarsScreen(
                     if (current.activeRole != BarsRole.STUDENT) {
                         BarsSessionBanner(
                             offline = current.offline,
-                            error = current.error,
+                            error = current.error?.let { localizedBarsError(it) },
                             onRetry = controller::refresh,
                             modifier = Modifier.padding(horizontal = ScreenHorizontalPadding, vertical = BannerTopPadding),
                         )
@@ -197,9 +204,21 @@ internal fun Centered(content: @Composable () -> Unit) {
 internal fun ErrorText(message: String?) {
     if (message != null) {
         Text(
-            text = message,
+            text = localizedBarsError(message),
             color = MpeixTheme.palette.error,
             style = MpeixTheme.typography.paragraphNormal,
         )
     }
+}
+
+@Composable
+internal fun localizedBarsError(raw: String): String = when (raw) {
+    BarsController.ERROR_EMPTY_CREDENTIALS -> stringResource(Res.string.bauth_err_empty_credentials)
+    BarsController.ERROR_EMPTY_CODE -> stringResource(Res.string.bauth_err_empty_code)
+    BarsController.ERROR_RESEND_FAILED -> stringResource(Res.string.bauth_err_resend_failed)
+    BarsController.ERROR_MULTI_STUDENT -> stringResource(Res.string.bauth_err_multi_student)
+    BarsController.ERROR_SESSION_EXPIRED -> stringResource(Res.string.bauth_err_session_expired)
+    BarsController.ERROR_UNEXPECTED_RESPONSE -> stringResource(Res.string.bauth_err_unexpected_response)
+    BarsController.ERROR_NETWORK -> stringResource(Res.string.bauth_err_network)
+    else -> raw
 }

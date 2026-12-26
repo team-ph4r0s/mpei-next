@@ -47,6 +47,15 @@
     <string name="bauth_cd_portal_services">Portal services</string>
     <string name="bauth_failed_title">Could not open BARS</string>
 
+    <!-- BARS Controller Errors -->
+    <string name="bauth_err_empty_credentials">Enter your login and password</string>
+    <string name="bauth_err_empty_code">Enter the verification code</string>
+    <string name="bauth_err_resend_failed">Could not send the code</string>
+    <string name="bauth_err_multi_student">This account has multiple students. Sign-in for multiple profiles is not supported yet</string>
+    <string name="bauth_err_session_expired">Your session has expired. Please sign in again</string>
+    <string name="bauth_err_unexpected_response">BARS returned an unexpected response</string>
+    <string name="bauth_err_network">Could not connect to BARS. Check your internet connection and try again</string>
+
     <!-- Email Copy Chip -->
     <string name="bauth_email_copy_label">Copy email</string>
     <string name="bauth_email_open_mail">Write email</string>

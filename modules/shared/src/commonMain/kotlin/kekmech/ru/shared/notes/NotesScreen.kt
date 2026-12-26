@@ -85,13 +85,28 @@ import kekmech.ru.res_strings_cmp.notes_section_past
 import kekmech.ru.res_strings_cmp.notes_section_upcoming
 import kekmech.ru.res_strings_cmp.notes_state_completed
 import kekmech.ru.res_strings_cmp.notes_state_incomplete
+import kekmech.ru.res_strings_cmp.sched_day_title
+import kekmech.ru.res_strings_cmp.sched_month_short_apr
+import kekmech.ru.res_strings_cmp.sched_month_short_aug
+import kekmech.ru.res_strings_cmp.sched_month_short_dec
+import kekmech.ru.res_strings_cmp.sched_month_short_feb
+import kekmech.ru.res_strings_cmp.sched_month_short_jan
+import kekmech.ru.res_strings_cmp.sched_month_short_jul
+import kekmech.ru.res_strings_cmp.sched_month_short_jun
+import kekmech.ru.res_strings_cmp.sched_month_short_mar
+import kekmech.ru.res_strings_cmp.sched_month_short_may
+import kekmech.ru.res_strings_cmp.sched_month_short_nov
+import kekmech.ru.res_strings_cmp.sched_month_short_oct
+import kekmech.ru.res_strings_cmp.sched_month_short_sep
 import kekmech.ru.shared.schedule.dayTitle
 import kekmech.ru.shared.schedule.formatTime
+import kekmech.ru.shared.schedule.weekdayShortName
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_shimmer.MpeiEmptyState
 import kekmech.ru.ui_theme.theme.MpeixTheme
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 private val ScreenHorizontalPadding = 16.dp
@@ -119,10 +134,18 @@ private val DialogActionHorizontalPadding = 8.dp
 private val DialogActionVerticalPadding = 8.dp
 private val DialogActionSpacing = 4.dp
 private const val TitleMaxLines = 1
+private const val DateMaxLines = 2
 private const val PreviewMaxLines = 3
 private const val DialogTitleMaxLines = 2
 private const val EditorMinLines = 3
 private const val EditorMaxLines = 8
+private const val TabularNumFeature = "tnum"
+private val MonthShortResources = listOf(
+    Res.string.sched_month_short_jan, Res.string.sched_month_short_feb, Res.string.sched_month_short_mar,
+    Res.string.sched_month_short_apr, Res.string.sched_month_short_may, Res.string.sched_month_short_jun,
+    Res.string.sched_month_short_jul, Res.string.sched_month_short_aug, Res.string.sched_month_short_sep,
+    Res.string.sched_month_short_oct, Res.string.sched_month_short_nov, Res.string.sched_month_short_dec,
+)
 
 /**
  * All notes for the selected schedule grouped into upcoming/today ("Актуальные") and past ("Прошедшие"),
@@ -540,10 +563,10 @@ private fun NoteListItem(
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "${dayTitle(note.dateTime.date)} · ${formatTime(note.dateTime.time)}",
-                            style = typography.numericSmall,
+                            text = "${compactDayTitle(note.dateTime.date)} · ${formatTime(note.dateTime.time)}",
+                            style = typography.numericSmall.copy(fontFeatureSettings = TabularNumFeature),
                             color = bodyColor,
-                            maxLines = TitleMaxLines,
+                            maxLines = DateMaxLines,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
@@ -587,6 +610,14 @@ private fun NoteListItem(
         }
     }
 }
+
+@Composable
+private fun compactDayTitle(date: LocalDate): String = stringResource(
+    Res.string.sched_day_title,
+    weekdayShortName(date.dayOfWeek),
+    date.day,
+    stringResource(MonthShortResources.getOrElse(date.month.ordinal) { Res.string.sched_month_short_jan }),
+)
 
 @Composable
 private fun NotesSnackbar(
@@ -666,7 +697,7 @@ private fun EditNoteDialog(
                 )
                 Text(
                     text = "${dayTitle(note.dateTime.date)} · ${formatTime(note.dateTime.time)}",
-                    style = typography.numericSmall,
+                    style = typography.numericSmall.copy(fontFeatureSettings = TabularNumFeature),
                     color = palette.contentVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

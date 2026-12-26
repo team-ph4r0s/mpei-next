@@ -17,7 +17,7 @@
     <string name="prof_theme_dark">Тёмная</string>
     <string name="prof_theme_oled">OLED</string>
     <string name="prof_language_title">Язык интерфейса</string>
-    <string name="prof_language_description">Выбор сохраняется локально и применяется к поддерживаемым строкам</string>
+    <string name="prof_language_description">Выбор сохраняется локально и применяется сразу</string>
     <string name="prof_language_system">Система</string>
     <string name="prof_language_ru">Русский</string>
     <string name="prof_language_en">English</string>

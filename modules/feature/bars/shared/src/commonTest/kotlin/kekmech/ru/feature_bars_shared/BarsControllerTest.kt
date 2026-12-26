@@ -573,6 +573,35 @@ class BarsControllerTest {
         assertNotNull(afterRatingError.rating)
     }
 
+    @Test
+    fun `restoreSession network error falls back to cached snapshot offline`() = runTest(UnconfinedTestDispatcher()) {
+        val cache = InMemoryBarsSnapshotCache()
+        val savedAt = 1_700_000_000_000L
+        cache.write(BarsSnapshot(content = multiRoleContent(activeRole = BarsRole.TEACHER), savedAtEpochMs = savedAt))
+        api.restoreError = BarsNetworkException("offline")
+        val controller = BarsController(api, this, cache)
+
+        controller.start()
+
+        val offlineContent = assertIs<BarsUiState.Content>(controller.state.value)
+        assertTrue(offlineContent.offline)
+        assertFalse(offlineContent.loading)
+        assertEquals("offline", offlineContent.error)
+        assertEquals(savedAt, offlineContent.snapshotSavedAtEpochMs)
+        assertEquals(BarsRole.TEACHER, offlineContent.activeRole)
+    }
+
+    @Test
+    fun `restoreSession network error without cache returns Failed`() = runTest(UnconfinedTestDispatcher()) {
+        val cache = InMemoryBarsSnapshotCache()
+        api.restoreError = BarsNetworkException("offline")
+        val controller = BarsController(api, this, cache)
+
+        controller.start()
+
+        assertEquals(BarsUiState.Failed("offline"), controller.state.value)
+    }
+
     private fun multiRoleContent(activeRole: BarsRole) = BarsUiState.Content(
         studentName = "Иванов Иван",
         group = "ТЕСТ-01",
@@ -604,6 +633,7 @@ class BarsControllerTest {
         var lastPassword: String? = null
 
         var restored = false
+        var restoreError: Exception? = null
         var loginResult: BarsLoginResult = BarsLoginResult.Rejected("unset", canRetryCode = false)
         var loginGate: CompletableDeferred<BarsLoginResult>? = null
         var codeResult: BarsLoginResult = BarsLoginResult.Rejected("unset", canRetryCode = false)
@@ -620,6 +650,7 @@ class BarsControllerTest {
 
         override suspend fun restoreSession(): Boolean {
             calls += "restoreSession"
+            restoreError?.let { throw it }
             return restored
         }
 

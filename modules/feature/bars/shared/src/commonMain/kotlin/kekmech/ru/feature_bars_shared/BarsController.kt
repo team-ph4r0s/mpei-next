@@ -44,7 +44,15 @@ class BarsController(
         if (current !is BarsUiState.Starting && current !is BarsUiState.Failed) return
         mutableState.value = BarsUiState.Starting
         launchLoad {
-            val next = guardState(onError = { BarsUiState.Failed(describe(it)) }) {
+            val next = guardState(
+                onError = { failure ->
+                    if (failure is BarsNetworkException) {
+                        offlineFallbackOrFailed(failure)
+                    } else {
+                        BarsUiState.Failed(describe(failure))
+                    }
+                },
+            ) {
                 if (api.restoreSession()) {
                     openContent(allowOfflineFallback = true)
                 } else {
@@ -62,7 +70,7 @@ class BarsController(
         val current = mutableState.value as? BarsUiState.SignIn ?: return
         if (current.busy) return
         if (login.isBlank() || password.isEmpty()) {
-            mutableState.value = current.copy(error = "Введите логин и пароль")
+            mutableState.value = current.copy(error = ERROR_EMPTY_CREDENTIALS)
             return
         }
         mutableState.value = current.copy(busy = true, error = null)
@@ -79,7 +87,7 @@ class BarsController(
         val current = mutableState.value as? BarsUiState.Code ?: return
         if (current.busy) return
         if (code.isBlank()) {
-            mutableState.value = current.copy(error = "Введите код")
+            mutableState.value = current.copy(error = ERROR_EMPTY_CODE)
             return
         }
         mutableState.value = current.copy(busy = true, error = null)
@@ -113,7 +121,7 @@ class BarsController(
                     busy = false,
                     provider = provider,
                     info = if (failed) null else result.message,
-                    error = if (failed) result.error ?: "Не удалось отправить код" else null,
+                    error = if (failed) result.error ?: ERROR_RESEND_FAILED else null,
                 )
             }
             ensureActive()
@@ -261,7 +269,7 @@ class BarsController(
                 // The pages of a student are asked for by his id, and which of several is the user's is not a guess
                 snapshotCache?.clear()
                 attempt(onError = { Unit }) { api.logout() }
-                BarsUiState.SignIn(error = "На этом аккаунте несколько студентов, такой вход пока не поддерживается")
+                BarsUiState.SignIn(error = ERROR_MULTI_STUDENT)
             } else {
                 snapshotCache?.clear()
                 openContent(allowOfflineFallback = false)
@@ -276,9 +284,8 @@ class BarsController(
     private suspend fun openContent(allowOfflineFallback: Boolean): BarsUiState =
         guardState(
             onError = { failure ->
-                val cached = if (allowOfflineFallback) snapshotCache?.read() else null
-                if (cached != null) {
-                    offlineContent(cached, describe(failure))
+                if (allowOfflineFallback) {
+                    offlineFallbackOrFailed(failure)
                 } else {
                     BarsUiState.Failed(describe(failure))
                 }
@@ -289,6 +296,15 @@ class BarsController(
             persistSnapshot(fresh)
             fresh
         }
+
+    private fun offlineFallbackOrFailed(failure: Exception): BarsUiState {
+        val cached = snapshotCache?.read()
+        return if (cached != null) {
+            offlineContent(cached, describe(failure))
+        } else {
+            BarsUiState.Failed(describe(failure))
+        }
+    }
 
     private fun offlineContent(snapshot: BarsSnapshot, error: String): BarsUiState.Content {
         val role = if (snapshot.activeRole in snapshot.content.availableRoles) {
@@ -348,7 +364,7 @@ class BarsController(
         throw cancelled
     } catch (expired: BarsSessionExpiredException) {
         snapshotCache?.clear()
-        BarsUiState.SignIn(error = "Сессия закончилась, войдите снова")
+        BarsUiState.SignIn(error = ERROR_SESSION_EXPIRED)
     } catch (failure: Exception) {
         onError(failure)
     }
@@ -363,7 +379,17 @@ class BarsController(
     }
 
     private fun describe(failure: Exception): String = when (failure) {
-        is BarsNetworkException -> failure.message ?: "БАРС ответил не так, как ожидалось"
-        else -> "Не удалось связаться с БАРС. Проверьте интернет и попробуйте ещё раз"
+        is BarsNetworkException -> failure.message ?: ERROR_UNEXPECTED_RESPONSE
+        else -> ERROR_NETWORK
+    }
+
+    companion object {
+        const val ERROR_EMPTY_CREDENTIALS = "Введите логин и пароль"
+        const val ERROR_EMPTY_CODE = "Введите код"
+        const val ERROR_RESEND_FAILED = "Не удалось отправить код"
+        const val ERROR_MULTI_STUDENT = "На этом аккаунте несколько студентов, такой вход пока не поддерживается"
+        const val ERROR_SESSION_EXPIRED = "Сессия закончилась, войдите снова"
+        const val ERROR_UNEXPECTED_RESPONSE = "БАРС ответил не так, как ожидалось"
+        const val ERROR_NETWORK = "Не удалось связаться с БАРС. Проверьте интернет и попробуйте ещё раз"
     }
 }

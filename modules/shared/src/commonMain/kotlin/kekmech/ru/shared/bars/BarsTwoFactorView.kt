@@ -167,7 +167,7 @@ public fun BarsTwoFactorView(
 
         state.error?.takeIf(String::isNotBlank)?.let { errorText ->
             StatusBanner(
-                text = errorText,
+                text = localizedBarsError(errorText),
                 icon = MpeiIcons.Error,
                 containerColor = palette.errorContainer,
                 contentColor = palette.onErrorContainer,

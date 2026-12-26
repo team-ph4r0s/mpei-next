@@ -355,7 +355,7 @@ private fun BarsLoginFormCard(
             )
 
             if (error != null) {
-                BarsErrorBanner(message = error)
+                BarsErrorBanner(message = localizedBarsError(error))
             }
 
             Spacer(modifier = Modifier.height(2.dp))
