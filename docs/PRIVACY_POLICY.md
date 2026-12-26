@@ -1,6 +1,6 @@
 # Политика конфиденциальности «МЭИ.Хаб»
 
-Дата обновления: 25 декабря 2026 года  
+Дата обновления: 26 декабря 2026 года  
 Приложение: «МЭИ.Хаб» (`ru.mpei.hub`, Android и iOS)  
 Репозиторий: [github.com/team-ph4r0s/mpei-next](https://github.com/team-ph4r0s/mpei-next)
 
@@ -43,7 +43,18 @@
 
 ## 4. Разрешения устройства
 
-Приложение запрашивает только минимально необходимые разрешения (например, доступ к сети, проверка наличия соединения, вибрация и показ уведомлений по вашему выбору). Приложение не запрашивает доступ к геолокации, контактам, камере, микрофону или файловому хранилищу устройства.
+Приложение запрашивает минимально необходимые системные разрешения:
+
+- **Сеть и состояние подключения** (`INTERNET`, `ACCESS_NETWORK_STATE`) — прямая работа с `ts.mpei.ru`, `bars.mpei.ru`, серверами картографических тайлов и статической конфигурацией.
+- **Вибрация** (`VIBRATE`) — тактильный отклик элементов интерфейса.
+- **Уведомления и фоновые задачи** (`POST_NOTIFICATIONS`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` на Android; локальные уведомления и `BGTaskScheduler` на iOS) — опционально, только если вы включаете напоминания о парах или проверку изменений.
+
+Дополнительные опциональные разрешения запрашиваются исключительно по вашему прямому действию и не требуются для базовой работы приложения:
+
+- **Камера** (`NSCameraUsageDescription` на iOS; `CAMERA` при использовании нативного сканера) — опционально, только для сканирования QR-кода отметки посещаемости в БАРС МЭИ. Изображение с камеры и кадры обрабатываются **строго локально на устройстве (on-device)**, не записываются, не сохраняются и не передаются на серверы разработчиков или третьих лиц. При отказе в доступе остальные разделы приложения продолжают работать в полном объёме.
+- **Геолокация «При использовании»** (`NSLocationWhenInUseUsageDescription` на iOS; доступ к местоположению по запросу) — опционально, только для отображения вашей текущей точки на карте кампуса МЭИ после нажатия кнопки определения местоположения. Координаты обрабатываются **строго локально на устройстве (on-device)**, не запрашиваются в фоновом режиме, не сохраняются в журналах и не передаются на серверы разработчиков. Передача координат во внешний навигатор выполняется только при вашем явном выборе маршрута.
+
+В понимании 152-ФЗ локальная обработка кадров камеры и текущих координат на устройстве (on-device) без отправки на серверы не является сбором, накоплением или передачей персональных или биометрических данных разработчикам приложения. Приложение не запрашивает доступ к контактам, микрофону, звонкам, SMS или общему файловому хранилищу устройства.
 
 ## 5. Локальные уведомления
 
@@ -83,5 +94,6 @@
   - `https://tile.openstreetmap.org/` and `https://server.arcgisonline.com/ArcGIS/rest/services/` — map tiles fetched via a dedicated client with no cookies or user/device identifiers (only a standard `User-Agent` naming the app and version per OpenStreetMap tile policy).
   - `https://raw.githubusercontent.com/team-ph4r0s/mpei-next/` — static campus map markers and app configuration.
   - `https://api.github.com/` — Android contributors screen only (public GitHub data for `tonykolomeytsev/mpeiapp`).
+- **Device permissions (optional, on-device):** Baseline permissions are limited to network access, vibration, and optional local notifications. Optional **Camera** permission is requested only upon user action for BARS QR attendance scanning, and optional **When-In-Use Location** permission is requested only upon tapping the user-location control on the campus map. Both camera frames and coordinates are processed strictly on-device, never recorded or sent to developer servers, and do not constitute personal or biometric data collection by the developers under 152-FZ. The app never requests contacts, microphone, calls, SMS, or general file storage access.
 - **Data deletion:** Signing out of BARS notifies `bars.mpei.ru` and wipes encrypted session cookies (and, on Android, cached profile data, marks, and attendance snapshots). Clearing app data or uninstalling removes all remaining local data.
 - **Contact:** [https://github.com/team-ph4r0s/mpei-next/issues](https://github.com/team-ph4r0s/mpei-next/issues)

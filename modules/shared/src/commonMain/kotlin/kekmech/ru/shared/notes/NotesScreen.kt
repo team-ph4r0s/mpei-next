@@ -604,10 +604,20 @@ private fun EditNoteDialog(
         vertical = DialogActionVerticalPadding,
     )
 
+    val dialogShape = RoundedCornerShape(DialogCornerRadius)
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.imePadding(),
-        shape = RoundedCornerShape(DialogCornerRadius),
+        modifier = Modifier
+            .imePadding()
+            .then(
+                if (palette.isOled) {
+                    Modifier.border(CardBorderWidth, palette.outline, dialogShape)
+                } else {
+                    Modifier
+                },
+            ),
+        shape = dialogShape,
         containerColor = palette.surface,
         titleContentColor = palette.content,
         textContentColor = palette.content,

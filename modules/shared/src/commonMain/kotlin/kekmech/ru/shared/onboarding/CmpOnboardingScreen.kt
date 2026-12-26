@@ -6,9 +6,12 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,7 +27,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -64,6 +69,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -105,6 +111,9 @@ private val InnerBlockShape = RoundedCornerShape(12.dp)
 private val RowCardShape = RoundedCornerShape(10.dp)
 private val BadgeShape = RoundedCornerShape(6.dp)
 private val HairlineWidth = 1.dp
+private val MinTouchTarget = 48.dp
+private val LanguagePillMinHeight = 32.dp
+private val TimeColumnMinWidth = 42.dp
 
 /**
  * Four-page Compose Multiplatform onboarding flow for MPEI.Hub:
@@ -301,10 +310,13 @@ private fun OnboardingTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp),
+            .heightIn(min = MinTouchTarget),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -327,10 +339,9 @@ private fun OnboardingTopBar(
                 style = MpeixTheme.typography.header4,
                 color = palette.content,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-
-        Spacer(modifier = Modifier.weight(1f))
 
         LanguageTogglePill(
             isEnglish = isEnglish,
@@ -343,7 +354,9 @@ private fun OnboardingTopBar(
             text = if (isEnglish) "Skip" else "Пропустить",
             onClick = onSkipClick,
             enabled = showSkip,
-            modifier = Modifier.alpha(if (showSkip) 1f else 0f),
+            modifier = Modifier
+                .alpha(if (showSkip) 1f else 0f)
+                .then(if (!showSkip) Modifier.clearAndSetSemantics {} else Modifier),
         )
     }
 }
@@ -354,27 +367,34 @@ private fun LanguageTogglePill(
     onSelectLanguage: (AppLanguage) -> Unit,
 ) {
     val palette = MpeixTheme.palette
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(palette.surfacePlus1)
-            .border(HairlineWidth, palette.outline, RoundedCornerShape(8.dp))
-            .padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        LanguageSegment(
-            label = "RU",
-            active = !isEnglish,
-            description = "Русский язык",
-            onClick = { onSelectLanguage(AppLanguage.RU) },
+    val trackShape = RoundedCornerShape(8.dp)
+    Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(vertical = 6.dp)
+                .clip(trackShape)
+                .background(palette.surfacePlus1)
+                .border(HairlineWidth, palette.outline, trackShape),
         )
-        LanguageSegment(
-            label = "EN",
-            active = isEnglish,
-            description = "English language",
-            onClick = { onSelectLanguage(AppLanguage.EN) },
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LanguageSegment(
+                label = "RU",
+                active = !isEnglish,
+                description = "Русский язык",
+                onClick = { onSelectLanguage(AppLanguage.RU) },
+            )
+            LanguageSegment(
+                label = "EN",
+                active = isEnglish,
+                description = "English language",
+                onClick = { onSelectLanguage(AppLanguage.EN) },
+            )
+        }
     }
 }
 
@@ -386,26 +406,45 @@ private fun LanguageSegment(
     onClick: () -> Unit,
 ) {
     val palette = MpeixTheme.palette
+    val interactionSource = remember(label) { MutableInteractionSource() }
+    val segmentShape = RoundedCornerShape(6.dp)
+    val indication = LocalIndication.current
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (active) palette.primaryContainer else Color.Transparent)
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = MinTouchTarget)
+            .widthIn(min = MinTouchTarget)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
             .semantics {
                 selected = active
                 contentDescription = description
             }
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = MpeixTheme.typography.labelNormal.copy(
-                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-            ),
-            color = if (active) palette.onPrimaryContainer else palette.contentVariant,
-            maxLines = 1,
-        )
+        Box(
+            modifier = Modifier
+                .heightIn(min = LanguagePillMinHeight)
+                .widthIn(min = 44.dp)
+                .clip(segmentShape)
+                .background(if (active) palette.primaryContainer else Color.Transparent)
+                .indication(interactionSource = interactionSource, indication = indication)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MpeixTheme.typography.labelNormal.copy(
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                ),
+                color = if (active) palette.onPrimaryContainer else palette.contentVariant,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -418,7 +457,7 @@ private fun PillPagerIndicator(
 ) {
     val palette = MpeixTheme.palette
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(pageCount) { index ->
@@ -440,10 +479,10 @@ private fun PillPagerIndicator(
             }
             Box(
                 modifier = Modifier
+                    .sizeIn(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClick = { onPageSelected(index) })
-                    .semantics { contentDescription = description }
-                    .padding(vertical = 8.dp, horizontal = 2.dp),
+                    .semantics { contentDescription = description },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -509,7 +548,7 @@ private fun PageHeading(
         style = MpeixTheme.typography.header3,
         color = palette.content,
         textAlign = TextAlign.Center,
-        maxLines = 2,
+        maxLines = 3,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(horizontal = 8.dp),
     )
@@ -519,8 +558,6 @@ private fun PageHeading(
         style = MpeixTheme.typography.paragraphNormal,
         color = palette.contentVariant,
         textAlign = TextAlign.Center,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(horizontal = 12.dp),
     )
 }
@@ -725,6 +762,7 @@ private fun LessonSchematicRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MinTouchTarget)
             .clip(RowCardShape)
             .background(palette.surfacePlus1)
             .border(HairlineWidth, palette.outline, RowCardShape)
@@ -733,7 +771,7 @@ private fun LessonSchematicRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(
-            modifier = Modifier.width(38.dp),
+            modifier = Modifier.widthIn(min = TimeColumnMinWidth),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -870,7 +908,7 @@ private fun RoleSelectorCard(
                     text = subtitle,
                     style = MpeixTheme.typography.labelNormal,
                     color = if (selected) palette.onPrimaryContainer.copy(alpha = 0.85f) else palette.contentVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -1072,6 +1110,7 @@ private fun SchematicSearchSampleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MinTouchTarget)
             .clip(RowCardShape)
             .background(palette.surfacePlus1)
             .border(HairlineWidth, palette.outline, RowCardShape)
@@ -1249,6 +1288,7 @@ private fun SearchResultRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MinTouchTarget)
             .clip(RowCardShape)
             .background(if (selected) palette.primaryContainer else palette.surfacePlus1)
             .border(
@@ -1311,6 +1351,7 @@ private fun SelectedScheduleBanner(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MinTouchTarget)
             .clip(RowCardShape)
             .background(palette.primaryContainer)
             .border(HairlineWidth, palette.primary, RowCardShape)

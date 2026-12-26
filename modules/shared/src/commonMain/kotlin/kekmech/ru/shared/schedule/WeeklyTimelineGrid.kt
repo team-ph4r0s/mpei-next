@@ -292,7 +292,7 @@ private fun DayHeaderCell(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = day.date.dayOfMonth.toString(),
+                        text = day.date.day.toString(),
                         style = tabularStyle(
                             base = MpeixTheme.typography.labelNormal,
                             fontSize = 11.sp,
@@ -309,7 +309,7 @@ private fun DayHeaderCell(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = day.date.dayOfMonth.toString(),
+                        text = day.date.day.toString(),
                         style = tabularStyle(
                             base = MpeixTheme.typography.labelNormal,
                             fontSize = 12.sp,

@@ -2,6 +2,7 @@ package kekmech.ru.shared.favorites
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -64,6 +66,7 @@ private val ScreenHorizontalPadding = 16.dp
 private val ListVerticalPadding = 12.dp
 private val CardSpacing = 12.dp
 private val CardCornerRadius = 12.dp
+private val DialogCornerRadius = 16.dp
 private val CardBorderWidth = 1.dp
 private val CardContentPadding = 14.dp
 private val BadgeCornerRadius = 8.dp
@@ -493,13 +496,25 @@ private fun EditDescriptionDialog(
     onDismiss: () -> Unit,
 ) {
     val palette = MpeixTheme.palette
+    val dialogShape = RoundedCornerShape(DialogCornerRadius)
     var draft by remember(item) { mutableStateOf(item.description) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier
+            .imePadding()
+            .then(
+                if (palette.isOled) {
+                    Modifier.border(CardBorderWidth, palette.outline, dialogShape)
+                } else {
+                    Modifier
+                },
+            ),
+        shape = dialogShape,
         containerColor = palette.surface,
         titleContentColor = palette.content,
         textContentColor = palette.content,
+        tonalElevation = 0.dp,
         title = {
             Text(
                 text = "Описание расписания",
@@ -562,9 +577,11 @@ private fun EditDescriptionDialog(
 @Composable
 private fun FavoritesSnackbar(data: SnackbarData) {
     val palette = MpeixTheme.palette
+    val shape = RoundedCornerShape(SnackbarCornerRadius)
     Snackbar(
         snackbarData = data,
-        shape = RoundedCornerShape(SnackbarCornerRadius),
+        modifier = Modifier.border(BorderStroke(CardBorderWidth, palette.outline), shape),
+        shape = shape,
         containerColor = palette.surfacePlus2,
         contentColor = palette.content,
         actionColor = palette.primary,

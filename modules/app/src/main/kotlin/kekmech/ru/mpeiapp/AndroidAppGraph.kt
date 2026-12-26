@@ -64,7 +64,6 @@ import kekmech.ru.res_strings.R.string as Strings
  */
 public object AndroidAppGraph {
 
-    // Bump to "1.0.0" in Wave 30.
     private const val APP_VERSION = "1.0.0"
     private const val PLATFORM_OS = "Android"
     private const val PREFS_NAME = "mpei_hub_cmp_prefs"

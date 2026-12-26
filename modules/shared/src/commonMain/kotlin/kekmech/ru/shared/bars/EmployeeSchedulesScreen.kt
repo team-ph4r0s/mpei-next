@@ -130,6 +130,8 @@ private const val RESULTS_FILTERED_PREFIX = "Показано "
 private const val RESULTS_FILTERED_SEPARATOR = " из "
 private const val BADGE_MAX_LINES = 1
 private const val EMAIL_MAX_LINES = 1
+private const val MAX_EMAIL_LENGTH = 254
+private const val MAILTO_SCHEME = "mailto:"
 private const val HEADER_TITLE_MAX_LINES = 2
 private const val DISABLED_ALPHA = 0.45f
 
@@ -240,7 +242,10 @@ public fun EmployeeSchedulesScreen(
         onOpenPortal(EmployeeSchedulePortalUrl, SCREEN_TITLE)
     }
     val openEmailAction: (String) -> Unit = { email ->
-        runCatching { uriHandler.openUri("mailto:$email") }
+        val safeEmail = validateEmail(email)
+        if (safeEmail != null) {
+            runCatching { uriHandler.openUri("$MAILTO_SCHEME$safeEmail") }
+        }
     }
 
     Column(
@@ -981,6 +986,7 @@ private fun filterScheduleEntries(
 }
 
 private fun validateEmail(rawEmail: String?): String? {
-    val trimmed = rawEmail?.trim()?.takeIf(String::isNotEmpty) ?: return null
+    val trimmed = rawEmail?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_EMAIL_LENGTH }
+        ?: return null
     return trimmed.takeIf(ValidEmailRegex::matches)
 }

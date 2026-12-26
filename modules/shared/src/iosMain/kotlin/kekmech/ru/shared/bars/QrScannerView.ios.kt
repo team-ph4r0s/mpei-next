@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.UIKitView
 import kotlin.concurrent.Volatile
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
@@ -218,6 +219,7 @@ private class QrCaptureController(
         return true
     }
 
+    @OptIn(BetaInteropApi::class)
     private fun createDeviceInput(device: AVCaptureDevice): AVCaptureDeviceInput? = memScoped {
         val errorPtr = alloc<ObjCObjectVar<NSError?>>()
         val input = AVCaptureDeviceInput.deviceInputWithDevice(device = device, error = errorPtr.ptr)

@@ -61,6 +61,7 @@ import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_topappbar.TopAppBar
 import kekmech.ru.ui_theme.theme.MpeixTheme
 
+private const val HttpsScheme = "https://"
 private const val RepoUrl = "https://github.com/team-ph4r0s/mpei-next"
 private const val IssuesUrl = "https://github.com/team-ph4r0s/mpei-next/issues"
 private const val OriginalRepoUrl = "https://github.com/tonykolomeytsev/mpeiapp"
@@ -494,7 +495,11 @@ public fun AboutPrivacyScreen(onBack: () -> Unit) {
                 PolicySectionCard(title = content.linksTitle) {
                     LinksListContent(
                         links = content.links,
-                        onOpenUrl = { url -> uriHandler.openUri(url) },
+                        onOpenUrl = { url ->
+                            if (url.startsWith(HttpsScheme, ignoreCase = true)) {
+                                runCatching { uriHandler.openUri(url) }
+                            }
+                        },
                     )
                 }
             }
@@ -628,7 +633,7 @@ private fun LanguageTogglePill(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .heightIn(min = MinTouchTarget)
-                    .widthIn(min = ToggleSegmentMinWidth)
+                    .widthIn(min = MinTouchTarget)
                     .semantics { contentDescription = option.accessibilityLabel }
                     .selectable(
                         selected = isSelected,

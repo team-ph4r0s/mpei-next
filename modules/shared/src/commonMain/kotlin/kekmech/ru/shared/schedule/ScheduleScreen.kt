@@ -74,6 +74,7 @@ import kotlin.time.ExperimentalTime
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.number
 
 private val ScreenHorizontalPadding = 16.dp
 private val HeaderVerticalPadding = 8.dp
@@ -967,10 +968,10 @@ private fun weekTitle(state: ScheduleUiState.Week): String {
 private fun weekDateRange(week: Week): String? {
     val first = week.days.firstOrNull()?.date ?: return null
     val last = week.days.lastOrNull()?.date ?: return null
-    return if (first.monthNumber == last.monthNumber) {
-        "${first.dayOfMonth}–${last.dayOfMonth} ${MONTHS[last.monthNumber - 1]}"
+    return if (first.month.number == last.month.number) {
+        "${first.day}–${last.day} ${MONTHS[last.month.number - 1]}"
     } else {
-        "${first.dayOfMonth} ${MONTHS_SHORT[first.monthNumber - 1]} – ${last.dayOfMonth} ${MONTHS_SHORT[last.monthNumber - 1]}"
+        "${first.day} ${MONTHS_SHORT[first.month.number - 1]} – ${last.day} ${MONTHS_SHORT[last.month.number - 1]}"
     }
 }
 
@@ -985,7 +986,7 @@ private val MONTHS_SHORT = listOf(
 )
 
 internal fun dayTitle(date: LocalDate): String =
-    "${DAY_NAMES[date.dayOfWeek.ordinal]}, ${date.dayOfMonth} ${MONTHS[date.monthNumber - 1]}"
+    "${DAY_NAMES[date.dayOfWeek.ordinal]}, ${date.day} ${MONTHS[date.month.number - 1]}"
 
 internal fun formatTime(time: LocalTime): String =
     "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"

@@ -81,7 +81,6 @@ private const val TimeSeparator = "\u2013"
 private const val MetaSeparator = " \u00B7 "
 private const val MaxUrlLength = 2048
 private const val MaxPortNumber = 65535
-private const val HttpScheme = "http://"
 private const val HttpsScheme = "https://"
 private const val SpaceCode = 0x20
 private const val DelCode = 0x7F
@@ -177,7 +176,9 @@ public fun ClassDetailSheet(
                     MeetingLinksSection(
                         links = meetingLinks,
                         onOpenLink = { url ->
-                            runCatching { uriHandler.openUri(url) }
+                            if (url.startsWith(HttpsScheme, ignoreCase = true)) {
+                                runCatching { uriHandler.openUri(url) }
+                            }
                         },
                     )
                 }
@@ -777,7 +778,7 @@ private fun extractMeetingLinks(classes: Classes): List<MeetingLink> {
     )
     val sanitized = buildList {
         candidates.forEach { (rawUrl, rawDescription) ->
-            val url = sanitizeHttpUrl(rawUrl) ?: return@forEach
+            val url = sanitizeHttpsUrl(rawUrl) ?: return@forEach
             val host = extractHost(url) ?: return@forEach
             val description = rawDescription?.trim()?.takeIf(String::isNotEmpty)
             add(Triple(url, description, host))
@@ -798,26 +799,22 @@ private fun extractMeetingLinks(classes: Classes): List<MeetingLink> {
     }
 }
 
-private fun sanitizeHttpUrl(raw: String?): String? {
+private fun sanitizeHttpsUrl(raw: String?): String? {
     val trimmed = raw?.trim().orEmpty()
     if (trimmed.isEmpty() || trimmed.length > MaxUrlLength) return null
     if (trimmed.any { ch -> ch.code <= SpaceCode || ch.code == DelCode || ch.isISOControl() }) {
         return null
     }
 
-    val schemePrefix = when {
-        trimmed.startsWith(HttpsScheme, ignoreCase = true) -> HttpsScheme
-        trimmed.startsWith(HttpScheme, ignoreCase = true) -> HttpScheme
-        else -> return null
-    }
+    if (!trimmed.startsWith(HttpsScheme, ignoreCase = true)) return null
 
-    val rest = trimmed.substring(schemePrefix.length)
+    val rest = trimmed.substring(HttpsScheme.length)
     val authorityEnd = authorityEndIndex(rest)
     val authority = rest.substring(0, authorityEnd)
     if (authority.isEmpty() || authority.contains('\\') || authority.contains('@')) return null
     if (extractHostFromAuthority(authority) == null) return null
 
-    return schemePrefix + rest
+    return HttpsScheme + rest
 }
 
 private fun extractHost(sanitizedUrl: String): String? {
