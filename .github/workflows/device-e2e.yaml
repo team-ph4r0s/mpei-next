@@ -1,0 +1,91 @@
+name: Device E2E (self-hosted)
+
+# Strictly manual dispatch: team-ph4r0s/mpei-next is a public repository, so self-hosted
+# runners MUST NEVER trigger on pull_request / pull_request_target events from external forks.
+on:
+  workflow_dispatch:
+    inputs:
+      install_variant:
+        description: "Build variant to install and smoke-test on the attached USB device"
+        type: choice
+        options:
+          - debug
+          - qa
+        default: debug
+
+permissions:
+  contents: read
+
+jobs:
+  device-smoke:
+    name: USB device smoke test
+    runs-on: [self-hosted, android-device, oneplus-8-pro]
+    timeout-minutes: 30
+    steps:
+      - name: Check attached Android device
+        shell: powershell
+        run: |
+          $devices = adb devices | Select-String -Pattern '\tdevice$'
+          if (-not $devices) {
+            Write-Error "No online Android device attached via ADB."
+            exit 1
+          }
+          Write-Host "Attached devices:"
+          adb devices -l
+
+      - uses: actions/checkout@v4
+
+      - name: Build selected variant locally
+        shell: powershell
+        env:
+          VARIANT: ${{ inputs.install_variant }}
+        run: |
+          $task = if ($env:VARIANT -eq 'qa') { ':app:assembleQa' } else { ':app:assembleDebug' }
+          .\gradlew.bat $task --no-build-cache '-Pkotlin.incremental=false'
+          $rc = $LASTEXITCODE
+          .\gradlew.bat --stop | Out-Null
+          exit $rc
+
+      - name: Install APK without clearing user data and verify launch
+        shell: powershell
+        env:
+          VARIANT: ${{ inputs.install_variant }}
+        run: |
+          $apk = Get-ChildItem "modules\app\build\outputs\apk\$env:VARIANT\*.apk" | Select-Object -First 1
+          if (-not $apk) {
+            Write-Error "No APK found for variant '$env:VARIANT'."
+            exit 1
+          }
+          Write-Host "Installing $($apk.Name) via adb install -r (preserves app data/sessions)..."
+          adb install -r $apk.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          adb logcat -c
+          adb shell am force-stop ru.mpei.hub.dev
+          Start-Sleep -Milliseconds 500
+          adb shell am start -W -n ru.mpei.hub.dev/kekmech.ru.mpeiapp.MainActivity
+          Start-Sleep -Seconds 4
+
+          $appPid = (adb shell pidof ru.mpei.hub.dev | Out-String).Trim()
+          $logOut = "device-smoke-logcat.txt"
+          adb logcat -d | Out-File -FilePath $logOut -Encoding utf8
+          $fatals = Select-String -Path $logOut -Pattern 'FATAL EXCEPTION|ANR in' | Where-Object { $_.Line -match 'ru\.mpei\.hub|kekmech' }
+
+          Write-Host "PID=$appPid FATAL_HITS=$($fatals.Count)"
+          if (-not $appPid) {
+            Write-Error "App process ru.mpei.hub.dev is not running after launch."
+            exit 1
+          }
+          if ($fatals.Count -gt 0) {
+            $fatals | Select-Object -First 10 | ForEach-Object { Write-Host $_.Line }
+            Write-Error "Fatal exception or ANR detected during device smoke test."
+            exit 1
+          }
+
+      - name: Upload smoke logcat (no screenshots)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-smoke-logcat
+          path: device-smoke-logcat.txt
+          if-no-files-found: ignore

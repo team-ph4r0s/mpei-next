@@ -75,3 +75,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+androidComponents {
+    beforeVariants(selector().all()) { builder ->
+        builder.enable = builder.buildType == "debug"
+    }
+}
