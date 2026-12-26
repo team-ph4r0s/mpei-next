@@ -28,7 +28,7 @@ import platform.Foundation.preferredLanguages
 import platform.Foundation.stringWithContentsOfFile
 import kotlin.time.ExperimentalTime
 
-private const val APP_VERSION = "1.0.0"
+private const val APP_VERSION = "1.1.0"
 private const val BUNDLED_MARKERS_NAME = "markers"
 private const val BUNDLED_MARKERS_EXT = "json"
 

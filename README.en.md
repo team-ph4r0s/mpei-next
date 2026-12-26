@@ -4,7 +4,7 @@
 
 # MPEI.Hub
 
-**Version 1.0.0** · Compose Multiplatform (Android and iOS)
+**Version 1.1.0** · Compose Multiplatform (Android and iOS)
 
 [Русский](README.md) | English
 
@@ -22,7 +22,7 @@
 | Parameter | Value |
 |---|---|
 | Repository | `team-ph4r0s/mpei-next` |
-| Version | `1.0.0` (build code `100`) |
+| Version | `1.1.0` (build code `110`) |
 | Android `applicationId` (release) | `ru.mpei.hub` |
 | Android `applicationId` (debug / qa) | `ru.mpei.hub.dev` |
 | iOS Bundle ID | `ru.mpei.hub` |
@@ -36,7 +36,7 @@
 ### Interface and Themes
 * Unified **Compose Multiplatform** UI for Android and iOS.
 * Three themes: **Light**, **Soft Dark**, and **OLED True Black**.
-* Bilingual localization (RU / EN) with runtime switching in Profile: `v1.0.0` localizes onboarding (4 screens), navigation tabs (`Home | Schedule | BARS | Map | Profile`), and the privacy policy screen. Remaining dashboard, schedule, and BARS body text stays in Russian; full RU / EN localization is planned for `v1.1`.
+* Full RU / EN localization across shared screens (`res_strings_cmp`, 15 XML pairs) with runtime switching in Profile, zero Cyrillic in English resources, and automated `CmpLocalizationParityTest` verification.
 * Tabular numerals (`tnum`) for times, dates, group numbers, and grades; WCAG 2.1 AA contrast compliance.
 * Android home screen widget (Jetpack Glance) and adaptive layouts for tablets and foldable devices.
 
@@ -45,26 +45,29 @@
 * 7-day view including Sunday; toggle between Day and Week modes.
 * Teacher mode: workload summary, online class links, co-lecturers, and direct navigation to student group schedules.
 * Non-destructive preview of another group's or teacher's schedule without overwriting the primary timetable.
+* Live class countdown timer (`tnum`) and direct links from class details to room schedules and building free rooms.
+* One-tap lecturer email copy from class details (`ts.mpei.ru`) and employee schedules with Snackbar feedback and `Copy -> Check` icon swap.
 * Free room search and schedule lookup for any selected auditorium.
 * Schedule export to `.ics` (RFC 5545) via the system Share Sheet.
-* Local caching and background change checks (WorkManager on Android, `BGTaskScheduler` on iOS).
+* Local caching and background change checks (WorkManager on Android, `BGTaskScheduler` on iOS), plus hardened Glance widget and notifications (loop guard, `FLAG_IMMUTABLE`, `POST_NOTIFICATIONS`, no schedule names in logs).
 
 ### Notes
-* Multi-note system attached directly to academic classes.
+* Multi-note system attached directly to academic classes with pinning (`isPinned`), interactive checklists with `done/total` (`tnum`) progress, and Dashboard / class-card sync.
 * Automatic data migration from an existing Room database (`mpeix.db`).
 
 ### Offline Campus Map
 * Custom Compose Multiplatform raster tile renderer (OpenStreetMap, Esri) in `:ui_map` and `:feature_map_shared`, with no `osmdroid` dependency and no paid API keys.
 * **80 MB** disk LRU cache and Lefortovo campus tile prefetching.
-* Marker clustering and callouts adapted for Soft Dark and OLED True Black themes.
+* Marker clustering and callouts adapted for Soft Dark and OLED True Black themes, with a building free-rooms button and `buildingOid` fallback.
 * Optional on-device GPS location dot (requested only on user tap) and coordinate handoff to external navigation apps.
 
 ### MPEI BARS Ecosystem
-* Native **LKS** (Student portal): grades, GPA summary ring, and attendance section.
+* Native **LKS** (Student portal): compact collapsible rating header on Marks, target-grade KM calculator, credit-unit-weighted GPA summary ring, search/sort/debt/retake badges, attendance analytics, and offline snapshot timestamp.
+* Proportional tab bar (`Attendance` never truncates), Key icon on the password field, and links from disciplines to lecturer schedules and discipline notes.
 * Authentication with two-factor verification (2FA).
 * Role switching and workspace access for `LKP`, `LKG`, `LKPOD`, and `GEK` portals.
 * Isolated WebView for `https://bars.mpei.ru` with a built-in mobile grade input keypad.
-* Public staff directory and consultation schedules.
+* Public staff directory and consultation schedules with one-tap email copy (Snackbar feedback and `Copy -> Check` icon swap).
 * Native QR attendance check-in: QR scanner and pure-Kotlin QR generator (ISO/IEC 18004).
 
 ---

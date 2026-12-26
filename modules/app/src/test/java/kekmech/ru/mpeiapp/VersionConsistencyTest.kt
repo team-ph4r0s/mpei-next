@@ -13,7 +13,7 @@ class VersionConsistencyTest : StringSpec({
 
     val repoRoot = resolveRepoRoot()
 
-    "app build gradle declares version 1 0 0 and versionCode 100" {
+    "app build gradle declares version 1 1 0 and versionCode 110" {
         val text = stripFullLineComments(readManifest(repoRoot, APP_BUILD_GRADLE_PATH), "//")
         val versionName = normalizeVersion(
             extractRequired(text, ANDROID_VERSION_NAME_REGEX, "versionName", APP_BUILD_GRADLE_PATH),
@@ -28,7 +28,7 @@ class VersionConsistencyTest : StringSpec({
         }
     }
 
-    "ios project yml declares MARKETING_VERSION 1 0 0 and CURRENT_PROJECT_VERSION 100" {
+    "ios project yml declares MARKETING_VERSION 1 1 0 and CURRENT_PROJECT_VERSION 110" {
         val text = stripFullLineComments(readManifest(repoRoot, IOS_PROJECT_YML_PATH), "#")
         val marketingVersion = normalizeVersion(
             extractRequired(text, IOS_MARKETING_VERSION_REGEX, "MARKETING_VERSION", IOS_PROJECT_YML_PATH),
@@ -48,7 +48,7 @@ class VersionConsistencyTest : StringSpec({
         }
     }
 
-    "IosAppGraph declares APP_VERSION 1 0 0" {
+    "IosAppGraph declares APP_VERSION 1 1 0" {
         val text = stripFullLineComments(readManifest(repoRoot, IOS_APP_GRAPH_PATH), "//")
         val appVersion = normalizeVersion(
             extractRequired(text, APP_VERSION_CONST_REGEX, "APP_VERSION", IOS_APP_GRAPH_PATH),
@@ -59,7 +59,7 @@ class VersionConsistencyTest : StringSpec({
         }
     }
 
-    "AndroidAppGraph declares APP_VERSION 1 0 0" {
+    "AndroidAppGraph declares APP_VERSION 1 1 0" {
         val text = stripFullLineComments(readManifest(repoRoot, ANDROID_APP_GRAPH_PATH), "//")
         val appVersion = normalizeVersion(
             extractRequired(text, APP_VERSION_CONST_REGEX, "APP_VERSION", ANDROID_APP_GRAPH_PATH),
@@ -119,8 +119,8 @@ class VersionConsistencyTest : StringSpec({
         const val IOS_APP_GRAPH_PATH = "modules/shared/src/iosMain/kotlin/kekmech/ru/shared/IosAppGraph.kt"
         const val ANDROID_APP_GRAPH_PATH = "modules/app/src/main/kotlin/kekmech/ru/mpeiapp/AndroidAppGraph.kt"
 
-        const val EXPECTED_VERSION_NAME = "1.0.0"
-        const val EXPECTED_BUILD_CODE = "100"
+        const val EXPECTED_VERSION_NAME = "1.1.0"
+        const val EXPECTED_BUILD_CODE = "110"
 
         val ANDROID_VERSION_NAME_REGEX = Regex(
             pattern = """^\s*versionName\s*(?:=\s*)?["']([^"']+)["']""",

@@ -1,4 +1,4 @@
-# MPEI.Hub v1.0.0 Architecture
+# MPEI.Hub v1.1.0 Architecture
 
 Concise engineering reference for the Compose Multiplatform (`Android` + `iOS`) architecture of MPEI.Hub (`ru.mpei.hub`).
 
@@ -89,11 +89,17 @@ flowchart TD
   - `AppNavigator` wraps the pure-Kotlin immutable `AppNavigatorState` with five root tabs (`HOME`, `SCHEDULE`, `BARS`, `MAP`, `PROFILE`) and independent per-tab back stacks.
   - `DeepLinkRouter` parses `mpeihub://` and `mpeix://` URIs into `AppRoute` values with strict input validation (`MAX_URI_LENGTH = 2048`, rejects control characters, userinfo, ports, backslashes, `..`, and invalid percent-encoding).
   - Shared screens include `CmpOnboardingScreen`, `DashboardScreen`, `ScheduleScreen`, `FreeAuditoriumsScreen`, `AuditoriumScheduleScreen`, `BarsScreen`, `BarsWorkspaceHubScreen`, `BarsPortalScreen`, `BarsDirectoryScreen`, `EmployeeSchedulesScreen`, `QrScannerScreen`, `QrPresenterScreen`, `NotesScreen`, `FavoritesScreen`, `GlobalSearchScreen`, `SettingsScreen`, and `AboutPrivacyScreen`.
+  - Every Kotlin file across `modules/shared/src/commonMain` and `modules/ui/map/src/commonMain` is under 800 lines; larger screens are decomposed into focused files: `App`/`AppRouteContent`, `BarsMarksTab`/`BarsMarksControls`, `BarsAttendanceTab`/`BarsAttendanceCards`, `BarsSummaryTab`/`BarsSummaryHero`/`BarsSummaryCards`, `CmpOnboardingScreen`/`OnboardingIllustrations`/`OnboardingPages`/`OnboardingSetupPage`, `DashboardScreen`/`DashboardCards`, `ScheduleScreen`/`ScheduleDayContent`, `ClassDetailSheet`/`ClassDetailSections`, `FreeAuditoriumsScreen`/`FreeAuditoriumsList`, `GlobalSearchScreen`/`GlobalSearchResults`, `AboutPrivacyScreen`/`AboutPrivacyContent`, and `NotesScreen`/`NotesChecklistComponents`.
+- **Shared domain helpers & resilience**:
+  - `:feature_schedule_shared` includes the pure `ClassCountdown` helper (`computeClassCountdown`, `formatCountdownMinutes` in `ClassCountdown.kt`) for live class start/end countdowns.
+  - `:feature_map_shared` uses `MapMarkersRepository.enrichBuildingOids` to fill missing (`null`) `buildingOid` values from bundled `markers.json` keyed by `uid` without overwriting existing non-null OIDs.
+  - `:feature_notes_shared` implements the Notes 2.0 backward-compatible schema (`Note.isPinned`, `Note.completed`, `Note.updatedAtMs`, `NoteChecklistItem`) with `NotesController` v2 CRUD (`togglePinned`, `addChecklistItem`, `toggleChecklistItem`, `removeChecklistItem`, `addNoteWithChecklist`, `updateNoteWithChecklist`, `restoreNote`, `search`).
 - **Shared UI & resources**:
   - `:shared` directly consumes `:ui_theme`, `:ui_icons`, `:ui_kit_buttons`, `:ui_kit_navigationbar`, `:ui_kit_topappbar`, `:ui_kit_switch`, `:ui_kit_segmented`, `:ui_shimmer`, `:ui_map`, and `:res_strings_cmp`.
+  - `:res_strings_cmp` maintains 100% RU/EN localization parity across 15 XML pairs (`values/` and `values-en/`), enforced by `CmpLocalizationParityTest` (`modules/app/src/test/java/kekmech/ru/mpeiapp/CmpLocalizationParityTest.kt`).
   - Additional repository UI kit modules `:ui_kit_dialogs`, `:ui_kit_lists`, and `:ui_kit_demo` live under `modules/ui/kit/`.
 - **Retained Android bridges** (upgrade compatibility and OS-specific surfaces):
-  - `ScheduleGlanceWidget` (`modules/feature/schedule/impl/src/main/kotlin/kekmech/ru/feature_schedule_impl/presentation/widget/ScheduleGlanceWidget.kt`): Jetpack Glance home-screen widget.
+  - `ScheduleGlanceWidget` (`modules/feature/schedule/impl/src/main/kotlin/kekmech/ru/feature_schedule_impl/presentation/widget/ScheduleGlanceWidget.kt`): Jetpack Glance home-screen widget. Updates triggered from `ScheduleRepositoryImpl` are guarded to `weekOffset == 0` for the selected schedule, skipped when `previous == schedule`, and rate-limited with a 10 s atomic cooldown (`WIDGET_UPDATE_COOLDOWN_MS = 10_000L`) to prevent refresh loops.
   - `ScheduleChangeWorker` (`modules/feature/schedule/impl/src/main/kotlin/kekmech/ru/feature_schedule_impl/notifications/ScheduleChangeWorker.kt`): WorkManager `CoroutineWorker` for periodic schedule change checks.
   - `RoomNotesMigrationBridge` (`modules/feature/notes/impl/src/main/kotlin/kekmech/ru/feature_notes_impl/data/database/RoomNotesMigrationBridge.kt`): pure-Kotlin converter from legacy Room `NormalNote` rows (`mpeix.db`) into `NotesStore` JSON (`mpeix_notes:` schema).
   - `EncryptedBarsAccountStore` (`modules/feature/bars/impl/src/main/kotlin/kekmech/ru/feature_bars_impl/data/repository/EncryptedBarsAccountStore.kt`): legacy Android Keystore AES-256-GCM store binding preference keys as GCM AAD, retained for upgrade compatibility and synchronous wipe on logout/expiry via `commit()`.
@@ -155,7 +161,7 @@ MPEI.Hub operates no developer backend servers, databases, analytics pipelines, 
 | --- | --- | --- | --- | --- |
 | `TileCacheIndex` + `DiskTileCache` | `:ui_map` | Filesystem (`mpei_tiles/`, `index.tsv`) | Default `DEFAULT_DISK_TILE_CACHE_BYTES = 80 MiB` (`80L * 1024L * 1024L`) LRU byte-size index; filenames hashed with 64-bit FNV-1a (`[0-9a-f]{16}.tile`) to prevent path traversal | Non-personal map data; bounded by LRU eviction or explicit `clear()` |
 | `ScheduleCache` | `:feature_schedule_shared` | `KeyValueStore` | Selected schedule (`mpeix_schedule_selected`) plus up to `MAX_WEEKS = 12` indexed weeks (`mpeix_schedule_week:<type>:<name>:<monday>`, index `mpeix_schedule_weeks_index`) | Public timetable data; retained offline until replaced or cleared via `clearWeeks()` / `clearSelected()` |
-| `NotesStore` | `:feature_notes_shared` | `KeyValueStore` | Per-schedule JSON list (`mpeix_notes:<name>`) with monotonic counter (`mpeix_notes_last_id`) | Local user-owned notes; deleted per note or cleared with app data |
+| `NotesStore` | `:feature_notes_shared` | `KeyValueStore` | Per-schedule JSON list (`mpeix_notes:<name>`) with monotonic counter (`mpeix_notes_last_id`); backward-compatible Notes 2.0 schema (`Note.isPinned`, `NoteChecklistItem`, `ignoreUnknownKeys = true`) and `NotesController` v2 CRUD | Local user-owned notes; deleted per note or cleared with app data |
 | `BarsSnapshotCache` | `:feature_bars_shared` | Interface (`InMemoryBarsSnapshotCache` default) | Holds latest `BarsSnapshot` (`BarsUiState.Content` + active `BarsRole`) for offline viewing | Must call `clear()` on sign-out or session expiry to wipe personal BARS data per 152-FZ minimization |
 
 Legacy Android `EncryptedBarsAccountStore` (`:feature_bars_impl`) likewise wipes stored profiles, cached disciplines, and metadata synchronously using `SharedPreferences.Editor.commit()` on logout or session expiration to prevent resurrection races.

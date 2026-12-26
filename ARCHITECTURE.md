@@ -121,6 +121,16 @@
 **Архитектурный инвариант:** Ресурсные модули НЕ МОГУТ иметь никаких зависимостей. Также они НЕ МОГУТ
 иметь никакого исходного кода.
 
+### Общий слой Compose Multiplatform (`v1.1.0`)
+
+Подробная схема слоёв, `expect`/`actual`-контракты и границы безопасности описаны в [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Ключевые изменения версии `v1.1.0`:
+
+- **Декомпозиция общих CMP-экранов**: все файлы в `modules/shared/src/commonMain` и `modules/ui/map/src/commonMain` укладываются в лимит `< 800` строк (`App`/`AppRouteContent`, `BarsMarksTab`/`BarsMarksControls`, `BarsAttendanceTab`/`BarsAttendanceCards`, `BarsSummaryTab`/`BarsSummaryHero`/`BarsSummaryCards`, `CmpOnboardingScreen`/`OnboardingIllustrations`/`OnboardingPages`/`OnboardingSetupPage`, `DashboardScreen`/`DashboardCards`, `ScheduleScreen`/`ScheduleDayContent`, `ClassDetailSheet`/`ClassDetailSections`, `FreeAuditoriumsScreen`/`FreeAuditoriumsList`, `GlobalSearchScreen`/`GlobalSearchResults`, `AboutPrivacyScreen`/`AboutPrivacyContent`, `NotesScreen`/`NotesChecklistComponents`).
+- **Локализация `:res_strings_cmp`**: 100% паритет RU/EN по 15 парам XML-файлов (`values/` и `values-en/`), проверяется тестом `CmpLocalizationParityTest`.
+- **Заметки 2.0 (`:feature_notes_shared`)**: обратно-совместимая схема (`Note.isPinned`, `NoteChecklistItem`, `ignoreUnknownKeys = true`) и CRUD v2 в `NotesController`.
+- **Расчёт времени до пары (`:feature_schedule_shared`)**: чистый helper `ClassCountdown` (`computeClassCountdown`, `formatCountdownMinutes`).
+- **Отказоустойчивость данных**: `MapMarkersRepository.enrichBuildingOids` подставляет отсутствующие `buildingOid` из встроенного `markers.json`, а `ScheduleRepositoryImpl` ограничивает обновления виджета (`weekOffset == 0`, проверка diff и кулдаун 10 с).
+
 ## Вещи, которые стоит знать
 
 ### Контуры бекенда
