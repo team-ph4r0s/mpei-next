@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_schedule_shared.Classes
 import kekmech.ru.feature_schedule_shared.ClassesType
@@ -31,7 +33,7 @@ import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_theme.theme.MpeixTheme
 
 private val HorizontalPadding = 16.dp
-private val ChipSpacing = 8.dp
+private val ChipSpacing = 6.dp
 private val ChipCornerRadius = 8.dp
 private val ChipBorderWidth = 1.dp
 private val ResetIconSize = 16.dp
@@ -125,6 +127,7 @@ public fun ScheduleFilterBar(
             val selected = filter.option == option
             ScheduleChip(
                 label = option.label(),
+                accessibilityLabel = option.accessibilityLabel(),
                 selected = selected,
                 selectedContainerColor = palette.primaryContainer,
                 selectedLabelColor = palette.onPrimaryContainer,
@@ -175,6 +178,7 @@ private fun ScheduleChip(
     selectedContainerColor: Color,
     selectedLabelColor: Color,
     onClick: () -> Unit,
+    accessibilityLabel: String? = null,
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
@@ -187,6 +191,13 @@ private fun ScheduleChip(
                 text = label,
                 style = typography.labelBig,
                 maxLines = 1,
+                modifier = if (accessibilityLabel != null) {
+                    Modifier.clearAndSetSemantics {
+                        contentDescription = accessibilityLabel
+                    }
+                } else {
+                    Modifier
+                },
             )
         },
         shape = RoundedCornerShape(ChipCornerRadius),
@@ -270,9 +281,15 @@ private fun ClassFilterOption.label(): String =
         ClassFilterOption.ALL -> "Все"
         ClassFilterOption.LECTURE -> "Лекции"
         ClassFilterOption.PRACTICE -> "Практики"
-        ClassFilterOption.LAB -> "Лабораторные"
+        ClassFilterOption.LAB -> "Лаб."
         ClassFilterOption.EXAM -> "Экзамены"
         ClassFilterOption.ONLINE -> "Онлайн"
+    }
+
+private fun ClassFilterOption.accessibilityLabel(): String? =
+    when (this) {
+        ClassFilterOption.LAB -> "Лабораторные"
+        else -> null
     }
 
 private fun subGroupLabel(subGroup: String): String {

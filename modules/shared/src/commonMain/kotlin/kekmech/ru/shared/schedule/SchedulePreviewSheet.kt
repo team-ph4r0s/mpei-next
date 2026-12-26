@@ -91,6 +91,10 @@ private const val OfflineBorderAlpha = 0.35f
 private const val SetPrimaryLabel = "Выбрать основным"
 private const val AddFavoriteLabel = "В избранное"
 private const val InFavoritesLabel = "В избранном"
+private const val PreviewErrorNotFoundMessage =
+    "Расписание не найдено в базе МЭИ. Проверьте название группы или фамилию."
+private const val PreviewErrorGenericMessage =
+    "Не удалось загрузить расписание. Проверьте подключение к сети."
 
 @Immutable
 private sealed interface PreviewLoadState {
@@ -458,8 +462,7 @@ private fun PreviewErrorContent(
     val palette = MpeixTheme.palette
     MpeiErrorState(
         title = "Не удалось загрузить расписание",
-        message = message?.takeIf { it.isNotBlank() }
-            ?: "Проверьте подключение к сети и повторите попытку.",
+        message = formatPreviewErrorMessage(message),
         retryLabel = "Повторить",
         onRetry = onRetry,
         icon = {
@@ -611,6 +614,15 @@ private fun PreviewActionFooter(
 private fun scheduleTypeLabel(type: ScheduleType): String = when (type) {
     ScheduleType.GROUP -> "Группа"
     ScheduleType.PERSON -> "Преподаватель"
+}
+
+private fun formatPreviewErrorMessage(rawMessage: String?): String {
+    val normalized = rawMessage?.trim().orEmpty()
+    return if (normalized.contains("not found", ignoreCase = true)) {
+        PreviewErrorNotFoundMessage
+    } else {
+        PreviewErrorGenericMessage
+    }
 }
 
 private fun weekLabel(week: Week?, weekOffset: Int): String {

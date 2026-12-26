@@ -348,20 +348,65 @@ public class FreeAuditoriumsController(
     private fun resolveDefaultBuilding(buildings: List<Building>): Building? =
         initialBuildingOid?.let { targetOid ->
             buildings.firstOrNull { it.oid == targetOid }
-        } ?: buildings.firstOrNull { it.supportsFreeAuditoriums }
+        } ?: buildings.firstOrNull()
 
     private fun sortBuildings(buildings: List<Building>): List<Building> =
         buildings.sortedWith(
-            compareByDescending<Building> { it.supportsFreeAuditoriums }
+            compareBy<Building> { mainBuildingRank(it) }
+                .thenBy { buildingSortLabel(it).lowercase() }
                 .thenBy { it.name.lowercase() }
                 .thenBy { it.abbr.lowercase() }
                 .thenBy { it.oid },
         )
+
+    private fun buildingSortLabel(building: Building): String =
+        building.abbr.ifBlank { building.name }.trim()
+
+    private fun mainBuildingRank(building: Building): Int {
+        val raw = buildingSortLabel(building)
+        if (raw.isEmpty()) return Int.MAX_VALUE
+        val candidate = normalizeBuildingCode(raw)
+        val exactIndex = MAIN_BUILDING_ORDER.indexOf(candidate)
+        if (exactIndex >= 0) return exactIndex
+        val prefixIndex = MAIN_BUILDING_ORDER.indexOfFirst { code ->
+            matchesMainBuildingPrefix(candidate, code)
+        }
+        return if (prefixIndex >= 0) prefixIndex else Int.MAX_VALUE
+    }
+
+    private fun normalizeBuildingCode(label: String): String {
+        val upper = label.trim().uppercase()
+        val stripped = BUILDING_PREFIXES.firstOrNull { upper.startsWith(it) }
+            ?.let { upper.removePrefix(it).trim() }
+            ?: upper
+        return if (stripped.length == SHORT_DOTTED_CODE_LENGTH && stripped[1] == '.') {
+            stripped.substring(0, 1)
+        } else {
+            stripped
+        }
+    }
+
+    private fun matchesMainBuildingPrefix(candidate: String, code: String): Boolean {
+        if (!candidate.startsWith(code) || candidate.length <= code.length) return false
+        return candidate[code.length] in MAIN_BUILDING_DELIMITERS
+    }
 
     private fun describeError(@Suppress("UNUSED_PARAMETER") error: Exception): String =
         ERROR_LOAD_FAILED
 
     private companion object {
         const val ERROR_LOAD_FAILED = "Не удалось загрузить данные. Проверьте подключение к интернету"
+        const val SHORT_DOTTED_CODE_LENGTH = 2
+        val MAIN_BUILDING_ORDER: List<String> = listOf(
+            "А", "Б", "В", "Г", "Д", "Е", "Ж", "З", "И", "К", "Л", "М", "Н", "С", "Т", "Х", "Э",
+        )
+        val BUILDING_PREFIXES: List<String> = listOf(
+            "УЧЕБНЫЙ КОРПУС ",
+            "КОРПУС ",
+            "КОРП. ",
+            "КОРП ",
+            "К. ",
+        )
+        val MAIN_BUILDING_DELIMITERS: Set<Char> = setOf(' ', '-', '\u2013', '\u2014', '/', '(')
     }
 }

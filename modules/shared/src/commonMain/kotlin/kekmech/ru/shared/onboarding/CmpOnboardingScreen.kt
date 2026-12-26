@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -115,6 +117,7 @@ private val HairlineWidth = 1.dp
 private val MinTouchTarget = 48.dp
 private val LanguagePillMinHeight = 32.dp
 private val TimeColumnMinWidth = 42.dp
+private val ToolPreviewTileMinHeight = 64.dp
 
 /**
  * Four-page Compose Multiplatform onboarding flow for MPEI.Hub:
@@ -1860,13 +1863,17 @@ private fun QuickToolsPreviewGrid(isEnglish: Boolean) {
     ) {
         tools.chunked(2).forEach { pair ->
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 pair.forEach { tool ->
                     Row(
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = ToolPreviewTileMinHeight)
                             .clip(InnerBlockShape)
                             .background(palette.surface)
                             .border(HairlineWidth, palette.outline, InnerBlockShape)

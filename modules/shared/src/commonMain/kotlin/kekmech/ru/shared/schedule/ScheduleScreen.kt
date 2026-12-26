@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -404,8 +405,16 @@ private fun WeekView(
     var viewMode by remember { mutableStateOf(ScheduleViewMode.DAY) }
     var filter by remember(state.selected) { mutableStateOf(ScheduleFilter()) }
 
+    val today = remember { moscowDate() }
     val schedule = state.schedule
     val currentWeek = schedule?.weeks?.firstOrNull()
+    var selectedDayIndex by rememberSaveable(
+        state.selected.type.name,
+        state.selected.name,
+        currentWeek?.firstDayOfWeek?.toString(),
+    ) {
+        mutableIntStateOf(currentWeek?.let { initialDayIndex(it, today) } ?: 0)
+    }
     val subGroups = remember(currentWeek) {
         currentWeek?.let { availableSubGroups(it) }.orEmpty()
     }
@@ -556,6 +565,9 @@ private fun WeekView(
                 }
                 viewMode == ScheduleViewMode.DAY -> DaysList(
                     week = currentWeek,
+                    today = today,
+                    selectedDayIndex = selectedDayIndex,
+                    onSelectDay = { selectedDayIndex = it },
                     filter = filter,
                     notes = noteList,
                     workloadSummary = workloadSummary,
@@ -756,6 +768,9 @@ private fun OfflineBanner(modifier: Modifier = Modifier) {
 @Composable
 private fun DaysList(
     week: Week,
+    today: LocalDate,
+    selectedDayIndex: Int,
+    onSelectDay: (Int) -> Unit,
     filter: ScheduleFilter,
     notes: List<Note>,
     workloadSummary: WeeklyWorkloadSummary?,
@@ -765,8 +780,7 @@ private fun DaysList(
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
-    val today = remember { moscowDate() }
-    var selected by remember(week.firstDayOfWeek) { mutableIntStateOf(initialDayIndex(week, today)) }
+    val selected = if (week.days.isEmpty()) 0 else selectedDayIndex.coerceIn(0, week.days.lastIndex)
     val day = week.days.getOrNull(selected)
 
     if (day == null) {
@@ -795,7 +809,7 @@ private fun DaysList(
     val isFilteredOut = day.classes.isNotEmpty() && visibleClasses.isEmpty()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        DaySelector(week, today, selected, onSelect = { selected = it })
+        DaySelector(week, today, selected, onSelect = onSelectDay)
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()

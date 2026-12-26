@@ -109,8 +109,7 @@ private const val DISMISS_ERROR_DESCRIPTION = "Скрыть ошибку"
 private const val PREVIEW_CAPTION = "Наведите камеру на QR-код посещаемости"
 private const val FALLBACK_TITLE = "Камера недоступна — вставьте ссылку вручную"
 private const val FALLBACK_MESSAGE =
-    "На этом устройстве или в симуляторе нет доступа к камере. " +
-        "Проверьте разрешение или используйте поле ввода ниже."
+    "Сканирование камерой недоступно на этом устройстве. Вставьте ссылку БАРС в поле ниже."
 private const val MANUAL_SECTION_TITLE = "Ввести ссылку вручную"
 private const val URL_PLACEHOLDER = "https://bars.mpei.ru/..."
 private const val OPEN_BUTTON_LABEL = "Открыть"

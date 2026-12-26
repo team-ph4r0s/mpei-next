@@ -50,6 +50,7 @@ import kekmech.ru.feature_notes_shared.Note
 import kekmech.ru.feature_notes_shared.NotesController
 import kekmech.ru.feature_schedule_shared.Classes
 import kekmech.ru.feature_schedule_shared.ClassesType
+import kekmech.ru.feature_schedule_shared.expandMpeiGroups
 import kekmech.ru.shared.typeTitle
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_kit_buttons.MpeiGhostButton
@@ -86,6 +87,8 @@ private const val SpaceCode = 0x20
 private const val DelCode = 0x7F
 private const val NotePreviewMaxLines = 2
 private const val NotesButtonLabel = "Заметки"
+private const val OpenNotesActionLabel = "Открыть"
+private const val AddNoteActionLabel = "Добавить"
 private const val BarsButtonLabel = "Открыть в БАРС"
 private const val DefaultClassTypeLabel = "Занятие"
 
@@ -632,7 +635,7 @@ private fun NotesSummarySection(
                         overflow = TextOverflow.Ellipsis,
                     )
                     MpeiGhostButton(
-                        text = NotesButtonLabel,
+                        text = if (noteCount > 0) OpenNotesActionLabel else AddNoteActionLabel,
                         onClick = onOpenNotes,
                     )
                 }
@@ -754,15 +757,10 @@ private fun PreviewChip(
 
 private fun extractGroups(classes: Classes): List<String> {
     val fromList = classes.groupList
-        .map(String::trim)
-        .filter(String::isNotEmpty)
+        .flatMap(::expandMpeiGroups)
         .distinct()
     if (fromList.isNotEmpty()) return fromList
-    return classes.groups
-        .split(',', ';')
-        .map(String::trim)
-        .filter(String::isNotEmpty)
-        .distinct()
+    return expandMpeiGroups(classes.groups)
 }
 
 private fun extractLecturerMeta(classes: Classes): String? =
