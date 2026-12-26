@@ -9,6 +9,7 @@
 
 # Ktor
 -dontwarn java.lang.management.**
+-dontwarn com.sun.nio.file.SensitivityWatchEventModifier
 -keep class java.lang.management.ManagementFactory { *; }
 -keep class java.lang.management.RuntimeMXBean { *; }
 -keep class io.ktor.** { *; }
