@@ -108,6 +108,8 @@ internal fun ContentView(
     onSignOut: () -> Unit,
     onOpenQrScanner: () -> Unit = {},
     onOpenPortalServices: () -> Unit = NoPortalServicesAction,
+    onOpenTeacherSchedule: (String) -> Unit = {},
+    onOpenDisciplineNotes: (String) -> Unit = {},
 ) {
     val palette = MpeixTheme.palette
     var showSignOutDialog by remember { mutableStateOf(false) }
@@ -188,6 +190,8 @@ internal fun ContentView(
             when (state.tab) {
                 BarsTab.MARKS -> BarsMarksTab(
                     state = state,
+                    onOpenTeacherSchedule = onOpenTeacherSchedule,
+                    onOpenDisciplineNotes = onOpenDisciplineNotes,
                     modifier = Modifier.fillMaxSize(),
                 )
                 BarsTab.SUMMARY -> BarsSummaryTab(
@@ -197,6 +201,8 @@ internal fun ContentView(
                 BarsTab.ATTENDANCE -> BarsAttendanceTab(
                     state = state,
                     onOpenQrScanner = onOpenQrScanner,
+                    onOpenTeacherSchedule = onOpenTeacherSchedule,
+                    onOpenDisciplineNotes = onOpenDisciplineNotes,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -120,6 +121,10 @@ private val MarksForecastSpacing = 8.dp
 private val MarksForecastChipCornerRadius = 8.dp
 private val MarksForecastChipHorizontalPadding = 8.dp
 private val MarksForecastChipVerticalPadding = 4.dp
+private val ActionChipHorizontalPadding = 12.dp
+private val ActionChipVerticalPadding = 8.dp
+private val ActionChipIconSpacing = 6.dp
+private val ActionChipIconSize = 16.dp
 
 private const val MarksMinSearchDisciplines = 3
 private const val MarksOledChipBorderAlpha = 0.5f
@@ -138,6 +143,8 @@ private const val MarksForecastTitle = "Прогноз оценки"
 private const val MarksForecastAchievedLabel = "Достигнуто"
 private const val MarksDebtBadgeLabel = "Долг"
 private const val MarksRetakeBadgeLabel = "Пересдача"
+private const val ActionTeacherScheduleLabel = "Расписание преподавателя"
+private const val ActionDisciplineNotesLabel = "Заметки по предмету"
 
 private enum class MarksFilterMode(val label: String) {
     ORDER(MarksFilterOrderLabel),
@@ -189,6 +196,8 @@ private data class MarkColors(
 @Composable
 public fun BarsMarksTab(
     state: BarsUiState.Content,
+    onOpenTeacherSchedule: (String) -> Unit = {},
+    onOpenDisciplineNotes: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var expandedKeys by remember(state.semesterId) { mutableStateOf(emptySet<String>()) }
@@ -266,6 +275,8 @@ public fun BarsMarksTab(
                             expandedKeys + item.key
                         }
                     },
+                    onOpenTeacherSchedule = onOpenTeacherSchedule,
+                    onOpenDisciplineNotes = onOpenDisciplineNotes,
                     modifier = Modifier.padding(horizontal = ScreenPadding),
                 )
             }
@@ -519,6 +530,8 @@ private fun DisciplineCard(
     discipline: BarsDiscipline,
     expanded: Boolean,
     onToggle: () -> Unit,
+    onOpenTeacherSchedule: (String) -> Unit,
+    onOpenDisciplineNotes: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = MpeixTheme.palette
@@ -547,7 +560,11 @@ private fun DisciplineCard(
                     thickness = DividerThickness,
                     color = palette.outline,
                 )
-                DisciplineExpandedBody(discipline = discipline)
+                DisciplineExpandedBody(
+                    discipline = discipline,
+                    onOpenTeacherSchedule = onOpenTeacherSchedule,
+                    onOpenDisciplineNotes = onOpenDisciplineNotes,
+                )
             }
         }
     }
@@ -639,6 +656,8 @@ private fun DisciplineHeader(
 @Composable
 private fun DisciplineExpandedBody(
     discipline: BarsDiscipline,
+    onOpenTeacherSchedule: (String) -> Unit,
+    onOpenDisciplineNotes: (String) -> Unit,
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
@@ -697,6 +716,31 @@ private fun DisciplineExpandedBody(
             TargetGradeCard(forecast = forecast)
         }
 
+        val teacherName = discipline.person.trim().takeIf { it.isNotEmpty() }
+        val disciplineName = discipline.name.trim().takeIf { it.isNotEmpty() }
+        if (teacherName != null || disciplineName != null) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(MarksChipSpacing),
+                verticalArrangement = Arrangement.spacedBy(MarksChipSpacing),
+            ) {
+                if (teacherName != null) {
+                    DisciplineActionChip(
+                        label = ActionTeacherScheduleLabel,
+                        icon = MpeiIcons.Calendar,
+                        onClick = { onOpenTeacherSchedule(teacherName) },
+                    )
+                }
+                if (disciplineName != null) {
+                    DisciplineActionChip(
+                        label = ActionDisciplineNotesLabel,
+                        icon = MpeiIcons.Note,
+                        onClick = { onOpenDisciplineNotes(disciplineName) },
+                    )
+                }
+            }
+        }
+
         val allRows = controlRows + extraSummaryRows
         if (allRows.isEmpty()) {
             Text(
@@ -716,6 +760,49 @@ private fun DisciplineExpandedBody(
                     ActivityProgressRow(activity = activity)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DisciplineActionChip(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    val palette = MpeixTheme.palette
+    val typography = MpeixTheme.typography
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = MarksMinTouchTarget),
+        shape = RoundedCornerShape(MarksChipCornerRadius),
+        color = if (palette.isOled) palette.surface else palette.surfacePlus1,
+        contentColor = palette.content,
+        border = BorderStroke(CardBorderWidth, palette.outline),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = ActionChipHorizontalPadding,
+                vertical = ActionChipVerticalPadding,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(ActionChipIconSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(ActionChipIconSize),
+            )
+            Text(
+                text = label,
+                style = typography.labelBig,
+                color = palette.content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

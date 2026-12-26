@@ -389,6 +389,12 @@ public fun App(
                                 onOpenDirectory = { navigator.push(AppRoute.BarsDirectory) },
                                 onOpenQrScanner = { navigator.push(AppRoute.QrScanner) },
                                 onOpenQrPresenter = { navigator.push(AppRoute.QrPresenter) },
+                                onOpenTeacherSchedule = { teacherName ->
+                                    navigator.push(AppRoute.SchedulePreview(name = teacherName, type = "person"))
+                                },
+                                onOpenDisciplineNotes = { disciplineName ->
+                                    navigator.push(AppRoute.NotesFiltered(initialQuery = disciplineName))
+                                },
                                 onBackFromProfile = { navigator.handleBack() },
                             )
                         }
@@ -399,6 +405,17 @@ public fun App(
                             NotesRouteScreen(
                                 notes = notes,
                                 scheduleName = selected?.name,
+                                onBack = { navigator.pop() },
+                            )
+                        }
+                        is AppRoute.NotesFiltered -> SwipeBackContainer(
+                            enabled = true,
+                            onBack = { navigator.pop() },
+                        ) {
+                            NotesRouteScreen(
+                                notes = notes,
+                                scheduleName = selected?.name,
+                                initialQuery = route.initialQuery,
                                 onBack = { navigator.pop() },
                             )
                         }
@@ -719,6 +736,8 @@ private fun RootTabContent(
     onOpenDirectory: () -> Unit,
     onOpenQrScanner: () -> Unit,
     onOpenQrPresenter: () -> Unit,
+    onOpenTeacherSchedule: (String) -> Unit,
+    onOpenDisciplineNotes: (String) -> Unit,
     onBackFromProfile: () -> Unit,
 ) {
     when (tab) {
@@ -756,6 +775,8 @@ private fun RootTabContent(
             onOpenDirectory = onOpenDirectory,
             onOpenQrScanner = onOpenQrScanner,
             onOpenQrPresenter = onOpenQrPresenter,
+            onOpenTeacherSchedule = onOpenTeacherSchedule,
+            onOpenDisciplineNotes = onOpenDisciplineNotes,
         )
         RootTab.MAP -> MapScreen(
             controller = mapController,
@@ -790,6 +811,7 @@ private fun NotesRouteScreen(
     notes: NotesController,
     scheduleName: String?,
     onBack: () -> Unit,
+    initialQuery: String = "",
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -805,6 +827,7 @@ private fun NotesRouteScreen(
             NotesScreen(
                 controller = notes,
                 scheduleName = scheduleName,
+                initialQuery = initialQuery,
             )
         }
     }

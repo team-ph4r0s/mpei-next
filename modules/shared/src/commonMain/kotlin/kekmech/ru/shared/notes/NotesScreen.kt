@@ -104,16 +104,20 @@ private const val EditorMaxLines = 8
  */
 @OptIn(ExperimentalTime::class)
 @Composable
-public fun NotesScreen(controller: NotesController, scheduleName: String?) {
+public fun NotesScreen(
+    controller: NotesController,
+    scheduleName: String?,
+    initialQuery: String = "",
+) {
     val notes by controller.notes.collectAsState()
     val palette = MpeixTheme.palette
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    var query by remember(scheduleName) { mutableStateOf("") }
+    var searchQuery by remember(scheduleName, initialQuery) { mutableStateOf(initialQuery) }
     var editing by remember(scheduleName) { mutableStateOf<Note?>(null) }
 
     val today = remember { moscowDate() }
-    val trimmedQuery = query.trim()
+    val trimmedQuery = searchQuery.trim()
     val filteredNotes = remember(notes, trimmedQuery) {
         if (trimmedQuery.isEmpty()) {
             notes
@@ -197,7 +201,7 @@ public fun NotesScreen(controller: NotesController, scheduleName: String?) {
                         icon = { EmptyNotesIcon() },
                     )
                 }
-                notes.isEmpty() -> NotesEmptyContainer {
+                notes.isEmpty() && searchQuery.isEmpty() -> NotesEmptyContainer {
                     MpeiEmptyState(
                         title = "Заметок для $scheduleName пока нет",
                         subtitle = "Чтобы добавить заметку, нажмите на пару в расписании.",
@@ -207,48 +211,58 @@ public fun NotesScreen(controller: NotesController, scheduleName: String?) {
                 else -> {
                     Spacer(modifier = Modifier.size(ScreenTopPadding))
                     NotesSearchField(
-                        query = query,
-                        onQueryChange = { query = it },
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
                     )
-                    if (filteredNotes.isEmpty()) {
-                        NotesEmptyContainer {
+                    when {
+                        notes.isEmpty() -> NotesEmptyContainer {
                             MpeiEmptyState(
-                                title = "Ничего не найдено",
+                                title = "Заметок для $scheduleName пока нет",
+                                subtitle = "Чтобы добавить заметку, нажмите на пару в расписании.",
+                                actionLabel = "Сбросить поиск",
+                                onAction = { searchQuery = "" },
+                                icon = { EmptyNotesIcon() },
+                            )
+                        }
+                        filteredNotes.isEmpty() -> NotesEmptyContainer {
+                            MpeiEmptyState(
+                                title = "По запросу ничего не найдено",
                                 subtitle = "По запросу «$trimmedQuery» заметок нет.",
                                 actionLabel = "Сбросить поиск",
-                                onAction = { query = "" },
+                                onAction = { searchQuery = "" },
                                 icon = { EmptySearchIcon() },
                             )
                         }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                top = SectionSpacing,
-                                bottom = ListBottomPadding,
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(NoteVerticalPadding),
-                        ) {
-                            noteSection(
-                                key = "header_actual",
-                                title = "Актуальные",
-                                count = actualNotes.size,
-                                emphasized = true,
-                                items = actualNotes,
-                                onEdit = { editing = it },
-                                onToggleCompleted = controller::toggleCompleted,
-                                onDelete = deleteWithUndo,
-                            )
-                            noteSection(
-                                key = "header_past",
-                                title = "Прошедшие",
-                                count = pastNotes.size,
-                                emphasized = false,
-                                items = pastNotes,
-                                onEdit = { editing = it },
-                                onToggleCompleted = controller::toggleCompleted,
-                                onDelete = deleteWithUndo,
-                            )
+                        else -> {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(
+                                    top = SectionSpacing,
+                                    bottom = ListBottomPadding,
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(NoteVerticalPadding),
+                            ) {
+                                noteSection(
+                                    key = "header_actual",
+                                    title = "Актуальные",
+                                    count = actualNotes.size,
+                                    emphasized = true,
+                                    items = actualNotes,
+                                    onEdit = { editing = it },
+                                    onToggleCompleted = controller::toggleCompleted,
+                                    onDelete = deleteWithUndo,
+                                )
+                                noteSection(
+                                    key = "header_past",
+                                    title = "Прошедшие",
+                                    count = pastNotes.size,
+                                    emphasized = false,
+                                    items = pastNotes,
+                                    onEdit = { editing = it },
+                                    onToggleCompleted = controller::toggleCompleted,
+                                    onDelete = deleteWithUndo,
+                                )
+                            }
                         }
                     }
                 }
@@ -341,7 +355,7 @@ private fun NotesSearchField(
         textStyle = typography.paragraphNormal.copy(color = palette.content),
         placeholder = {
             Text(
-                text = "Поиск по предмету или тексту",
+                text = "Поиск по тексту или предмету",
                 style = typography.paragraphNormal,
                 color = palette.contentDisabled,
                 maxLines = 1,

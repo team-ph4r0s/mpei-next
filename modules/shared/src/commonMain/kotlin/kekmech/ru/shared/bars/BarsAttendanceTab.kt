@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package kekmech.ru.shared.bars
 
@@ -12,6 +12,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,6 +90,11 @@ private val ChevronSize = 18.dp
 private val EmptyIconSize = 36.dp
 private val ExpandRowMinHeight = 32.dp
 private val RecordVerticalPadding = 8.dp
+private val ActionChipMinHeight = 48.dp
+private val ActionChipHorizontalPadding = 12.dp
+private val ActionChipVerticalPadding = 8.dp
+private val ActionChipIconSpacing = 6.dp
+private val ActionChipIconSize = 16.dp
 private const val SKELETON_DISCIPLINE_COUNT = 3
 private const val SKELETON_OVERVIEW_LINES = 3
 private const val SKELETON_DISCIPLINE_LINES = 3
@@ -119,6 +126,8 @@ private const val EMPTY_NOT_LOADED_SUBTITLE = "Обновите вкладку, 
 private const val EMPTY_NO_RECORDS_TITLE = "Пока нет отметок о посещаемости"
 private const val EMPTY_NO_RECORDS_SUBTITLE = "Записи появятся после первых отмеченных занятий"
 private const val FILTER_RESET_LABEL = "Показать все"
+private const val ACTION_TEACHER_SCHEDULE_LABEL = "Расписание преподавателя"
+private const val ACTION_DISCIPLINE_NOTES_LABEL = "Заметки по предмету"
 
 private enum class AttendanceFilter(val label: String) {
     ALL("Все"),
@@ -164,6 +173,8 @@ private data class StatusStyle(
 public fun BarsAttendanceTab(
     state: BarsUiState.Content,
     onOpenQrScanner: () -> Unit = {},
+    onOpenTeacherSchedule: (String) -> Unit = {},
+    onOpenDisciplineNotes: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var selectedFilter by remember { mutableStateOf(AttendanceFilter.ALL) }
@@ -311,6 +322,8 @@ public fun BarsAttendanceTab(
                             onToggle = {
                                 expandedOverrides = expandedOverrides + (item.discipline.name to !isExpanded)
                             },
+                            onOpenTeacherSchedule = onOpenTeacherSchedule,
+                            onOpenDisciplineNotes = onOpenDisciplineNotes,
                             modifier = Modifier.padding(horizontal = HorizontalPadding),
                         )
                     }
@@ -536,6 +549,8 @@ private fun DisciplineAttendanceCard(
     records: List<BarsAttendanceRecord>,
     isExpanded: Boolean,
     onToggle: () -> Unit,
+    onOpenTeacherSchedule: (String) -> Unit,
+    onOpenDisciplineNotes: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = MpeixTheme.palette
@@ -617,15 +632,93 @@ private fun DisciplineAttendanceCard(
             }
 
             AnimatedVisibility(visible = isExpanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    records.forEachIndexed { index, record ->
-                        if (index > 0) {
-                            HorizontalDivider(thickness = CardBorderWidth, color = palette.outline.copy(alpha = DIVIDER_ALPHA))
+                val teacherName = remember(discipline.records) {
+                    discipline.records
+                        .map { it.teacher.trim() }
+                        .filter { it.isNotEmpty() }
+                        .distinct()
+                        .singleOrNull()
+                }
+                val disciplineName = discipline.name.trim().takeIf { it.isNotEmpty() }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(CompactSpacing),
+                ) {
+                    if (teacherName != null || disciplineName != null) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing),
+                            verticalArrangement = Arrangement.spacedBy(CompactSpacing),
+                        ) {
+                            if (teacherName != null) {
+                                AttendanceActionChip(
+                                    label = ACTION_TEACHER_SCHEDULE_LABEL,
+                                    icon = MpeiIcons.Calendar,
+                                    onClick = { onOpenTeacherSchedule(teacherName) },
+                                )
+                            }
+                            if (disciplineName != null) {
+                                AttendanceActionChip(
+                                    label = ACTION_DISCIPLINE_NOTES_LABEL,
+                                    icon = MpeiIcons.Note,
+                                    onClick = { onOpenDisciplineNotes(disciplineName) },
+                                )
+                            }
                         }
-                        AttendanceRecordRow(record = record)
+                    }
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        records.forEachIndexed { index, record ->
+                            if (index > 0) {
+                                HorizontalDivider(thickness = CardBorderWidth, color = palette.outline.copy(alpha = DIVIDER_ALPHA))
+                            }
+                            AttendanceRecordRow(record = record)
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AttendanceActionChip(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    val palette = MpeixTheme.palette
+    val typography = MpeixTheme.typography
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = ActionChipMinHeight),
+        shape = RoundedCornerShape(ChipCornerRadius),
+        color = if (palette.isOled) palette.surface else palette.surfacePlus1,
+        contentColor = palette.content,
+        border = BorderStroke(CardBorderWidth, palette.outline),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = ActionChipHorizontalPadding,
+                vertical = ActionChipVerticalPadding,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(ActionChipIconSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(ActionChipIconSize),
+            )
+            Text(
+                text = label,
+                style = typography.labelBig,
+                color = palette.content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

@@ -18,6 +18,7 @@ public enum class RootTab {
 public sealed interface AppRoute {
     public data class Root(public val tab: RootTab) : AppRoute
     public data object Notes : AppRoute
+    public data class NotesFiltered(public val initialQuery: String) : AppRoute
     public data object Favorites : AppRoute
     public data class GlobalSearch(public val initialQuery: String = "") : AppRoute
     public data class SchedulePreview(public val name: String, public val type: String) : AppRoute

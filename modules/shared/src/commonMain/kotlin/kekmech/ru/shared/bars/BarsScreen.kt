@@ -56,6 +56,8 @@ public fun BarsScreen(
     onOpenDirectory: () -> Unit = {},
     onOpenQrScanner: () -> Unit = {},
     onOpenQrPresenter: () -> Unit = {},
+    onOpenTeacherSchedule: (String) -> Unit = {},
+    onOpenDisciplineNotes: (String) -> Unit = {},
 ) {
     val state by controller.state.collectAsState()
     Box(
@@ -119,6 +121,8 @@ public fun BarsScreen(
                             onRefresh = { controller.refresh() },
                             onSignOut = { controller.signOut() },
                             onOpenQrScanner = onOpenQrScanner,
+                            onOpenTeacherSchedule = onOpenTeacherSchedule,
+                            onOpenDisciplineNotes = onOpenDisciplineNotes,
                             onOpenPortalServices = {
                                 val entry = BarsPortalRouter.entriesFor(BarsPortalCategory.COMMON).firstOrNull()
                                 if (entry != null) {
