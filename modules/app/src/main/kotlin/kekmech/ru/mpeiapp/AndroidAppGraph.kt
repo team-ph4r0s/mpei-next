@@ -64,7 +64,7 @@ import kekmech.ru.res_strings.R.string as Strings
  */
 public object AndroidAppGraph {
 
-    private const val APP_VERSION = "1.1.0"
+    private const val APP_VERSION = "1.2.0"
     private const val PLATFORM_OS = "Android"
     private const val PREFS_NAME = "mpei_hub_cmp_prefs"
     private const val LEGACY_PREFS_NAME = "mpeix"

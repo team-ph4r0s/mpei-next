@@ -4,7 +4,7 @@
 
 # MPEI.Hub
 
-**Version 1.1.0** · Compose Multiplatform (Android and iOS)
+**Version 1.2.0** · Compose Multiplatform (Android and iOS)
 
 [Русский](README.md) | English
 
@@ -22,7 +22,7 @@
 | Parameter | Value |
 |---|---|
 | Repository | `team-ph4r0s/mpei-next` |
-| Version | `1.1.0` (build code `110`) |
+| Version | `1.2.0` (build code `120`) |
 | Android `applicationId` (release) | `ru.mpei.hub` |
 | Android `applicationId` (debug / qa) | `ru.mpei.hub.dev` |
 | iOS Bundle ID | `ru.mpei.hub` |
@@ -66,7 +66,7 @@
 * Non-destructive preview of another group's or teacher's schedule without overwriting the primary timetable.
 * Live class countdown timer (`tnum`) and direct links from class details to room schedules and building free rooms.
 * One-tap lecturer email copy from class details (`ts.mpei.ru`) and employee schedules with Snackbar feedback and `Copy -> Check` icon swap.
-* Free room search and schedule lookup for any selected auditorium.
+* Free and occupied auditoriums: `Free / Occupied / All` switcher, occupied room cards (subject, class type, lecturer, group/stream, occupied-until time), adjacent class chain, smart search by room, subject, lecturer surname, and group; schedule lookup for any selected auditorium.
 * Schedule export to `.ics` (RFC 5545) via the system Share Sheet.
 * Local caching and background change checks (WorkManager on Android, `BGTaskScheduler` on iOS), plus hardened Glance widget and notifications (loop guard, `FLAG_IMMUTABLE`, `POST_NOTIFICATIONS`, no schedule names in logs).
 
@@ -76,7 +76,7 @@
 
 ### Offline Campus Map
 * Custom Compose Multiplatform raster tile renderer (OpenStreetMap, Esri) in `:ui_map` and `:feature_map_shared`, with no `osmdroid` dependency and no paid API keys.
-* **80 MB** disk LRU cache and Lefortovo campus tile prefetching.
+* **80 MB** disk LRU cache, parallel tile loading (up to 8 concurrent requests), faster retry (5 s), 1-tile border and parent-zoom prefetching (`TileLoader.prefetch`), and Lefortovo campus warmup on map open.
 * Marker clustering and callouts adapted for Soft Dark and OLED True Black themes, with a building free-rooms button and `buildingOid` fallback.
 * Optional on-device GPS location dot (requested only on user tap) and coordinate handoff to external navigation apps.
 
