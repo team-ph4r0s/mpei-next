@@ -28,8 +28,8 @@ import kotlin.time.TimeSource
 private data class TileKey(val layer: String, val id: TileId)
 
 private const val DEFAULT_CACHED_TILES = 400
-private const val DEFAULT_PARALLEL_REQUESTS = 6
-private val RETRY_AFTER = 15.seconds
+private const val DEFAULT_PARALLEL_REQUESTS = 8
+private val RETRY_AFTER = 5.seconds
 
 /** The function that [TileLoader] loads a tile with: the bytes of the image at the address. */
 public typealias TileFetcher = suspend (url: String) -> ByteArray
@@ -92,6 +92,18 @@ public class TileLoader(
         cache.clear()
         failed.clear()
         revision++
+    }
+
+    /** Number of tiles currently queued or in-flight. */
+    public fun pendingCount(): Int = loading.size
+
+    /** Enqueues non-cached tiles without triggering redraw until decoded bytes arrive. */
+    public fun prefetch(layer: TileLayer, ids: Collection<TileId>) {
+        for (id in ids) {
+            val key = TileKey(layer.id, id)
+            if (key in cache || key in loading) continue
+            load(layer, id, key)
+        }
     }
 
     private fun load(layer: TileLayer, id: TileId, key: TileKey) {

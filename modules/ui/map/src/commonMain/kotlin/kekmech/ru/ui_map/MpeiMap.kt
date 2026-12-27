@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -192,6 +193,18 @@ public fun MpeiMap(
     val scope = rememberCoroutineScope()
     val flingHolder = remember { FlingHolder() }
 
+    LaunchedEffect(state.camera, size, appearance) {
+        if (size.width > 0 && size.height > 0) {
+            val width = size.width.toFloat()
+            val height = size.height.toFloat()
+            for (layer in appearance.layers) {
+                val center = state.camera.center.offsetByMeters(layer.featuresEastMeters, layer.featuresNorthMeters)
+                val ids = computePrefetchTileIds(center, state.camera.zoom, width, height, layer.maxLevel)
+                tileLoader.prefetch(layer, ids)
+            }
+        }
+    }
+
     Box(modifier.clipToBounds().background(if (dark) DARK_BACKGROUND else BACKGROUND).onSizeChanged { size = it }) {
         Canvas(
             Modifier
@@ -347,6 +360,55 @@ public fun MpeiMap(
             color = if (dark) Color.White else Color.Black,
         )
     }
+}
+
+/**
+ * Computes tile IDs to prefetch around the current viewport: unique parent tiles at `level - 1`
+ * first (for immediate coarse fallbacks), followed by a 1-tile overscan border around the visible
+ * tiles (wrapping `x` across the antimeridian and clamping `y` to `0..maxCoord`). Visible tiles
+ * themselves are excluded.
+ */
+internal fun computePrefetchTileIds(
+    center: Location,
+    zoom: Double,
+    widthPx: Float,
+    heightPx: Float,
+    maxLevel: Int,
+): List<TileId> {
+    val hasArea = widthPx > 0f && heightPx > 0f
+    val hasValidZoom = zoom.isFinite() && maxLevel >= 0
+    if (!hasArea || !hasValidZoom) return emptyList()
+
+    val visible = WebMercator.visibleTiles(center, zoom, widthPx, heightPx, maxLevel)
+    if (visible.isEmpty()) return emptyList()
+
+    val level = visible.first().id.z
+    val tilesInRow = 1 shl level
+    val maxCoord = tilesInRow - 1
+    val visibleIds = visible.mapTo(HashSet(visible.size)) { it.id }
+    val result = LinkedHashSet<TileId>()
+
+    if (level > 0) {
+        for (tile in visible) {
+            result += TileId(level - 1, tile.id.x shr 1, tile.id.y shr 1)
+        }
+    }
+
+    for (tile in visible) {
+        val baseX = tile.id.x
+        val baseY = tile.id.y
+        for (dy in -1..1) {
+            val y = (baseY + dy).coerceIn(0, maxCoord)
+            for (dx in -1..1) {
+                val neighbor = TileId(level, (baseX + dx).mod(tilesInRow), y)
+                if (neighbor !in visibleIds) {
+                    result += neighbor
+                }
+            }
+        }
+    }
+
+    return result.toList()
 }
 
 private fun DrawScope.drawLayer(layer: TileLayer, camera: MapCamera, loader: TileLoader, filter: ColorFilter?) {

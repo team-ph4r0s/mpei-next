@@ -10,9 +10,13 @@
 
     <!-- Free auditoriums screen -->
     <string name="rooms_free_title">Free rooms</string>
+    <string name="rooms_screen_title">Rooms</string>
     <string name="rooms_today">Today</string>
     <string name="rooms_tomorrow">Tomorrow</string>
-    <string name="rooms_search_placeholder">Room number or type</string>
+    <string name="rooms_search_placeholder">Room, subject, lecturer, or group</string>
+    <string name="rooms_filter_free">Free (%1$d)</string>
+    <string name="rooms_filter_occupied">Occupied (%1$d)</string>
+    <string name="rooms_filter_all">All</string>
     <string name="rooms_filter_computer">Computers</string>
     <string name="rooms_filter_media">Projector/media</string>
     <string name="rooms_badge_computer">PC</string>
@@ -27,9 +31,19 @@
     <string name="rooms_empty_filtered_subtitle">Try changing your search or clearing equipment filters.</string>
     <string name="rooms_empty_no_free_title">No free rooms</string>
     <string name="rooms_empty_no_free_subtitle">All rooms in this building are occupied at this time. Try another class period or date.</string>
+    <string name="rooms_empty_no_occupied_title">No occupied rooms</string>
+    <string name="rooms_empty_no_occupied_subtitle">All rooms in this building are free at this time.</string>
     <string name="rooms_free_count">Free: %1$d</string>
+    <string name="rooms_occupied_count">Occupied: %1$d</string>
+    <string name="rooms_all_count">Free: %1$d · Occupied: %2$d</string>
+    <string name="rooms_occupied_badge">Occupied</string>
     <string name="rooms_free_until">Free until %1$s</string>
+    <string name="rooms_occupied_until">Busy until %1$s</string>
     <string name="rooms_free_all_day">Free until end of day</string>
+    <string name="rooms_section_free">Free</string>
+    <string name="rooms_section_occupied">Occupied</string>
+    <string name="rooms_unknown_lecturer">Lecturer not specified</string>
+    <string name="rooms_unknown_group">Group not specified</string>
     <string name="rooms_capacity_one">%1$d seat</string>
     <string name="rooms_capacity_few">%1$d seats</string>
     <string name="rooms_capacity_many">%1$d seats</string>

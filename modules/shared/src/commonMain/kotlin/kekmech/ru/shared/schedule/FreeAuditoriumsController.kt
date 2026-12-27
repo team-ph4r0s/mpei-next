@@ -10,6 +10,7 @@ import kekmech.ru.feature_schedule_shared.BuildingClassSlot
 import kekmech.ru.feature_schedule_shared.CampusDirectoryService
 import kekmech.ru.feature_schedule_shared.FreeAuditoriumResult
 import kekmech.ru.feature_schedule_shared.FreeAuditoriumsCalculator
+import kekmech.ru.feature_schedule_shared.OccupiedAuditoriumResult
 import kekmech.ru.feature_schedule_shared.ScheduleService
 import kekmech.ru.feature_schedule_shared.TimeSlot
 import kotlinx.coroutines.CancellationException
@@ -25,6 +26,12 @@ import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
+public enum class AuditoriumOccupancyFilter {
+    FREE,
+    OCCUPIED,
+    ALL,
+}
+
 public data class FreeAuditoriumsUiState(
     val buildings: List<Building> = emptyList(),
     val selectedBuilding: Building? = null,
@@ -37,12 +44,17 @@ public data class FreeAuditoriumsUiState(
     val loadingSlots: Boolean = false,
     val error: String? = null,
     val results: List<FreeAuditoriumResult> = emptyList(),
+    val occupancyFilter: AuditoriumOccupancyFilter = AuditoriumOccupancyFilter.FREE,
+    val occupiedResults: List<OccupiedAuditoriumResult> = emptyList(),
+    val freeCount: Int = 0,
+    val occupiedCount: Int = 0,
 )
 
 /**
  * Coordinates the Free Auditoriums finder state: loads campus buildings and auditoriums via
  * [directory], fetches day occupancy via [scheduleService] with an in-memory `(buildingOid, date)`
- * cache, and recomputes filtered free auditoriums immediately on slot, query, or equipment changes.
+ * cache, and recomputes filtered free and occupied auditoriums immediately on slot, query, or
+ * equipment changes.
  */
 public class FreeAuditoriumsController(
     private val directory: CampusDirectoryService,
@@ -55,6 +67,11 @@ public class FreeAuditoriumsController(
     private data class SlotCacheKey(
         val buildingOid: Long,
         val date: LocalDate,
+    )
+
+    private data class ComputedResults(
+        val free: List<FreeAuditoriumResult> = emptyList(),
+        val occupied: List<OccupiedAuditoriumResult> = emptyList(),
     )
 
     @Volatile
@@ -110,7 +127,7 @@ public class FreeAuditoriumsController(
                     loadingSlots = false,
                     error = null,
                 )
-                next.copy(results = computeResults(next))
+                next.applyResults(computeResults(next))
             }
         } else {
             mutableState.update { state ->
@@ -118,8 +135,7 @@ public class FreeAuditoriumsController(
                     selectedBuilding = building,
                     loadingSlots = true,
                     error = null,
-                    results = emptyList(),
-                )
+                ).applyResults(ComputedResults())
             }
             launchLoadSlots(building, current.selectedDate)
         }
@@ -136,8 +152,7 @@ public class FreeAuditoriumsController(
                     selectedDate = date,
                     loadingSlots = false,
                     error = null,
-                    results = emptyList(),
-                )
+                ).applyResults(ComputedResults())
             }
             return
         }
@@ -149,7 +164,7 @@ public class FreeAuditoriumsController(
                     loadingSlots = false,
                     error = null,
                 )
-                next.copy(results = computeResults(next))
+                next.applyResults(computeResults(next))
             }
         } else {
             mutableState.update { state ->
@@ -157,8 +172,7 @@ public class FreeAuditoriumsController(
                     selectedDate = date,
                     loadingSlots = true,
                     error = null,
-                    results = emptyList(),
-                )
+                ).applyResults(ComputedResults())
             }
             launchLoadSlots(building, date)
         }
@@ -168,7 +182,7 @@ public class FreeAuditoriumsController(
         mutableState.update { current ->
             if (current.selectedSlot == slot) return@update current
             val next = current.copy(selectedSlot = slot)
-            next.copy(results = computeResults(next))
+            next.applyResults(computeResults(next))
         }
     }
 
@@ -176,21 +190,28 @@ public class FreeAuditoriumsController(
         mutableState.update { current ->
             if (current.query == query) return@update current
             val next = current.copy(query = query)
-            next.copy(results = computeResults(next))
+            next.applyResults(computeResults(next))
         }
     }
 
     public fun toggleComputerFilter() {
         mutableState.update { current ->
             val next = current.copy(requireComputer = !current.requireComputer)
-            next.copy(results = computeResults(next))
+            next.applyResults(computeResults(next))
         }
     }
 
     public fun toggleMediaFilter() {
         mutableState.update { current ->
             val next = current.copy(requireMedia = !current.requireMedia)
-            next.copy(results = computeResults(next))
+            next.applyResults(computeResults(next))
+        }
+    }
+
+    public fun selectOccupancyFilter(filter: AuditoriumOccupancyFilter) {
+        mutableState.update { current ->
+            if (current.occupancyFilter == filter) return@update current
+            current.copy(occupancyFilter = filter)
         }
     }
 
@@ -247,7 +268,7 @@ public class FreeAuditoriumsController(
                         loadingSlots = if (shouldFetchSlots) true else current.loadingSlots,
                         error = null,
                     )
-                    next.copy(results = computeResults(next))
+                    next.applyResults(computeResults(next))
                 }
 
                 val targetBuilding = buildingToFetch
@@ -277,7 +298,7 @@ public class FreeAuditoriumsController(
                         loadingBuildings = false,
                         error = describeError(e),
                     )
-                    next.copy(results = computeResults(next))
+                    next.applyResults(computeResults(next))
                 }
             }
         }
@@ -293,7 +314,7 @@ public class FreeAuditoriumsController(
                 mutableState.update { current ->
                     if (current.selectedBuilding?.oid == building.oid && current.selectedDate == date) {
                         val next = current.copy(loadingSlots = false, error = null)
-                        next.copy(results = computeResults(next))
+                        next.applyResults(computeResults(next))
                     } else {
                         current
                     }
@@ -306,8 +327,7 @@ public class FreeAuditoriumsController(
                         current.copy(
                             loadingSlots = false,
                             error = describeError(e),
-                            results = emptyList(),
-                        )
+                        ).applyResults(ComputedResults())
                     } else {
                         current
                     }
@@ -317,32 +337,51 @@ public class FreeAuditoriumsController(
     }
 
     private fun recomputeResults() {
-        mutableState.update { current -> current.copy(results = computeResults(current)) }
+        mutableState.update { current -> current.applyResults(computeResults(current)) }
     }
 
-    private fun computeResults(current: FreeAuditoriumsUiState): List<FreeAuditoriumResult> {
-        val building = current.selectedBuilding ?: return emptyList()
-        val slots = slotsCache[SlotCacheKey(building.oid, current.selectedDate)] ?: return emptyList()
+    private fun FreeAuditoriumsUiState.applyResults(computed: ComputedResults): FreeAuditoriumsUiState = copy(
+        results = computed.free,
+        occupiedResults = computed.occupied,
+        freeCount = computed.free.size,
+        occupiedCount = computed.occupied.size,
+    )
+
+    private fun computeResults(current: FreeAuditoriumsUiState): ComputedResults {
+        val building = current.selectedBuilding ?: return ComputedResults()
+        val slots = slotsCache[SlotCacheKey(building.oid, current.selectedDate)] ?: return ComputedResults()
         val trimmedQuery = current.query.trim()
-        val matchingAuditoriums = allAuditoriums.filter { auditorium ->
+        val baseAuditoriums = allAuditoriums.filter { auditorium ->
             auditorium.buildingOid == building.oid &&
                 (!current.requireComputer || auditorium.hasComputer) &&
-                (!current.requireMedia || auditorium.hasMedia) &&
-                matchesQuery(auditorium, trimmedQuery)
+                (!current.requireMedia || auditorium.hasMedia)
         }
-        return FreeAuditoriumsCalculator.findFree(
-            auditoriums = matchingAuditoriums,
+        val freeAuditoriums = if (trimmedQuery.isEmpty()) {
+            baseAuditoriums
+        } else {
+            baseAuditoriums.filter { matchesAuditoriumQuery(it, trimmedQuery) }
+        }
+        val freeResults = FreeAuditoriumsCalculator.findFree(
+            auditoriums = freeAuditoriums,
             buildingSlots = slots,
             targetStart = current.selectedSlot.start,
             targetEnd = current.selectedSlot.end,
         )
-    }
-
-    private fun matchesQuery(auditorium: Auditorium, trimmedQuery: String): Boolean {
-        if (trimmedQuery.isEmpty()) return true
-        return auditorium.name.contains(trimmedQuery, ignoreCase = true) ||
-            auditorium.number.contains(trimmedQuery, ignoreCase = true) ||
-            auditorium.type.contains(trimmedQuery, ignoreCase = true)
+        val occupiedRaw = FreeAuditoriumsCalculator.findOccupied(
+            auditoriums = baseAuditoriums,
+            buildingSlots = slots,
+            targetStart = current.selectedSlot.start,
+            targetEnd = current.selectedSlot.end,
+        )
+        val occupiedResults = if (trimmedQuery.isEmpty()) {
+            occupiedRaw
+        } else {
+            occupiedRaw.filter { result ->
+                matchesAuditoriumQuery(result.auditorium, trimmedQuery) ||
+                    result.activeSlots.any { matchesSlotQuery(it, trimmedQuery) }
+            }
+        }
+        return ComputedResults(free = freeResults, occupied = occupiedResults)
     }
 
     private fun resolveDefaultBuilding(buildings: List<Building>): Building? =
@@ -410,3 +449,19 @@ public class FreeAuditoriumsController(
         val MAIN_BUILDING_DELIMITERS: Set<Char> = setOf(' ', '-', '\u2013', '\u2014', '/', '(')
     }
 }
+
+internal fun matchesAuditoriumQuery(auditorium: Auditorium, trimmedQuery: String): Boolean {
+    if (trimmedQuery.isEmpty()) return true
+    return auditorium.name.contains(trimmedQuery, ignoreCase = true) ||
+        auditorium.number.contains(trimmedQuery, ignoreCase = true) ||
+        auditorium.type.contains(trimmedQuery, ignoreCase = true)
+}
+
+internal fun matchesSlotQuery(slot: BuildingClassSlot, trimmedQuery: String): Boolean {
+    if (trimmedQuery.isEmpty()) return true
+    val directFields = listOf(slot.discipline, slot.lecturer, slot.groups, slot.rawType.orEmpty())
+    return directFields.any { it.contains(trimmedQuery, ignoreCase = true) } ||
+        slot.coLecturers.any { it.contains(trimmedQuery, ignoreCase = true) } ||
+        slot.groupList.any { it.contains(trimmedQuery, ignoreCase = true) }
+}
+

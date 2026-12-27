@@ -10,9 +10,13 @@
 
     <!-- Free auditoriums screen -->
     <string name="rooms_free_title">Свободные аудитории</string>
+    <string name="rooms_screen_title">Аудитории</string>
     <string name="rooms_today">Сегодня</string>
     <string name="rooms_tomorrow">Завтра</string>
-    <string name="rooms_search_placeholder">Номер или тип аудитории</string>
+    <string name="rooms_search_placeholder">Аудитория, предмет, преподаватель, группа</string>
+    <string name="rooms_filter_free">Свободные (%1$d)</string>
+    <string name="rooms_filter_occupied">Занятые (%1$d)</string>
+    <string name="rooms_filter_all">Все</string>
     <string name="rooms_filter_computer">Компьютеры</string>
     <string name="rooms_filter_media">Проектор/медиа</string>
     <string name="rooms_badge_computer">ПК</string>
@@ -27,9 +31,19 @@
     <string name="rooms_empty_filtered_subtitle">Попробуйте изменить запрос или сбросить фильтры оборудования.</string>
     <string name="rooms_empty_no_free_title">Нет свободных аудиторий</string>
     <string name="rooms_empty_no_free_subtitle">В выбранное время все аудитории корпуса заняты. Попробуйте другую пару или дату.</string>
+    <string name="rooms_empty_no_occupied_title">Нет занятых аудиторий</string>
+    <string name="rooms_empty_no_occupied_subtitle">В выбранное время все аудитории корпуса свободны.</string>
     <string name="rooms_free_count">Свободно: %1$d</string>
+    <string name="rooms_occupied_count">Занято: %1$d</string>
+    <string name="rooms_all_count">Свободно: %1$d · Занято: %2$d</string>
+    <string name="rooms_occupied_badge">Занята</string>
     <string name="rooms_free_until">Свободна до %1$s</string>
+    <string name="rooms_occupied_until">Занята до %1$s</string>
     <string name="rooms_free_all_day">Свободна до конца дня</string>
+    <string name="rooms_section_free">Свободные</string>
+    <string name="rooms_section_occupied">Занятые</string>
+    <string name="rooms_unknown_lecturer">Преподаватель не указан</string>
+    <string name="rooms_unknown_group">Группа не указана</string>
     <string name="rooms_capacity_one">%1$d место</string>
     <string name="rooms_capacity_few">%1$d места</string>
     <string name="rooms_capacity_many">%1$d мест</string>

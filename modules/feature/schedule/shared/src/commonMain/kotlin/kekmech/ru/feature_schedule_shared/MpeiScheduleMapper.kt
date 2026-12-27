@@ -120,27 +120,36 @@ internal object MpeiScheduleMapper {
             )
         }.sortedBy { it.name.lowercase() }
 
+    internal fun mapBuildingClassSlot(item: MpeiClassesDto): BuildingClassSlot? {
+        val start = runCatching { LocalTime.parse(item.beginLesson) }.getOrNull() ?: return null
+        val end = runCatching { LocalTime.parse(item.endLesson) }.getOrNull() ?: return null
+        val participants = extractParticipants(item)
+        return BuildingClassSlot(
+            auditorium = item.auditorium.orEmpty(),
+            auditoriumOid = item.auditoriumOid,
+            start = start,
+            end = end,
+            discipline = item.discipline,
+            lessonNumber = item.lessonNumberStart ?: lessonNumber(start).takeIf { it > 0 },
+            rawType = cleanText(item.kindOfWork),
+            type = mapClassesType(item.kindOfWork.orEmpty()),
+            lecturer = participants.lecturer,
+            coLecturers = participants.coLecturers,
+            groups = participants.groups,
+            groupList = participants.groupList,
+        )
+    }
+
     private fun mapClasses(item: MpeiClassesDto): Classes {
         val time = parseTime(item.beginLesson, item.endLesson)
-        val primaryLecturer = cleanText(item.lecturer)
-        val extraLecturers = item.listOfLecturers
-            .mapNotNull { cleanText(it.lecturer) }
-            .distinct()
-        val person = primaryLecturer ?: extraLecturers.firstOrNull().orEmpty()
-        val coLecturers = extraLecturers.filterNot { it.equals(person, ignoreCase = true) }
-        val stream = cleanText(item.stream)
-        val subGroup = cleanText(item.subGroup)
-        val group = cleanText(item.group)
-        val groupList = item.listGroups
-            .mapNotNull { cleanText(it.group) }
-            .distinct()
+        val participants = extractParticipants(item)
         return Classes(
             name = item.discipline,
             type = mapClassesType(item.kindOfWork.orEmpty()),
             rawType = item.kindOfWork,
             place = cleanText(item.auditorium).orEmpty(),
-            groups = stream ?: group ?: subGroup.orEmpty(),
-            person = person,
+            groups = participants.groups,
+            person = participants.lecturer,
             time = time,
             number = item.lessonNumberStart ?: lessonNumber(time.start),
             url1 = cleanUrl(item.url1),
@@ -152,12 +161,46 @@ internal object MpeiScheduleMapper {
             auditoriumOid = item.auditoriumOid,
             lecturerTitle = cleanText(item.lecturerTitle),
             lecturerRank = cleanText(item.lecturerRank),
-            coLecturers = coLecturers,
-            groupList = groupList,
-            subGroup = subGroup,
-            stream = stream,
+            coLecturers = participants.coLecturers,
+            groupList = participants.groupList,
+            subGroup = participants.subGroup,
+            stream = participants.stream,
             detailInfo = cleanOptionalText(item.detailInfo),
-            lecturerEmail = resolveLecturerEmail(item, primaryLecturer, person),
+            lecturerEmail = resolveLecturerEmail(item, participants.primaryLecturer, participants.lecturer),
+        )
+    }
+
+    private data class Participants(
+        val primaryLecturer: String?,
+        val lecturer: String,
+        val coLecturers: List<String>,
+        val stream: String?,
+        val subGroup: String?,
+        val groups: String,
+        val groupList: List<String>,
+    )
+
+    private fun extractParticipants(item: MpeiClassesDto): Participants {
+        val primaryLecturer = cleanText(item.lecturer)
+        val extraLecturers = item.listOfLecturers
+            .mapNotNull { cleanText(it.lecturer) }
+            .distinct()
+        val lecturer = primaryLecturer ?: extraLecturers.firstOrNull().orEmpty()
+        val coLecturers = extraLecturers.filterNot { it.equals(lecturer, ignoreCase = true) }
+        val stream = cleanText(item.stream)
+        val subGroup = cleanText(item.subGroup)
+        val group = cleanText(item.group)
+        val groupList = item.listGroups
+            .mapNotNull { cleanText(it.group) }
+            .distinct()
+        return Participants(
+            primaryLecturer = primaryLecturer,
+            lecturer = lecturer,
+            coLecturers = coLecturers,
+            stream = stream,
+            subGroup = subGroup,
+            groups = stream ?: group ?: subGroup.orEmpty(),
+            groupList = groupList,
         )
     }
 

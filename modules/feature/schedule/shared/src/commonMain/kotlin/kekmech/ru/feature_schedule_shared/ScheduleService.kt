@@ -24,6 +24,12 @@ public data class BuildingClassSlot(
     val end: LocalTime,
     val discipline: String,
     val lessonNumber: Int?,
+    val rawType: String? = null,
+    val type: ClassesType = ClassesType.UNDEFINED,
+    val lecturer: String = "",
+    val coLecturers: List<String> = emptyList(),
+    val groups: String = "",
+    val groupList: List<String> = emptyList(),
 )
 
 /**
@@ -86,18 +92,7 @@ public class ScheduleService(
     public suspend fun getBuildingDay(buildingOid: Long, date: LocalDate): List<BuildingClassSlot> {
         val classesList = api.getBuildingDay(buildingOid, date)
         return classesList
-            .mapNotNull { item ->
-                val start = runCatching { LocalTime.parse(item.beginLesson) }.getOrNull() ?: return@mapNotNull null
-                val end = runCatching { LocalTime.parse(item.endLesson) }.getOrNull() ?: return@mapNotNull null
-                BuildingClassSlot(
-                    auditorium = item.auditorium.orEmpty(),
-                    auditoriumOid = item.auditoriumOid,
-                    start = start,
-                    end = end,
-                    discipline = item.discipline,
-                    lessonNumber = item.lessonNumberStart ?: MpeiScheduleMapper.lessonNumber(start).takeIf { it > 0 },
-                )
-            }
+            .mapNotNull(MpeiScheduleMapper::mapBuildingClassSlot)
             .sortedWith(compareBy({ it.start }, { it.auditorium }))
     }
 

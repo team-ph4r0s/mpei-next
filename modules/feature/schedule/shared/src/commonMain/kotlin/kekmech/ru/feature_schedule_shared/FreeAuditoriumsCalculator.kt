@@ -17,6 +17,14 @@ public data class FreeAuditoriumResult(
     val occupiedSlotsCount: Int,
 )
 
+/** An auditorium that is occupied during a requested time window, with active class details. */
+public data class OccupiedAuditoriumResult(
+    val auditorium: Auditorium,
+    val activeSlots: List<BuildingClassSlot>,
+    val freeAfter: LocalTime?,
+    val occupiedSlotsCount: Int,
+)
+
 /** Pure calculation helpers for finding free MPEI auditoriums for a given day and time window. */
 public object FreeAuditoriumsCalculator {
 
@@ -53,23 +61,11 @@ public object FreeAuditoriumsCalculator {
     ): List<FreeAuditoriumResult> {
         if (auditoriums.isEmpty() || targetEnd <= targetStart) return emptyList()
 
-        val slotsByOid = mutableMapOf<Long, MutableList<BuildingClassSlot>>()
-        val slotsByName = mutableMapOf<String, MutableList<BuildingClassSlot>>()
-        for (slot in buildingSlots) {
-            val oid = slot.auditoriumOid
-            if (oid != null) {
-                slotsByOid.getOrPut(oid) { mutableListOf() }.add(slot)
-            } else {
-                val key = slot.auditorium.trim().lowercase()
-                if (key.isNotEmpty()) {
-                    slotsByName.getOrPut(key) { mutableListOf() }.add(slot)
-                }
-            }
-        }
+        val index = indexSlots(buildingSlots)
 
         return auditoriums
             .mapNotNull { auditorium ->
-                val auditoriumSlots = slotsForAuditorium(auditorium, slotsByOid, slotsByName)
+                val auditoriumSlots = slotsForAuditorium(auditorium, index)
                 val isOccupied = auditoriumSlots.any { it.start < targetEnd && it.end > targetStart }
                 if (isOccupied) return@mapNotNull null
 
@@ -86,22 +82,102 @@ public object FreeAuditoriumsCalculator {
             .sortedWith(RESULT_COMPARATOR)
     }
 
+    /**
+     * Finds all [auditoriums] occupied during `[targetStart, targetEnd)` given the day's [buildingSlots].
+     *
+     * Matching uses [BuildingClassSlot.auditoriumOid] when present, falling back to trimmed
+     * case-insensitive matching against [Auditorium.name] or [Auditorium.number] when `auditoriumOid` is null.
+     * Active slots are sorted by start time, discipline, and groups. [OccupiedAuditoriumResult.freeAfter]
+     * extends across back-to-back or overlapping busy slots. Results are sorted naturally by name and number.
+     */
+    public fun findOccupied(
+        auditoriums: List<Auditorium>,
+        buildingSlots: List<BuildingClassSlot>,
+        targetStart: LocalTime,
+        targetEnd: LocalTime,
+    ): List<OccupiedAuditoriumResult> {
+        if (auditoriums.isEmpty() || targetEnd <= targetStart) return emptyList()
+
+        val index = indexSlots(buildingSlots)
+
+        return auditoriums
+            .mapNotNull { auditorium ->
+                val auditoriumSlots = slotsForAuditorium(auditorium, index)
+                val activeSlots = auditoriumSlots
+                    .filter { it.start < targetEnd && it.end > targetStart }
+                    .sortedWith(ACTIVE_SLOT_COMPARATOR)
+                if (activeSlots.isEmpty()) return@mapNotNull null
+
+                OccupiedAuditoriumResult(
+                    auditorium = auditorium,
+                    activeSlots = activeSlots,
+                    freeAfter = computeFreeAfter(auditoriumSlots, activeSlots),
+                    occupiedSlotsCount = auditoriumSlots.size,
+                )
+            }
+            .sortedWith(OCCUPIED_RESULT_COMPARATOR)
+    }
+
+    private class SlotIndex(
+        val byOid: Map<Long, List<BuildingClassSlot>>,
+        val byName: Map<String, List<BuildingClassSlot>>,
+    )
+
+    private fun indexSlots(buildingSlots: List<BuildingClassSlot>): SlotIndex {
+        val byOid = mutableMapOf<Long, MutableList<BuildingClassSlot>>()
+        val byName = mutableMapOf<String, MutableList<BuildingClassSlot>>()
+        for (slot in buildingSlots) {
+            val oid = slot.auditoriumOid
+            if (oid != null) {
+                byOid.getOrPut(oid) { mutableListOf() }.add(slot)
+            } else {
+                val key = slot.auditorium.trim().lowercase()
+                if (key.isNotEmpty()) {
+                    byName.getOrPut(key) { mutableListOf() }.add(slot)
+                }
+            }
+        }
+        return SlotIndex(byOid = byOid, byName = byName)
+    }
+
     private fun slotsForAuditorium(
         auditorium: Auditorium,
-        slotsByOid: Map<Long, List<BuildingClassSlot>>,
-        slotsByName: Map<String, List<BuildingClassSlot>>,
+        index: SlotIndex,
     ): List<BuildingClassSlot> {
-        val byOid = slotsByOid[auditorium.oid].orEmpty()
+        val byOid = index.byOid[auditorium.oid].orEmpty()
         val nameKey = auditorium.name.trim().lowercase()
         val numberKey = auditorium.number.trim().lowercase()
         val byName = when {
             nameKey.isNotEmpty() && numberKey.isNotEmpty() && nameKey != numberKey ->
-                slotsByName[nameKey].orEmpty() + slotsByName[numberKey].orEmpty()
-            nameKey.isNotEmpty() -> slotsByName[nameKey].orEmpty()
-            numberKey.isNotEmpty() -> slotsByName[numberKey].orEmpty()
+                index.byName[nameKey].orEmpty() + index.byName[numberKey].orEmpty()
+            nameKey.isNotEmpty() -> index.byName[nameKey].orEmpty()
+            numberKey.isNotEmpty() -> index.byName[numberKey].orEmpty()
             else -> emptyList()
         }
         return if (byOid.isEmpty()) byName else if (byName.isEmpty()) byOid else byOid + byName
+    }
+
+    private fun computeFreeAfter(
+        auditoriumSlots: List<BuildingClassSlot>,
+        activeSlots: List<BuildingClassSlot>,
+    ): LocalTime? {
+        var chainEnd = activeSlots.maxOfOrNull { it.end } ?: return null
+        for (slot in auditoriumSlots.sortedBy { it.start }) {
+            if (slot.start > chainEnd) break
+            if (slot.end > chainEnd) chainEnd = slot.end
+        }
+        return chainEnd
+    }
+
+    private val ACTIVE_SLOT_COMPARATOR = compareBy<BuildingClassSlot>(
+        { it.start },
+        { it.discipline.lowercase() },
+        { it.groups.lowercase() },
+    )
+
+    private val OCCUPIED_RESULT_COMPARATOR = Comparator<OccupiedAuditoriumResult> { a, b ->
+        val nameOrder = compareNatural(a.auditorium.name, b.auditorium.name)
+        if (nameOrder != 0) nameOrder else compareNatural(a.auditorium.number, b.auditorium.number)
     }
 
     private val RESULT_COMPARATOR = Comparator<FreeAuditoriumResult> { a, b ->

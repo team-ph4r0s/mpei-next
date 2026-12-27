@@ -31,13 +31,16 @@ internal class FreeAuditoriumsCalculatorTest {
         start: LocalTime,
         end: LocalTime,
         auditoriumOid: Long? = null,
+        discipline: String = "Физика",
+        groups: String = "",
         lessonNumber: Int? = null,
     ) = BuildingClassSlot(
         auditorium = auditorium,
         auditoriumOid = auditoriumOid,
         start = start,
         end = end,
-        discipline = "Физика",
+        discipline = discipline,
+        groups = groups,
         lessonNumber = lessonNumber,
     )
 
@@ -285,5 +288,228 @@ internal class FreeAuditoriumsCalculatorTest {
         // At and after last slot end stays on pair 7
         assertEquals(7, FreeAuditoriumsCalculator.slotForTime(LocalTime(21, 55)).lessonNumber)
         assertEquals(7, FreeAuditoriumsCalculator.slotForTime(LocalTime(23, 30)).lessonNumber)
+    }
+
+    @Test
+    fun `findOccupied returns empty list for empty auditoriums or empty and inverted windows`() {
+        val a101 = auditorium(oid = 1L, name = "А-101")
+        val daySlot = slot("А-101", LocalTime(9, 20), LocalTime(10, 55), auditoriumOid = 1L)
+
+        assertEquals(
+            emptyList(),
+            FreeAuditoriumsCalculator.findOccupied(
+                auditoriums = emptyList(),
+                buildingSlots = listOf(daySlot),
+                targetStart = LocalTime(9, 20),
+                targetEnd = LocalTime(10, 55),
+            ),
+        )
+        assertEquals(
+            emptyList(),
+            FreeAuditoriumsCalculator.findOccupied(
+                auditoriums = listOf(a101),
+                buildingSlots = listOf(daySlot),
+                targetStart = LocalTime(12, 0),
+                targetEnd = LocalTime(12, 0),
+            ),
+        )
+        assertEquals(
+            emptyList(),
+            FreeAuditoriumsCalculator.findOccupied(
+                auditoriums = listOf(a101),
+                buildingSlots = listOf(daySlot),
+                targetStart = LocalTime(13, 0),
+                targetEnd = LocalTime(12, 0),
+            ),
+        )
+    }
+
+    @Test
+    fun `findOccupied includes exact partial and enclosing overlaps`() {
+        val exact = auditorium(oid = 1L, name = "А-1")
+        val leftPartial = auditorium(oid = 2L, name = "А-2")
+        val rightPartial = auditorium(oid = 3L, name = "А-3")
+        val enclosing = auditorium(oid = 4L, name = "А-4")
+        val free = auditorium(oid = 5L, name = "А-5")
+
+        val result = FreeAuditoriumsCalculator.findOccupied(
+            auditoriums = listOf(exact, leftPartial, rightPartial, enclosing, free),
+            buildingSlots = listOf(
+                slot("А-1", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = 1L),
+                slot("А-2", LocalTime(10, 0), LocalTime(11, 11), auditoriumOid = 2L),
+                slot("А-3", LocalTime(12, 44), LocalTime(14, 0), auditoriumOid = 3L),
+                slot("А-4", LocalTime(9, 20), LocalTime(15, 20), auditoriumOid = 4L),
+            ),
+            targetStart = LocalTime(11, 10),
+            targetEnd = LocalTime(12, 45),
+        )
+
+        assertEquals(listOf("А-1", "А-2", "А-3", "А-4"), result.map { it.auditorium.name })
+        assertTrue(result.all { it.activeSlots.size == 1 && it.occupiedSlotsCount == 1 })
+    }
+
+    @Test
+    fun `findOccupied does not treat touching boundaries as occupied`() {
+        val a101 = auditorium(oid = 1L, name = "А-101")
+
+        val result = FreeAuditoriumsCalculator.findOccupied(
+            auditoriums = listOf(a101),
+            buildingSlots = listOf(
+                slot("А-101", LocalTime(9, 20), LocalTime(11, 10), auditoriumOid = 1L),
+                slot("А-101", LocalTime(12, 45), LocalTime(14, 15), auditoriumOid = 1L),
+            ),
+            targetStart = LocalTime(11, 10),
+            targetEnd = LocalTime(12, 45),
+        )
+
+        assertEquals(emptyList(), result)
+    }
+
+    @Test
+    fun `findOccupied sorts multiple concurrent active slots by start discipline and groups`() {
+        val a101 = auditorium(oid = 1L, name = "А-101")
+        val slotLater = slot(
+            auditorium = "А-101",
+            start = LocalTime(11, 30),
+            end = LocalTime(12, 30),
+            auditoriumOid = 1L,
+            discipline = "Алгебра",
+            groups = "ИЭ-41-24",
+        )
+        val slotPhysicsGroupB = slot(
+            auditorium = "А-101",
+            start = LocalTime(11, 10),
+            end = LocalTime(12, 45),
+            auditoriumOid = 1L,
+            discipline = "физика",
+            groups = "ИЭ-42-24",
+        )
+        val slotPhysicsGroupA = slot(
+            auditorium = "А-101",
+            start = LocalTime(11, 10),
+            end = LocalTime(12, 45),
+            auditoriumOid = 1L,
+            discipline = "Физика",
+            groups = "иэ-41-24",
+        )
+        val slotMath = slot(
+            auditorium = "А-101",
+            start = LocalTime(11, 10),
+            end = LocalTime(12, 45),
+            auditoriumOid = 1L,
+            discipline = "Математика",
+            groups = "ИЭ-43-24",
+        )
+
+        val result = FreeAuditoriumsCalculator.findOccupied(
+            auditoriums = listOf(a101),
+            buildingSlots = listOf(slotLater, slotPhysicsGroupB, slotPhysicsGroupA, slotMath),
+            targetStart = LocalTime(11, 10),
+            targetEnd = LocalTime(12, 45),
+        )
+
+        val occupied = result.single()
+        assertEquals(
+            listOf(slotMath, slotPhysicsGroupA, slotPhysicsGroupB, slotLater),
+            occupied.activeSlots,
+        )
+        assertEquals(4, occupied.occupiedSlotsCount)
+        assertEquals(LocalTime(12, 45), occupied.freeAfter)
+    }
+
+    @Test
+    fun `findOccupied chains freeAfter across back to back and overlapping classes and stops at gap`() {
+        val backToBack = auditorium(oid = 1L, name = "А-1")
+        val overlappingChain = auditorium(oid = 2L, name = "А-2")
+        val singleWithGap = auditorium(oid = 3L, name = "А-3")
+
+        val result = FreeAuditoriumsCalculator.findOccupied(
+            auditoriums = listOf(backToBack, overlappingChain, singleWithGap),
+            buildingSlots = listOf(
+                // Back-to-back chain: 11:10-12:45, 12:45-14:20, 14:20-15:55, then gap before 17:20
+                slot("А-1", LocalTime(9, 20), LocalTime(10, 55), auditoriumOid = 1L),
+                slot("А-1", LocalTime(14, 20), LocalTime(15, 55), auditoriumOid = 1L),
+                slot("А-1", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = 1L),
+                slot("А-1", LocalTime(12, 45), LocalTime(14, 20), auditoriumOid = 1L),
+                slot("А-1", LocalTime(17, 20), LocalTime(18, 50), auditoriumOid = 1L),
+                // Overlapping chain: active 11:10-12:45 & 11:30-13:30, overlapping 13:00-15:00, touching 15:00-16:00
+                slot("А-2", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = 2L),
+                slot("А-2", LocalTime(11, 30), LocalTime(13, 30), auditoriumOid = 2L),
+                slot("А-2", LocalTime(13, 0), LocalTime(15, 0), auditoriumOid = 2L),
+                slot("А-2", LocalTime(15, 0), LocalTime(16, 0), auditoriumOid = 2L),
+                slot("А-2", LocalTime(13, 15), LocalTime(14, 0), auditoriumOid = 2L),
+                slot("А-2", LocalTime(16, 15), LocalTime(17, 45), auditoriumOid = 2L),
+                // Single active slot with 10-minute gap before next slot
+                slot("А-3", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = 3L),
+                slot("А-3", LocalTime(12, 55), LocalTime(14, 30), auditoriumOid = 3L),
+            ),
+            targetStart = LocalTime(11, 10),
+            targetEnd = LocalTime(12, 45),
+        )
+
+        val byName = result.associateBy { it.auditorium.name }
+        assertEquals(LocalTime(15, 55), byName.getValue("А-1").freeAfter)
+        assertEquals(5, byName.getValue("А-1").occupiedSlotsCount)
+        assertEquals(1, byName.getValue("А-1").activeSlots.size)
+
+        assertEquals(LocalTime(16, 0), byName.getValue("А-2").freeAfter)
+        assertEquals(6, byName.getValue("А-2").occupiedSlotsCount)
+        assertEquals(2, byName.getValue("А-2").activeSlots.size)
+
+        assertEquals(LocalTime(12, 45), byName.getValue("А-3").freeAfter)
+        assertEquals(2, byName.getValue("А-3").occupiedSlotsCount)
+    }
+
+    @Test
+    fun `findOccupied matches by oid and falls back to name or number only when oid is null`() {
+        val byOid = auditorium(oid = 101L, name = "А-101", number = "101")
+        val mismatchedOid = auditorium(oid = 102L, name = "А-102", number = "102")
+        val byNameFallback = auditorium(oid = 103L, name = "А-103", number = "103")
+        val byNumberFallback = auditorium(oid = 104L, name = "Корпус А комната 104", number = "104")
+
+        val result = FreeAuditoriumsCalculator.findOccupied(
+            auditoriums = listOf(byOid, mismatchedOid, byNameFallback, byNumberFallback),
+            buildingSlots = listOf(
+                slot("OTHER-NAME", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = 101L),
+                slot("а-101", LocalTime(12, 45), LocalTime(14, 0), auditoriumOid = null),
+                slot("А-102", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = 999L),
+                slot("  а-103  ", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = null),
+                slot(" 104 ", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = null),
+            ),
+            targetStart = LocalTime(11, 10),
+            targetEnd = LocalTime(12, 45),
+        )
+
+        val byName = result.associateBy { it.auditorium.name }
+        assertEquals(setOf("А-101", "А-103", "Корпус А комната 104"), byName.keys)
+        assertEquals(LocalTime(14, 0), byName.getValue("А-101").freeAfter)
+        assertEquals(2, byName.getValue("А-101").occupiedSlotsCount)
+        assertEquals(1, byName.getValue("А-103").occupiedSlotsCount)
+        assertEquals(1, byName.getValue("Корпус А комната 104").occupiedSlotsCount)
+    }
+
+    @Test
+    fun `findOccupied sorts auditoriums naturally by name then number`() {
+        val b101 = auditorium(oid = 1L, name = "Б-101", number = "101")
+        val a10 = auditorium(oid = 2L, name = "А-10", number = "10")
+        val a2Num10 = auditorium(oid = 3L, name = "А-2", number = "10")
+        val a2Num2 = auditorium(oid = 4L, name = "А-2", number = "2")
+
+        val result = FreeAuditoriumsCalculator.findOccupied(
+            auditoriums = listOf(b101, a10, a2Num10, a2Num2),
+            buildingSlots = listOf(
+                slot("Б-101", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = 1L),
+                slot("А-10", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = 2L),
+                slot("А-2", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = 3L),
+                slot("А-2", LocalTime(11, 10), LocalTime(12, 45), auditoriumOid = 4L),
+            ),
+            targetStart = LocalTime(11, 10),
+            targetEnd = LocalTime(12, 45),
+        )
+
+        assertEquals(
+            listOf("А-2" to "2", "А-2" to "10", "А-10" to "10", "Б-101" to "101"),
+            result.map { it.auditorium.name to it.auditorium.number },
+        )
     }
 }
