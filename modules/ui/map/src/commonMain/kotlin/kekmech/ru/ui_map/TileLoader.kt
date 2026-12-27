@@ -146,7 +146,7 @@ public class TileLoader(
                 failed.remove(key)
             } catch (e: CancellationException) {
                 throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
                 failed[key] = TimeSource.Monotonic.markNow()
             } finally {
                 loading -= key

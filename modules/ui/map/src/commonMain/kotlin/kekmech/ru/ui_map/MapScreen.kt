@@ -70,10 +70,14 @@ import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_map_shared.APPEARANCE_HYBRID
 import kekmech.ru.feature_map_shared.APPEARANCE_SCHEME
 import kekmech.ru.feature_map_shared.DEFAULT_ZOOM
+import kekmech.ru.feature_map_shared.MapCamera
 import kekmech.ru.feature_map_shared.MapController
 import kekmech.ru.feature_map_shared.MapMarker
 import kekmech.ru.feature_map_shared.MapTabs
 import kekmech.ru.feature_map_shared.MarkerType
+import kekmech.ru.feature_map_shared.TileId
+import kekmech.ru.feature_map_shared.WebMercator
+import kekmech.ru.feature_map_shared.offsetByMeters
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.map_action_retry
 import kekmech.ru.res_strings_cmp.map_detail_close_cd
@@ -114,6 +118,8 @@ private val CLEAR_TOUCH_SIZE = 48.dp
 private val MIN_TOUCH_TARGET = 48.dp
 
 private const val ZOOM_STEP = 1.0
+private const val WARMUP_WIDTH_PX = 1080f
+private const val WARMUP_HEIGHT_PX = 1800f
 private const val SHEET_ANIM_DURATION_MS = 220
 private const val PANEL_ANIM_DURATION_MS = 180
 private const val INFO_NOTICE_DURATION_MS = 2500L
@@ -167,6 +173,9 @@ public fun MapScreen(
     }
 
     val appearance = MapAppearance.fromCode(state.appearance)
+    LaunchedEffect(appearance, tileLoader) {
+        warmupCampusTiles(appearance, tileLoader)
+    }
     val visible = state.visible
     val isOfflineCached = cachedBytes > 0L || downloadState is OfflineDownloadState.Completed
     val offlineUnavailableText = stringResource(Res.string.map_offline_unavailable)
@@ -725,6 +734,23 @@ private fun ImageVector.Builder.strokePath(
         strokeLineJoin = StrokeJoin.Round,
         pathBuilder = pathBuilder,
     )
+}
+
+private fun warmupCampusTiles(appearance: MapAppearance, tileLoader: TileLoader) {
+    val campusCenter = MapCamera().center
+    val lowerZoom = DEFAULT_ZOOM - ZOOM_STEP
+    for (layer in appearance.layers) {
+        val center = campusCenter.offsetByMeters(layer.featuresEastMeters, layer.featuresNorthMeters)
+        val ids = LinkedHashSet<TileId>()
+        WebMercator.visibleTiles(center, DEFAULT_ZOOM, WARMUP_WIDTH_PX, WARMUP_HEIGHT_PX, layer.maxLevel)
+            .forEach { ids += it.id }
+        ids += computePrefetchTileIds(center, DEFAULT_ZOOM, WARMUP_WIDTH_PX, WARMUP_HEIGHT_PX, layer.maxLevel)
+        if (lowerZoom >= 0.0) {
+            WebMercator.visibleTiles(center, lowerZoom, WARMUP_WIDTH_PX, WARMUP_HEIGHT_PX, layer.maxLevel)
+                .forEach { ids += it.id }
+        }
+        tileLoader.prefetch(layer, ids)
+    }
 }
 
 /** What the student did on the map screen; the app can count it (analytics). */

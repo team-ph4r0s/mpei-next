@@ -47,9 +47,12 @@ import kekmech.ru.feature_schedule_shared.TimeSlot
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.rooms_action_back
 import kekmech.ru.res_strings_cmp.rooms_action_clear_search
+import kekmech.ru.res_strings_cmp.rooms_filter_all
 import kekmech.ru.res_strings_cmp.rooms_filter_computer
+import kekmech.ru.res_strings_cmp.rooms_filter_free
 import kekmech.ru.res_strings_cmp.rooms_filter_media
-import kekmech.ru.res_strings_cmp.rooms_free_title
+import kekmech.ru.res_strings_cmp.rooms_filter_occupied
+import kekmech.ru.res_strings_cmp.rooms_screen_title
 import kekmech.ru.res_strings_cmp.rooms_search_placeholder
 import kekmech.ru.res_strings_cmp.rooms_today
 import kekmech.ru.res_strings_cmp.rooms_tomorrow
@@ -105,7 +108,7 @@ public fun FreeAuditoriumsScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = stringResource(Res.string.rooms_free_title),
+                title = stringResource(Res.string.rooms_screen_title),
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
@@ -135,6 +138,7 @@ public fun FreeAuditoriumsScreen(
                 onSelectBuilding = controller::selectBuilding,
                 onSelectDate = controller::selectDate,
                 onSelectSlot = controller::selectSlot,
+                onSelectOccupancyFilter = controller::selectOccupancyFilter,
                 onQueryChange = controller::onQueryChange,
                 onToggleComputer = controller::toggleComputerFilter,
                 onToggleMedia = controller::toggleMediaFilter,
@@ -164,6 +168,7 @@ private fun FreeAuditoriumsControls(
     onSelectBuilding: (Building) -> Unit,
     onSelectDate: (LocalDate) -> Unit,
     onSelectSlot: (TimeSlot) -> Unit,
+    onSelectOccupancyFilter: (AuditoriumOccupancyFilter) -> Unit,
     onQueryChange: (String) -> Unit,
     onToggleComputer: () -> Unit,
     onToggleMedia: () -> Unit,
@@ -193,6 +198,13 @@ private fun FreeAuditoriumsControls(
         SlotPickerRow(
             selectedSlot = state.selectedSlot,
             onSelectSlot = onSelectSlot,
+        )
+        OccupancyFilterControl(
+            selected = state.occupancyFilter,
+            freeCount = state.freeCount,
+            occupiedCount = state.occupiedCount,
+            onSelect = onSelectOccupancyFilter,
+            modifier = Modifier.padding(horizontal = ScreenHorizontalPadding),
         )
         AuditoriumSearchField(
             query = state.query,
@@ -267,6 +279,33 @@ private fun SlotPickerRow(
             )
         }
     }
+}
+
+@Composable
+private fun OccupancyFilterControl(
+    selected: AuditoriumOccupancyFilter,
+    freeCount: Int,
+    occupiedCount: Int,
+    onSelect: (AuditoriumOccupancyFilter) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val freeLabel = stringResource(Res.string.rooms_filter_free, freeCount)
+    val occupiedLabel = stringResource(Res.string.rooms_filter_occupied, occupiedCount)
+    val allLabel = stringResource(Res.string.rooms_filter_all)
+
+    SegmentedControl(
+        options = AuditoriumOccupancyFilter.entries,
+        selected = selected,
+        onSelect = onSelect,
+        label = { filter ->
+            when (filter) {
+                AuditoriumOccupancyFilter.FREE -> freeLabel
+                AuditoriumOccupancyFilter.OCCUPIED -> occupiedLabel
+                AuditoriumOccupancyFilter.ALL -> allLabel
+            }
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable

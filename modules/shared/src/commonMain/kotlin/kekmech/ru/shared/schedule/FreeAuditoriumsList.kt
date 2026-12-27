@@ -1,12 +1,9 @@
 package kekmech.ru.shared.schedule
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -23,27 +21,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kekmech.ru.feature_schedule_shared.FreeAuditoriumResult
+import kekmech.ru.feature_schedule_shared.OccupiedAuditoriumResult
 import kekmech.ru.res_strings_cmp.Res
 import kekmech.ru.res_strings_cmp.rooms_action_reset_filters
 import kekmech.ru.res_strings_cmp.rooms_action_retry
-import kekmech.ru.res_strings_cmp.rooms_badge_computer
-import kekmech.ru.res_strings_cmp.rooms_badge_media
-import kekmech.ru.res_strings_cmp.rooms_capacity_few
-import kekmech.ru.res_strings_cmp.rooms_capacity_many
-import kekmech.ru.res_strings_cmp.rooms_capacity_one
+import kekmech.ru.res_strings_cmp.rooms_all_count
 import kekmech.ru.res_strings_cmp.rooms_empty_buildings_subtitle
 import kekmech.ru.res_strings_cmp.rooms_empty_buildings_title
 import kekmech.ru.res_strings_cmp.rooms_empty_filtered_subtitle
 import kekmech.ru.res_strings_cmp.rooms_empty_filtered_title
 import kekmech.ru.res_strings_cmp.rooms_empty_no_free_subtitle
 import kekmech.ru.res_strings_cmp.rooms_empty_no_free_title
+import kekmech.ru.res_strings_cmp.rooms_empty_no_occupied_subtitle
+import kekmech.ru.res_strings_cmp.rooms_empty_no_occupied_title
 import kekmech.ru.res_strings_cmp.rooms_empty_select_building_subtitle
 import kekmech.ru.res_strings_cmp.rooms_empty_select_building_title
 import kekmech.ru.res_strings_cmp.rooms_error_load_failed
@@ -51,6 +47,9 @@ import kekmech.ru.res_strings_cmp.rooms_error_title
 import kekmech.ru.res_strings_cmp.rooms_free_all_day
 import kekmech.ru.res_strings_cmp.rooms_free_count
 import kekmech.ru.res_strings_cmp.rooms_free_until
+import kekmech.ru.res_strings_cmp.rooms_occupied_count
+import kekmech.ru.res_strings_cmp.rooms_section_free
+import kekmech.ru.res_strings_cmp.rooms_section_occupied
 import kekmech.ru.ui_icons.MpeiIcons
 import kekmech.ru.ui_shimmer.MpeiEmptyState
 import kekmech.ru.ui_shimmer.MpeiErrorState
@@ -63,26 +62,23 @@ private val ListHorizontalPadding = 16.dp
 private val ListTopPadding = 8.dp
 private val ListBottomPadding = 24.dp
 private val CardSpacing = 10.dp
-private val CardCornerRadius = 12.dp
-private val CardBorderWidth = 1.dp
-private val CardContentPadding = 12.dp
-private val CardInnerSpacing = 12.dp
-private val BadgeCornerRadius = 8.dp
-private val BadgeSize = 36.dp
-private val BadgeIconSize = 20.dp
-private val PillCornerRadius = 6.dp
-private val PillHorizontalPadding = 8.dp
-private val PillVerticalPadding = 2.dp
-private val PillSpacing = 6.dp
+private val SectionTopSpacing = 6.dp
 private val BannerCornerRadius = 10.dp
 private val BannerHorizontalPadding = 12.dp
 private val BannerVerticalPadding = 8.dp
-private val ActionIconSize = 20.dp
 private val StateIconSize = 32.dp
+private val CardTextSpacing = 4.dp
+private val BadgesTopSpacer = 2.dp
 private const val SkeletonCount = 4
 private const val SkeletonLines = 2
-private const val TabularNumerals = "tnum"
 private const val ErrorBorderAlpha = 0.35f
+private const val KeyErrorBanner = "error_banner"
+private const val KeyResultsCount = "results_count"
+private const val KeySectionFree = "section_free"
+private const val KeySectionOccupied = "section_occupied"
+private const val ContentTypeSectionHeader = "section_header"
+private const val ContentTypeFreeCard = "free_card"
+private const val ContentTypeOccupiedCard = "occupied_card"
 // Domain error message returned by FreeAuditoriumsController.describeError (kept outside UI copy).
 private const val ControllerErrorLoadFailed =
     "Не удалось загрузить данные. Проверьте подключение к интернету"
@@ -97,11 +93,17 @@ internal fun FreeAuditoriumsContent(
 ) {
     val palette = MpeixTheme.palette
     val hasActiveFilters = state.query.isNotBlank() || state.requireComputer || state.requireMedia
-    val isLoading = state.loadingBuildings || (state.loadingSlots && state.results.isEmpty())
+    val isLoading = state.loadingBuildings ||
+        (state.loadingSlots && state.results.isEmpty() && state.occupiedResults.isEmpty())
+    val hasVisibleResults = when (state.occupancyFilter) {
+        AuditoriumOccupancyFilter.FREE -> state.results.isNotEmpty()
+        AuditoriumOccupancyFilter.OCCUPIED -> state.occupiedResults.isNotEmpty()
+        AuditoriumOccupancyFilter.ALL -> state.results.isNotEmpty() || state.occupiedResults.isNotEmpty()
+    }
 
     when {
         isLoading -> FreeAuditoriumsSkeleton(modifier = modifier)
-        state.error != null && state.results.isEmpty() -> Box(
+        state.error != null && !hasVisibleResults -> Box(
             modifier = modifier,
             contentAlignment = Alignment.Center,
         ) {
@@ -156,46 +158,66 @@ internal fun FreeAuditoriumsContent(
                 },
             )
         }
-        state.results.isEmpty() -> Box(
+        !hasVisibleResults -> AuditoriumsEmptyState(
+            occupancyFilter = state.occupancyFilter,
+            hasActiveFilters = hasActiveFilters,
+            onResetFilters = onResetFilters,
             modifier = modifier,
-            contentAlignment = Alignment.Center,
-        ) {
-            if (hasActiveFilters) {
-                MpeiEmptyState(
-                    title = stringResource(Res.string.rooms_empty_filtered_title),
-                    subtitle = stringResource(Res.string.rooms_empty_filtered_subtitle),
-                    actionLabel = stringResource(Res.string.rooms_action_reset_filters),
-                    onAction = onResetFilters,
-                    icon = {
-                        Icon(
-                            imageVector = MpeiIcons.Search,
-                            contentDescription = null,
-                            tint = palette.contentVariant,
-                            modifier = Modifier.size(StateIconSize),
-                        )
-                    },
-                )
-            } else {
-                MpeiEmptyState(
-                    title = stringResource(Res.string.rooms_empty_no_free_title),
-                    subtitle = stringResource(Res.string.rooms_empty_no_free_subtitle),
-                    icon = {
-                        Icon(
-                            imageVector = MpeiIcons.Room,
-                            contentDescription = null,
-                            tint = palette.contentVariant,
-                            modifier = Modifier.size(StateIconSize),
-                        )
-                    },
-                )
-            }
-        }
+        )
         else -> FreeAuditoriumsList(
-            results = state.results,
-            errorBanner = state.error,
+            state = state,
             onRetry = onRetry,
             onOpenAuditorium = onOpenAuditorium,
             modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun AuditoriumsEmptyState(
+    occupancyFilter: AuditoriumOccupancyFilter,
+    hasActiveFilters: Boolean,
+    onResetFilters: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = MpeixTheme.palette
+    val (titleRes, subtitleRes, iconVector) = when {
+        hasActiveFilters -> Triple(
+            Res.string.rooms_empty_filtered_title,
+            Res.string.rooms_empty_filtered_subtitle,
+            MpeiIcons.Search,
+        )
+        occupancyFilter == AuditoriumOccupancyFilter.OCCUPIED -> Triple(
+            Res.string.rooms_empty_no_occupied_title,
+            Res.string.rooms_empty_no_occupied_subtitle,
+            MpeiIcons.Room,
+        )
+        occupancyFilter == AuditoriumOccupancyFilter.FREE -> Triple(
+            Res.string.rooms_empty_no_free_title,
+            Res.string.rooms_empty_no_free_subtitle,
+            MpeiIcons.Room,
+        )
+        else -> Triple(
+            Res.string.rooms_empty_filtered_title,
+            Res.string.rooms_empty_filtered_subtitle,
+            MpeiIcons.Room,
+        )
+    }
+
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        MpeiEmptyState(
+            title = stringResource(titleRes),
+            subtitle = stringResource(subtitleRes),
+            actionLabel = if (hasActiveFilters) stringResource(Res.string.rooms_action_reset_filters) else null,
+            onAction = if (hasActiveFilters) onResetFilters else null,
+            icon = {
+                Icon(
+                    imageVector = iconVector,
+                    contentDescription = null,
+                    tint = palette.contentVariant,
+                    modifier = Modifier.size(StateIconSize),
+                )
+            },
         )
     }
 }
@@ -217,14 +239,23 @@ private fun FreeAuditoriumsSkeleton(modifier: Modifier = Modifier) {
 
 @Composable
 private fun FreeAuditoriumsList(
-    results: List<FreeAuditoriumResult>,
-    errorBanner: String?,
+    state: FreeAuditoriumsUiState,
     onRetry: () -> Unit,
     onOpenAuditorium: (auditoriumOid: Long, name: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = MpeixTheme.palette
     val typography = MpeixTheme.typography
+    val countText = when (state.occupancyFilter) {
+        AuditoriumOccupancyFilter.FREE -> stringResource(Res.string.rooms_free_count, state.results.size)
+        AuditoriumOccupancyFilter.OCCUPIED ->
+            stringResource(Res.string.rooms_occupied_count, state.occupiedResults.size)
+        AuditoriumOccupancyFilter.ALL ->
+            stringResource(Res.string.rooms_all_count, state.freeCount, state.occupiedCount)
+    }
+    val freeSectionTitle = stringResource(Res.string.rooms_section_free)
+    val occupiedSectionTitle = stringResource(Res.string.rooms_section_occupied)
+    val errorMessage = localizedRoomsError(state.error)
 
     LazyColumn(
         modifier = modifier,
@@ -236,30 +267,81 @@ private fun FreeAuditoriumsList(
         ),
         verticalArrangement = Arrangement.spacedBy(CardSpacing),
     ) {
-        if (errorBanner != null) {
-            item(key = "error_banner") {
-                InlineErrorBanner(
-                    message = localizedRoomsError(errorBanner).orEmpty(),
-                    onRetry = onRetry,
-                )
+        if (errorMessage != null) {
+            item(key = KeyErrorBanner) {
+                InlineErrorBanner(message = errorMessage, onRetry = onRetry)
             }
         }
-        item(key = "results_count") {
+        item(key = KeyResultsCount) {
             Text(
-                text = stringResource(Res.string.rooms_free_count, results.size),
-                style = typography.labelNormal.copy(fontFeatureSettings = TabularNumerals),
+                text = countText,
+                style = typography.labelNormal.copy(fontFeatureSettings = RoomTabularNumerals),
                 color = palette.contentVariant,
             )
         }
-        items(
-            items = results,
-            key = { result -> result.auditorium.oid },
-        ) { result ->
-            FreeAuditoriumCard(
-                result = result,
-                onClick = { onOpenAuditorium(result.auditorium.oid, result.auditorium.name) },
-            )
+        when (state.occupancyFilter) {
+            AuditoriumOccupancyFilter.FREE -> freeAuditoriumItems(state.results, onOpenAuditorium)
+            AuditoriumOccupancyFilter.OCCUPIED -> occupiedAuditoriumItems(state.occupiedResults, onOpenAuditorium)
+            AuditoriumOccupancyFilter.ALL -> {
+                if (state.results.isNotEmpty()) {
+                    item(key = KeySectionFree, contentType = ContentTypeSectionHeader) {
+                        Text(
+                            text = freeSectionTitle,
+                            style = typography.labelBig,
+                            color = palette.contentVariant,
+                        )
+                    }
+                    freeAuditoriumItems(state.results, onOpenAuditorium)
+                }
+                if (state.occupiedResults.isNotEmpty()) {
+                    item(key = KeySectionOccupied, contentType = ContentTypeSectionHeader) {
+                        Text(
+                            text = occupiedSectionTitle,
+                            style = typography.labelBig,
+                            color = palette.contentVariant,
+                            modifier = if (state.results.isNotEmpty()) {
+                                Modifier.padding(top = SectionTopSpacing)
+                            } else {
+                                Modifier
+                            },
+                        )
+                    }
+                    occupiedAuditoriumItems(state.occupiedResults, onOpenAuditorium)
+                }
+            }
         }
+    }
+}
+
+private fun LazyListScope.freeAuditoriumItems(
+    results: List<FreeAuditoriumResult>,
+    onOpenAuditorium: (auditoriumOid: Long, name: String) -> Unit,
+) {
+    items(
+        items = results,
+        key = { result -> "free_${result.auditorium.oid}" },
+        contentType = { ContentTypeFreeCard },
+    ) { result ->
+        FreeAuditoriumCard(
+            result = result,
+            onClick = { onOpenAuditorium(result.auditorium.oid, result.auditorium.name) },
+        )
+    }
+}
+
+private fun LazyListScope.occupiedAuditoriumItems(
+    results: List<OccupiedAuditoriumResult>,
+    onOpenAuditorium: (auditoriumOid: Long, name: String) -> Unit,
+) {
+    items(
+        items = results,
+        key = { result -> "occupied_${result.auditorium.oid}" },
+        contentType = { ContentTypeOccupiedCard },
+    ) { result ->
+        OccupiedAuditoriumCard(
+            result = result,
+            onClick = { onOpenAuditorium(result.auditorium.oid, result.auditorium.name) },
+        )
     }
 }
 
@@ -275,7 +357,7 @@ private fun InlineErrorBanner(
         onClick = onRetry,
         shape = RoundedCornerShape(BannerCornerRadius),
         color = palette.errorContainer,
-        border = BorderStroke(CardBorderWidth, palette.error.copy(alpha = ErrorBorderAlpha)),
+        border = BorderStroke(RoomCardBorderWidth, palette.error.copy(alpha = ErrorBorderAlpha)),
         modifier = Modifier
             .fillMaxWidth()
             .semantics { role = Role.Button },
@@ -302,7 +384,6 @@ private fun InlineErrorBanner(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FreeAuditoriumCard(
     result: FreeAuditoriumResult,
@@ -315,9 +396,9 @@ private fun FreeAuditoriumCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(CardCornerRadius),
+        shape = RoundedCornerShape(RoomCardCornerRadius),
         color = palette.surface,
-        border = BorderStroke(CardBorderWidth, palette.outline),
+        border = BorderStroke(RoomCardBorderWidth, palette.outline),
         modifier = Modifier
             .fillMaxWidth()
             .semantics { role = Role.Button },
@@ -325,34 +406,19 @@ private fun FreeAuditoriumCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(CardContentPadding),
+                .padding(RoomCardContentPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+            horizontalArrangement = Arrangement.spacedBy(RoomCardInnerSpacing),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(BadgeSize)
-                    .background(
-                        color = palette.surfacePlus2,
-                        shape = RoundedCornerShape(BadgeCornerRadius),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = MpeiIcons.Room,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(BadgeIconSize),
-                )
-            }
+            RoomIconBadge(containerColor = palette.surfacePlus2, iconTint = palette.primary)
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(CardTextSpacing),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(PillSpacing),
+                    horizontalArrangement = Arrangement.spacedBy(RoomPillSpacing),
                 ) {
                     Text(
                         text = title,
@@ -380,77 +446,27 @@ private fun FreeAuditoriumCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(PillSpacing),
-                    verticalArrangement = Arrangement.spacedBy(PillSpacing),
-                ) {
-                    StatusBadge(
-                        text = freeUntilLabel(result.freeUntil),
-                        containerColor = palette.greenBgMarkColor,
-                        contentColor = palette.greenMarkColor,
-                        tabularNumerals = true,
-                    )
-                    if (auditorium.hasComputer) {
+                Spacer(modifier = Modifier.height(BadgesTopSpacer))
+                EquipmentBadgesRow(
+                    hasComputer = auditorium.hasComputer,
+                    hasMedia = auditorium.hasMedia,
+                    leading = {
                         StatusBadge(
-                            text = stringResource(Res.string.rooms_badge_computer),
-                            containerColor = palette.primaryContainer,
-                            contentColor = palette.onPrimaryContainer,
-                            tabularNumerals = false,
+                            text = freeUntilLabel(result.freeUntil),
+                            containerColor = palette.greenBgMarkColor,
+                            contentColor = palette.greenMarkColor,
+                            tabularNumerals = true,
                         )
-                    }
-                    if (auditorium.hasMedia) {
-                        StatusBadge(
-                            text = stringResource(Res.string.rooms_badge_media),
-                            containerColor = palette.secondaryContainer,
-                            contentColor = palette.onSecondaryContainer,
-                            tabularNumerals = false,
-                        )
-                    }
-                }
+                    },
+                )
             }
             Icon(
                 imageVector = MpeiIcons.ChevronRight,
                 contentDescription = null,
                 tint = palette.contentDisabled,
-                modifier = Modifier.size(ActionIconSize),
+                modifier = Modifier.size(RoomActionIconSize),
             )
         }
-    }
-}
-
-@Composable
-private fun StatusBadge(
-    text: String,
-    containerColor: Color,
-    contentColor: Color,
-    tabularNumerals: Boolean,
-) {
-    val baseStyle = MpeixTheme.typography.labelNormal
-    val textStyle = if (tabularNumerals) {
-        baseStyle.copy(fontFeatureSettings = TabularNumerals)
-    } else {
-        baseStyle
-    }
-
-    Box(
-        modifier = Modifier
-            .background(
-                color = containerColor,
-                shape = RoundedCornerShape(PillCornerRadius),
-            )
-            .padding(
-                horizontal = PillHorizontalPadding,
-                vertical = PillVerticalPadding,
-            ),
-    ) {
-        Text(
-            text = text,
-            style = textStyle,
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -468,16 +484,3 @@ private fun freeUntilLabel(freeUntil: LocalTime?): String =
     } else {
         stringResource(Res.string.rooms_free_all_day)
     }
-
-@Composable
-private fun capacityLabel(capacity: Int): String {
-    val mod100 = capacity % 100
-    val mod10 = capacity % 10
-    val resource = when {
-        mod100 in 11..14 -> Res.string.rooms_capacity_many
-        mod10 == 1 -> Res.string.rooms_capacity_one
-        mod10 in 2..4 -> Res.string.rooms_capacity_few
-        else -> Res.string.rooms_capacity_many
-    }
-    return stringResource(resource, capacity)
-}

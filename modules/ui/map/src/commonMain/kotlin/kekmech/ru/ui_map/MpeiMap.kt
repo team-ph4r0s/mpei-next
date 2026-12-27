@@ -265,7 +265,13 @@ public fun MpeiMap(
                                             var camera = state.camera.panned(panChange.x, panChange.y, width, height)
                                             if (zoomChange != 1f && centroid != Offset.Unspecified) {
                                                 val newZoom = camera.zoom + ln(zoomChange.toDouble()) / LN_2
-                                                camera = camera.zoomedAround(newZoom, centroid.x, centroid.y, width, height)
+                                                camera = camera.zoomedAround(
+                                                    newZoom = newZoom,
+                                                    focusX = centroid.x,
+                                                    focusY = centroid.y,
+                                                    widthPx = width,
+                                                    heightPx = height,
+                                                )
                                             }
                                             state.camera = camera
                                         }
@@ -293,7 +299,9 @@ public fun MpeiMap(
                                     var previous = Offset.Zero
                                     animatable.animateDecay(
                                         initialVelocity = startVelocity,
-                                        animationSpec = exponentialDecay(frictionMultiplier = FLING_FRICTION_MULTIPLIER),
+                                        animationSpec = exponentialDecay(
+                                            frictionMultiplier = FLING_FRICTION_MULTIPLIER,
+                                        ),
                                     ) {
                                         val current = value
                                         val dx = current.x - previous.x
@@ -419,45 +427,57 @@ private fun DrawScope.drawLayer(layer: TileLayer, camera: MapCamera, loader: Til
     for (tile in tiles) {
         val bitmap = loader.get(layer, tile.id)
         if (bitmap != null) {
-            drawTile(bitmap, tile, filter)
+            TileRenderer.drawTile(this, bitmap, tile, filter)
         } else {
-            drawCoarserTile(layer, tile, loader, filter)
+            TileRenderer.drawCoarserTile(this, layer, tile, loader, filter)
         }
     }
 }
 
-/** The tile is drawn on whole pixels: the neighbours touch each other and there is no seam between them. */
-private fun DrawScope.drawTile(bitmap: ImageBitmap, tile: PlacedTile, filter: ColorFilter?) {
-    val left = tile.left.roundToInt()
-    val top = tile.top.roundToInt()
-    drawImage(
-        image = bitmap,
-        dstOffset = IntOffset(left, top),
-        dstSize = IntSize((tile.left + tile.size).roundToInt() - left, (tile.top + tile.size).roundToInt() - top),
-        colorFilter = filter,
-    )
-}
-
-/** While the tile loads, the part of a tile of a lower level that covers it is drawn, blurry but in its place. */
-private fun DrawScope.drawCoarserTile(layer: TileLayer, tile: PlacedTile, loader: TileLoader, filter: ColorFilter?) {
-    val id = tile.id
-    for (levels in 1..MAX_PARENT_LEVELS) {
-        if (id.z - levels < 0) return
-        val parent = TileId(id.z - levels, id.x shr levels, id.y shr levels)
-        val bitmap = loader.peek(layer, parent) ?: continue
-        val part = bitmap.width shr levels
-        val mask = (1 shl levels) - 1
+private object TileRenderer {
+    /** The tile is drawn on whole pixels: the neighbours touch each other and there is no seam between them. */
+    fun drawTile(scope: DrawScope, bitmap: ImageBitmap, tile: PlacedTile, filter: ColorFilter?) {
         val left = tile.left.roundToInt()
         val top = tile.top.roundToInt()
-        drawImage(
+        scope.drawImage(
             image = bitmap,
-            srcOffset = IntOffset((id.x and mask) * part, (id.y and mask) * part),
-            srcSize = IntSize(part, part),
             dstOffset = IntOffset(left, top),
-            dstSize = IntSize(ceil(tile.size.toDouble()).toInt(), ceil(tile.size.toDouble()).toInt()),
+            dstSize = IntSize(
+                width = (tile.left + tile.size).roundToInt() - left,
+                height = (tile.top + tile.size).roundToInt() - top,
+            ),
             colorFilter = filter,
         )
-        return
+    }
+
+    /** While the tile loads, the part of a tile of a lower level that covers it is drawn, blurry but in its place. */
+    fun drawCoarserTile(
+        scope: DrawScope,
+        layer: TileLayer,
+        tile: PlacedTile,
+        loader: TileLoader,
+        filter: ColorFilter?,
+    ) {
+        val id = tile.id
+        for (levels in 1..MAX_PARENT_LEVELS) {
+            if (id.z - levels < 0) return
+            val parent = TileId(id.z - levels, id.x shr levels, id.y shr levels)
+            val bitmap = loader.peek(layer, parent) ?: continue
+            val part = bitmap.width shr levels
+            val mask = (1 shl levels) - 1
+            val left = tile.left.roundToInt()
+            val top = tile.top.roundToInt()
+            val side = ceil(tile.size.toDouble()).toInt()
+            scope.drawImage(
+                image = bitmap,
+                srcOffset = IntOffset((id.x and mask) * part, (id.y and mask) * part),
+                srcSize = IntSize(part, part),
+                dstOffset = IntOffset(left, top),
+                dstSize = IntSize(side, side),
+                colorFilter = filter,
+            )
+            return
+        }
     }
 }
 
@@ -568,7 +588,12 @@ private fun DrawScope.drawMapItems(
     }
     selectedItem?.let { (marker, point) ->
         drawPin(marker, point, SELECTED_PIN_SCALE, icons, textMeasurer)
-        drawLabel(marker, Offset(point.x, point.y - PIN_SIZE_DP * SELECTED_PIN_SCALE * density), textMeasurer, calloutColors)
+        drawLabel(
+            marker = marker,
+            above = Offset(point.x, point.y - PIN_SIZE_DP * SELECTED_PIN_SCALE * density),
+            textMeasurer = textMeasurer,
+            colors = calloutColors,
+        )
     }
 }
 
@@ -585,7 +610,11 @@ private fun DrawScope.drawCluster(
         else -> CLUSTER_RADIUS_SMALL_DP
     }
     val radius = baseRadiusDp * density
-    drawCircle(color = fillColor.copy(alpha = 0.22f), radius = radius + CLUSTER_HALO_EXTRA_DP * density, center = center)
+    drawCircle(
+        color = fillColor.copy(alpha = 0.22f),
+        radius = radius + CLUSTER_HALO_EXTRA_DP * density,
+        center = center,
+    )
     drawCircle(color = fillColor, radius = radius, center = center)
     drawCircle(
         color = Color.White,
@@ -641,7 +670,10 @@ private fun DrawScope.drawPin(
             )
             drawText(
                 layout,
-                topLeft = Offset(place.x - layout.size.width / 2f, top + side * 0.5f - layout.size.height / 2f + 2 * density),
+                topLeft = Offset(
+                    x = place.x - layout.size.width / 2f,
+                    y = top + side * 0.5f - layout.size.height / 2f + 2 * density,
+                ),
             )
         }
         decor != null -> {
@@ -670,7 +702,9 @@ private fun DrawScope.drawLabel(
     val padding = 8 * density
     val width = maxOf(name.size.width, address?.size?.width ?: 0) + 2 * padding
     val height = name.size.height + (address?.size?.height ?: 0) + 2 * padding
-    val left = (above.x - width / 2).coerceIn(4 * density, (size.width - width - 4 * density).coerceAtLeast(4 * density))
+    val edgeMargin = 4 * density
+    val maxLeft = (size.width - width - edgeMargin).coerceAtLeast(edgeMargin)
+    val left = (above.x - width / 2).coerceIn(edgeMargin, maxLeft)
     val top = above.y - 4 * density - height
     val corner = CornerRadius(8 * density)
     drawRoundRect(
