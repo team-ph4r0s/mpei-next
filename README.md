@@ -30,6 +30,25 @@
 
 ---
 
+## Скриншоты
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><img src=".github/media/store/01-dashboard.png" width="240" alt="Главный экран дня" /></td>
+    <td align="center"><img src=".github/media/store/02-schedule.png" width="240" alt="Расписание на неделю" /></td>
+    <td align="center"><img src=".github/media/store/03-class-detail.png" width="240" alt="Детали каждой пары" /></td>
+  </tr>
+  <tr>
+    <td align="center"><img src=".github/media/store/04-map.png" width="240" alt="Офлайн-карта кампуса" /></td>
+    <td align="center"><img src=".github/media/store/05-oled-bilingual.png" width="240" alt="OLED-тема и RU / EN" /></td>
+    <td align="center"><img src=".github/media/store/06-settings.png" width="240" alt="Роли и настройки" /></td>
+  </tr>
+</table>
+</div>
+
+---
+
 ## Возможности
 
 ### Интерфейс и оформление

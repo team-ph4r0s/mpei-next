@@ -31,6 +31,25 @@
 
 ---
 
+## Screenshots
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><img src=".github/media/store/01-dashboard.png" width="240" alt="Home screen" /></td>
+    <td align="center"><img src=".github/media/store/02-schedule.png" width="240" alt="Weekly schedule" /></td>
+    <td align="center"><img src=".github/media/store/03-class-detail.png" width="240" alt="Class details" /></td>
+  </tr>
+  <tr>
+    <td align="center"><img src=".github/media/store/04-map.png" width="240" alt="Offline campus map" /></td>
+    <td align="center"><img src=".github/media/store/05-oled-bilingual.png" width="240" alt="OLED theme and RU / EN" /></td>
+    <td align="center"><img src=".github/media/store/06-settings.png" width="240" alt="Roles and settings" /></td>
+  </tr>
+</table>
+</div>
+
+---
+
 ## Features
 
 ### Interface and Themes
