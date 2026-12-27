@@ -13,9 +13,9 @@
     <string name="rooms_screen_title">Rooms</string>
     <string name="rooms_today">Today</string>
     <string name="rooms_tomorrow">Tomorrow</string>
-    <string name="rooms_search_placeholder">Room, subject, lecturer, or group</string>
-    <string name="rooms_filter_free">Free (%1$d)</string>
-    <string name="rooms_filter_occupied">Occupied (%1$d)</string>
+    <string name="rooms_search_placeholder">Room, subject, or group</string>
+    <string name="rooms_filter_free">Free</string>
+    <string name="rooms_filter_occupied">Occupied</string>
     <string name="rooms_filter_all">All</string>
     <string name="rooms_filter_computer">Computers</string>
     <string name="rooms_filter_media">Projector/media</string>

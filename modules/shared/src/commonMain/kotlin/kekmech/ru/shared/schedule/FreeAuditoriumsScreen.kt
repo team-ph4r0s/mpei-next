@@ -201,8 +201,6 @@ private fun FreeAuditoriumsControls(
         )
         OccupancyFilterControl(
             selected = state.occupancyFilter,
-            freeCount = state.freeCount,
-            occupiedCount = state.occupiedCount,
             onSelect = onSelectOccupancyFilter,
             modifier = Modifier.padding(horizontal = ScreenHorizontalPadding),
         )
@@ -284,13 +282,11 @@ private fun SlotPickerRow(
 @Composable
 private fun OccupancyFilterControl(
     selected: AuditoriumOccupancyFilter,
-    freeCount: Int,
-    occupiedCount: Int,
     onSelect: (AuditoriumOccupancyFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val freeLabel = stringResource(Res.string.rooms_filter_free, freeCount)
-    val occupiedLabel = stringResource(Res.string.rooms_filter_occupied, occupiedCount)
+    val freeLabel = stringResource(Res.string.rooms_filter_free)
+    val occupiedLabel = stringResource(Res.string.rooms_filter_occupied)
     val allLabel = stringResource(Res.string.rooms_filter_all)
 
     SegmentedControl(

@@ -13,9 +13,9 @@
     <string name="rooms_screen_title">Аудитории</string>
     <string name="rooms_today">Сегодня</string>
     <string name="rooms_tomorrow">Завтра</string>
-    <string name="rooms_search_placeholder">Аудитория, предмет, преподаватель, группа</string>
-    <string name="rooms_filter_free">Свободные (%1$d)</string>
-    <string name="rooms_filter_occupied">Занятые (%1$d)</string>
+    <string name="rooms_search_placeholder">Аудитория, предмет или группа</string>
+    <string name="rooms_filter_free">Свободные</string>
+    <string name="rooms_filter_occupied">Занятые</string>
     <string name="rooms_filter_all">Все</string>
     <string name="rooms_filter_computer">Компьютеры</string>
     <string name="rooms_filter_media">Проектор/медиа</string>
