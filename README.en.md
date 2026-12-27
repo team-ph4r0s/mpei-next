@@ -37,13 +37,18 @@
 <table>
   <tr>
     <td align="center"><img src=".github/media/store/01-dashboard.png" width="240" alt="Home screen" /></td>
-    <td align="center"><img src=".github/media/store/02-schedule.png" width="240" alt="Weekly schedule" /></td>
-    <td align="center"><img src=".github/media/store/03-class-detail.png" width="240" alt="Class details" /></td>
+    <td align="center"><img src=".github/media/store/02-schedule.png" width="240" alt="Schedule and class details" /></td>
+    <td align="center"><img src=".github/media/store/03-auditoriums.png" width="240" alt="Free and occupied rooms" /></td>
   </tr>
   <tr>
-    <td align="center"><img src=".github/media/store/04-map.png" width="240" alt="Offline campus map" /></td>
-    <td align="center"><img src=".github/media/store/05-oled-bilingual.png" width="240" alt="OLED theme and RU / EN" /></td>
-    <td align="center"><img src=".github/media/store/06-settings.png" width="240" alt="Roles and settings" /></td>
+    <td align="center"><img src=".github/media/store/04-bars-login.png" width="240" alt="Secure BARS sign-in" /></td>
+    <td align="center"><img src=".github/media/store/05-bars-marks.png" width="240" alt="KM grades and target calculator" /></td>
+    <td align="center"><img src=".github/media/store/06-bars-summary.png" width="240" alt="GPA and academic rating" /></td>
+  </tr>
+  <tr>
+    <td align="center"><img src=".github/media/store/07-bars-attendance.png" width="240" alt="Attendance and QR check-in" /></td>
+    <td align="center"><img src=".github/media/store/08-map.png" width="240" alt="Lefortovo campus map" /></td>
+    <td align="center"><img src=".github/media/store/09-oled-staff.png" width="240" alt="OLED, staff workspace and RU / EN" /></td>
   </tr>
 </table>
 </div>

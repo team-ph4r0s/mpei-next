@@ -36,13 +36,18 @@
 <table>
   <tr>
     <td align="center"><img src=".github/media/store/01-dashboard.png" width="240" alt="Главный экран дня" /></td>
-    <td align="center"><img src=".github/media/store/02-schedule.png" width="240" alt="Расписание на неделю" /></td>
-    <td align="center"><img src=".github/media/store/03-class-detail.png" width="240" alt="Детали каждой пары" /></td>
+    <td align="center"><img src=".github/media/store/02-schedule.png" width="240" alt="Расписание и детали пары" /></td>
+    <td align="center"><img src=".github/media/store/03-auditoriums.png" width="240" alt="Свободные и занятые аудитории" /></td>
   </tr>
   <tr>
-    <td align="center"><img src=".github/media/store/04-map.png" width="240" alt="Офлайн-карта кампуса" /></td>
-    <td align="center"><img src=".github/media/store/05-oled-bilingual.png" width="240" alt="OLED-тема и RU / EN" /></td>
-    <td align="center"><img src=".github/media/store/06-settings.png" width="240" alt="Роли и настройки" /></td>
+    <td align="center"><img src=".github/media/store/04-bars-login.png" width="240" alt="Безопасный вход в БАРС" /></td>
+    <td align="center"><img src=".github/media/store/05-bars-marks.png" width="240" alt="Оценки КМ и прогноз балла" /></td>
+    <td align="center"><img src=".github/media/store/06-bars-summary.png" width="240" alt="Средний балл и рейтинг" /></td>
+  </tr>
+  <tr>
+    <td align="center"><img src=".github/media/store/07-bars-attendance.png" width="240" alt="Посещаемость и QR-отметка" /></td>
+    <td align="center"><img src=".github/media/store/08-map.png" width="240" alt="Карта кампуса Лефортово" /></td>
+    <td align="center"><img src=".github/media/store/09-oled-staff.png" width="240" alt="OLED, кабинет ППС и RU / EN" /></td>
   </tr>
 </table>
 </div>
